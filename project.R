@@ -7,6 +7,9 @@
 
 is_stale <- function(a) !is.null(a$dataset) && !is.null(a$data_version) &&
   (is.null(.E$data[[a$dataset]]) || .E$data[[a$dataset]]$version != a$data_version)
+# The analysis remembers it, because the dataset can be removed or another one can take its name.
+on_simulated <- function(a) isTRUE(a$result$simulated) || is_simulated(a$dataset)
+data_line <- function(a) if (is.null(a$dataset)) "" else paste0("Dataset: ", a$dataset, ". ", if (on_simulated(a)) "These data are simulated. No real person or place is described. ")
 # One line that tells saved analyses of the same method apart: what was studied, by what, in which data.
 analysis_detail <- function(a) {
   p <- a$params; one <- function(...) { for (k in c(...)) if (has(p[[k]]) && is.character(unlist(p[[k]]))) return(unlist(p[[k]])); NULL }
@@ -20,7 +23,7 @@ analyses_list <- function() lapply(unname(.E$analyses), function(a)
        issues = sum(vapply(a$result$review, function(f) f$level != "info", logical(1)))))
 analyses_get <- function(id) {
   a <- .E$analyses[[id]]; if (is.null(a)) fail("Analysis not found.")
-  r <- a$result; r$analysis_id <- id; r$stale <- is_stale(a); r$params <- a$params; r$dataset <- a$dataset
+  r <- a$result; r$analysis_id <- id; r$stale <- is_stale(a); r$params <- a$params; r$dataset <- a$dataset; r$simulated <- on_simulated(a)
   r$note <- a$note; r$written <- a$interpretation; r$approved <- isTRUE(a$approved); r$time <- a$time; r$seed <- a$seed
   r
 }
@@ -36,7 +39,7 @@ analyses_rerun <- function(id) {
 
 # Stores a result computed by another engine (Python) as a saved analysis in this project.
 analyses_put <- function(p) {
-  p$result <- label_result(p$result, if (has(p$dataset)) get_df(p$dataset))
+  p$result <- label_result(p$result, if (has(p$dataset)) get_df(p$dataset)); p$result$simulated <- if (is_simulated(p$dataset)) TRUE
   .E$counter <- .E$counter + 1L
   aid <- sprintf("a%04d", .E$counter)
   .E$analyses[[aid]] <- list(id = aid, method = p$method, title = p$title, studio = p$studio, params = p$params, dataset = p$dataset,
@@ -143,7 +146,7 @@ report_docx <- function(path, ids) {
   tmp <- character(); titles <- report_titles(ids)
   for (id in ids) { a <- .E$analyses[[id]]; r <- a$result
     doc <- officer::body_add_par(doc, titles[[id]], style = "heading 2")
-    doc <- officer::body_add_par(doc, paste0(if (!is.null(a$dataset)) paste0("Dataset: ", a$dataset, ". ") else "", "Run ", a$time, ". Seed ", a$seed, ".", if (is_stale(a)) " These results are out of date: the data changed after the run." else ""), style = "Normal")
+    doc <- officer::body_add_par(doc, paste0(data_line(a), "Run ", a$time, ". Seed ", a$seed, ".", if (is_stale(a)) " These results are out of date: the data changed after the run." else ""), style = "Normal")
     if (nzchar(a$note %||% "")) doc <- officer::body_add_par(doc, paste("Note.", a$note), style = "Normal")
     if (isTRUE(a$approved)) doc <- officer::body_add_par(doc, a$interpretation, style = "Normal")
     for (b in r$blocks) {
@@ -173,7 +176,7 @@ report_qmd <- function(path, ids) {
            sprintf("Written by Epicanvas with %s. Render with Quarto (`quarto render %s`). The data are in the folder `%s`.", R.version.string, basename(path), basename(ddir)), "")
   done <- character(); titles <- report_titles(ids)
   for (id in ids) { a <- .E$analyses[[id]]; r <- a$result
-    out <- c(out, paste("##", titles[[id]]), "")
+    out <- c(out, paste("##", titles[[id]]), "", if (on_simulated(a)) c(data_line(a), ""))
     if (nzchar(a$note %||% "")) out <- c(out, a$note, "")
     if (isTRUE(a$approved)) out <- c(out, a$interpretation, "")
     if (!is.null(a$dataset) && !is.null(.E$data[[a$dataset]])) {
@@ -194,7 +197,7 @@ project_report <- function(path, ids = NULL, format = "html") {
   titles <- report_titles(ids)
   body <- vapply(ids, function(id) {
     a <- .E$analyses[[id]]; r <- a$result
-    paste0("<section id='", id, "'><h2>", esc(titles[[id]]), "</h2><p class='meta'>", esc(paste0(if (!is.null(a$dataset)) paste0("Dataset: ", a$dataset, ". ") else "", "Run ", a$time,
+    paste0("<section id='", id, "'><h2>", esc(titles[[id]]), "</h2><p class='meta'>", esc(paste0(data_line(a), "Run ", a$time,
       ". Seed ", a$seed, ".", if (is_stale(a)) " These results are out of date: the data changed after the run." else "")), "</p>",
       if (nzchar(a$note %||% "")) paste0("<p><b>Note.</b> ", esc(a$note), "</p>") else "", if (isTRUE(a$approved)) paste0("<p>", gsub("\n", "<br>", esc(a$interpretation)), "</p>") else "",
       paste(vapply(r$blocks, block_html, ""), collapse = "\n"),

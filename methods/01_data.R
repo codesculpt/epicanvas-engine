@@ -211,7 +211,7 @@ register("data.scale", "Data", "Scale builder", group = "Prepare", transform = T
 
 register("data.merge", "Data", "Merge two datasets", group = "Prepare", transform = TRUE,
   desc = "Joins another open dataset to this one on key variables.",
-  params = list(p_text("other", "Other dataset name", required = TRUE), p_var("by", "Key variables", multiple = TRUE),
+  params = list(p_dataset("other", "Other dataset"), p_var("by", "Key variables", multiple = TRUE),
                 p_choice("how", "Keep", c("rows in this dataset", "rows in both", "all rows"))),
   fn = function(p, df) {
     o <- .E$data[[p$other]]; if (is.null(o)) fail("Dataset not open: ", p$other)

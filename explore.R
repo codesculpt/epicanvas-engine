@@ -51,7 +51,8 @@ explore_cases <- function(p, df, places = FALSE) {
 }
 # Code that makes `shape`: one row per area of the map, with its outline and population.
 explore_shape <- function(p, map) {
-  need <- c(p$map_name, p$map_pop, "geometry"); bad <- setdiff(need, names(map)); if (length(bad)) fail("Variable not in the map ", p$map, ": ", paste(bad, collapse = ", "))
+  need <- c(p$map_name, if (has(p$map_pop)) p$map_pop, "geometry");  # many maps come without a population
+  bad <- setdiff(need, names(map)); if (length(bad)) fail("Variable not in the map ", p$map, ": ", paste(bad, collapse = ", "))
   sprintf("m <- datasets[[%s]]\nm <- m[!is.na(m$geometry), ]\nshape <- sf::st_sf(area = trimws(as.character(m$%s)), population = %s, geometry = sf::st_as_sfc(as.character(m$geometry), crs = 4326))", q(p$map), bt(p$map_name), if (has(p$map_pop)) sprintf("as.numeric(m$%s)", bt(p$map_pop)) else "NA_real_")
 }
 # Names are compared without capitals, punctuation and leading zeros, so "01234" meets 1234 and "St. Mary" meets "st mary".

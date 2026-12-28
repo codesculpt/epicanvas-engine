@@ -72,8 +72,11 @@ free_name <- function(name) { n <- name; i <- 1L; while (!is.null(.E$data[[n]]))
 data_summary <- function(name) {
   d <- .E$data[[name]]
   list(name = name, rows = nrow(d$df), cols = ncol(d$df), raw_rows = nrow(d$raw), raw_cols = ncol(d$raw), version = d$version, steps = length(d$steps),
-       source = d$source$label, absent = isTRUE(d$absent))
+       source = d$source$label, absent = isTRUE(d$absent), simulated = is_simulated(name))
 }
+# Teaching data that nobody was measured for say so in their label, which is kept with the project. Every screen and
+# report that shows such data repeats it, so that made-up cases are never taken for real ones.
+is_simulated <- function(name) { s <- if (has(name)) .E$data[[name]]$source$label; has(s) && grepl("\\((simulated|made-up practice data)\\)", s) }
 data_import <- function(path, name = NULL, options = list()) {
   if (!file.exists(path)) fail("File not found: ", path)
   if (is.na(file.size(path)) || file.size(path) == 0 || (file.size(path) < 100 && all(readBin(path, "raw", 100) %in% as.raw(c(0, 9:13, 32, 0xef, 0xbb, 0xbf, 0xff, 0xfe))))) fail("This file is empty: ", basename(path))
@@ -234,13 +237,16 @@ pkg_data <- function(name, pkg) { e <- new.env(); utils::data(list = name, packa
   list(id = "boston", label = "Boston census tracts: house values and neighbourhood measures", pkg = "spData",
        code = "spData::boston.c[, c('TOWN', 'LON', 'LAT', 'CMEDV', 'CRIM', 'NOX', 'RM', 'AGE', 'DIS', 'PTRATIO', 'LSTAT')]", use = "Spatial regression")
 )
-data_examples <- function() lapply(.examples, function(e) e[c("id", "label", "pkg", "use")])
+data_examples <- function() c(lapply(.examples, function(e) e[c("id", "label", "pkg", "use")]),
+  list(list(id = "clinic_visits", label = "Emergency visits in 100 counties, with map (simulated)", pkg = "sf", use = "Case explorer, outbreak detection")))
 # Opens a teaching dataset. One that is open already and unchanged is used again; one the person has prepared is left alone.
 open_example <- function(id) {
   have <- Filter(function(n) identical(.E$data[[n]]$source$example, id) && !length(.E$data[[n]]$steps) && !isTRUE(.E$data[[n]]$absent), names(.E$data))
   if (length(have)) return(data_summary(have[[1]]))
   n <- free_name(id); if (id %in% names(.practice)) practice_data(id, n) else data_example(id, n)
-  .E$data[[n]]$source$example <- id; data_summary(n)
+  .E$data[[n]]$source$example <- id
+  if (id == "clinic_visits") open_example("county_map")  # the areas that the case explorer shades
+  data_summary(n)
 }
 data_example <- function(id, name = id) {
   e <- Filter(function(x) x$id == id, .examples)

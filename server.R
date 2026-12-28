@@ -137,7 +137,7 @@ run_method <- function(id, params, dataset = NULL, seed = NULL, save = TRUE, dry
   r <- label_result(r, df)
   r$code <- paste(c(head, r$code), collapse = "\n")
   r$warnings <- as.list(unique(warns))
-  r$method <- id; r$title <- spec$title; r$studio <- spec$studio
+  r$method <- id; r$title <- spec$title; r$studio <- spec$studio; r$simulated <- if (isTRUE(spec$data) && is_simulated(dataset)) TRUE
   r$validated <- spec$validated; r$packages <- lapply(intersect(unlist(spec$needs), installed_now()), function(k)
     list(name = k, version = as.character(utils::packageVersion(k)), tested = tested_version(k)))
   if (isTRUE(spec$transform)) {
@@ -215,7 +215,6 @@ handle <- function(req) {
     "session.info" = session_info(),
     "extensions.list" = extensions_list(),
     "explore.guess" = explore_guess(p$name),
-    "explore.practice" = method_example("surveil.explore"),
     "explore.prepare" = explore_prepare(p$name, p$setup),
     "explore.outline" = explore_outline(p$setup, p$areas),
     "explore.layer" = explore_layer(p$name),

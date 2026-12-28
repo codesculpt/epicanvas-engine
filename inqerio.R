@@ -143,7 +143,7 @@ inq_source <- function(ids, include = NULL, models = TRUE) {
     if (!is.null(a$dataset)) sets <- c(sets, a$dataset)
     fm <- if (isTRUE(models)) inq_models(a) else list(models = list(), reason = NULL)
     rows[[length(rows) + 1]] <- list(id = id, title = a$title, method = a$method, studio = a$studio, engine = a$engine %||% "R", description = m$desc, assumptions = m$assumptions, validated = r$validated,
-      dataset = a$dataset, data_version = a$data_version, settings = settings, seed = if (isTRUE(m$stochastic) || is.null(m)) a$seed, time = a$time, stale = is_stale(a), packages = r$packages, review = r$review, warnings = r$warnings,
+      dataset = a$dataset, simulated = on_simulated(a), data_version = a$data_version, settings = settings, seed = if (isTRUE(m$stochastic) || is.null(m)) a$seed, time = a$time, stale = is_stale(a), packages = r$packages, review = r$review, warnings = r$warnings,
       interpretation = if (isTRUE(a$approved)) a$interpretation, blocks = blocks, code = inq_paths(r$code %||% ""), not_standalone = if (!identical(a$engine, "Python")) inq_standalone(a), models = fm$models, models_reason = fm$reason)
   }
   sets <- unique(sets)
