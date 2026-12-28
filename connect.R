@@ -11,7 +11,8 @@ source_column <- function(v, type) {
   v[!nzchar(v)] <- NA_character_; ok <- !is.na(v)
   keep <- function(x) if (any(is.na(x) & ok)) v else x   # a value that does not fit the type leaves the column as text
   switch(type %||% "text",
-    number = { x <- suppressWarnings(as.numeric(v)); if (any(is.nan(x) & ok & !tolower(v) %in% "nan")) v else { x[is.nan(x)] <- NA; if (any(is.na(x) & ok & !tolower(v) %in% "nan")) v else x } },
+    number = { x <- suppressWarnings(as.numeric(v)); if (any(abs(x) >= 2^53 & grepl("^[-+]?[0-9]+$", v), na.rm = TRUE)) return(v)   # a longer whole number would lose its last digits
+      if (any(is.nan(x) & ok & !tolower(v) %in% "nan")) v else { x[is.nan(x)] <- NA; if (any(is.na(x) & ok & !tolower(v) %in% "nan")) v else x } },
     bool = { l <- tolower(v); x <- ifelse(l %in% c("true", "t", "1"), TRUE, ifelse(l %in% c("false", "f", "0"), FALSE, NA)); keep(x) },
     date = keep(as.Date(v, format = "%Y-%m-%d")),
     datetime = { s <- sub("(Z|[+]00(:?00)?)$", "", sub("T", " ", v, fixed = TRUE)); x <- as.POSIXct(strptime(s, "%Y-%m-%d %H:%M:%OS", tz = "UTC")); short <- is.na(x) & ok
@@ -20,7 +21,8 @@ source_column <- function(v, type) {
 }
 # Everything is read as text first. Identifiers keep their zeros, and a country code such as NA (Namibia) stays a value.
 source_table <- function(path, types) {
-  d <- if (requireNamespace("data.table", quietly = TRUE)) as.data.frame(data.table::fread(path, colClasses = "character", na.strings = NULL, encoding = "UTF-8", header = TRUE, sep = ",", check.names = FALSE, strip.white = FALSE))
+  cut <- function(w) if (grepl("^(Stopped early|Discarded)", conditionMessage(w))) fail("Nothing was imported, because not every line that the source sent could be read. The first line that did not fit: ", clip(conditionMessage(w)))
+  d <- if (requireNamespace("data.table", quietly = TRUE)) as.data.frame(withCallingHandlers(data.table::fread(path, colClasses = "character", na.strings = NULL, encoding = "UTF-8", header = TRUE, sep = ",", check.names = FALSE, strip.white = FALSE), warning = cut))
        else utils::read.csv(path, colClasses = "character", na.strings = character(), encoding = "UTF-8", check.names = FALSE)
   if (doubled_quotes(d)) d[] <- lapply(d, gsub, pattern = '""', replacement = '"', fixed = TRUE)
   for (n in names(d)) d[[n]] <- source_column(d[[n]], types[[n]])
@@ -28,32 +30,32 @@ source_table <- function(path, types) {
 }
 source_read <- function(p) {
   types <- p$types; ext <- tolower(p$ext)
-  d <- if (length(types)) source_table(p$path, types) else if (ext == "rds") tidy_df(readRDS(p$path)) else read_any(p$path, list(sheet = p$sheet))$df
+  d <- if (length(types)) source_table(p$path, types) else if (ext == "rds") tidy_df(readRDS(p$path)) else { r <- read_any(p$path, list(sheet = p$sheet)); r$df }
   if (!nrow(d) || !ncol(d)) fail("The source returned no rows.")
-  d
+  list(df = d, notes = if (!length(types) && ext != "rds") r$notes)
 }
 source_label <- function(p) paste0(p$label, ", fetched ", substr(p$origin$fetched, 1, 10), " ", substr(p$origin$fetched, 12, 16), " UTC")
-source_notes <- function(p, d) c(lapply(unlist(p$origin$notes), function(x) list(title = "About this source", text = x)), if (length(p$types) || p$ext == "rds") Filter(function(n) n$title != "Missing values", import_notes(d, "source")) else import_notes(d, p$ext))
+source_notes <- function(p, d, said = NULL) c(lapply(unlist(p$origin$notes), function(x) list(title = "About this source", text = x)), said, if (length(p$types) || p$ext == "rds") Filter(function(n) n$title != "Missing values", import_notes(d, "source")) else import_notes(d, p$ext))
 
 source_import <- function(p) {
-  z <- with_safe_names(source_read(p)); d <- z$df
+  got <- source_read(p); z <- with_safe_names(got$df); d <- z$df
   nm <- make.names(gsub("[^[:alnum:]_.]+", "_", p$name)); if (!is.null(.E$data[[nm]])) nm <- utils::tail(make.unique(c(names(.E$data), nm)), 1)
-  out <- set_data(nm, d, source = list(label = source_label(p), origin = p$origin)); out$import_notes <- c(source_notes(p, d), names_note(z)); out
+  out <- set_data(nm, d, source = list(label = source_label(p), origin = p$origin)); out$import_notes <- c(source_notes(p, d, got$notes), names_note(z)); out
 }
 # Fetches again: the raw data are swapped and every preparation step is replayed on them. If a step no longer
 # fits the new data, nothing changes. If the data are identical, analyses stay up to date.
 source_replace <- function(p) {
   old <- .E$data[[p$name]]; if (is.null(old)) fail("Dataset not found: ", p$name)
-  d <- source_read(p); if (identical(names(old$raw), safe_names(names(old$raw)))) d <- with_safe_names(d)$df
+  got <- source_read(p); d <- got$df; if (identical(names(old$raw), safe_names(names(old$raw)))) d <- with_safe_names(d)$df
   same <- isTRUE(all.equal(old$raw, d, tolerance = 0, check.attributes = TRUE)); new <- old
-  new$source <- list(label = source_label(p), origin = p$origin)
+  new$source <- list(label = source_label(p), origin = p$origin); new$made_with <- ENGINE_VERSION
   gone <- setdiff(names(old$raw), names(d)); added <- setdiff(names(d), names(old$raw))
   if (!same) {
     new$raw <- d
     new$df <- tryCatch(replay(d, old$steps), error = function(e) fail("The new data do not fit a preparation step of this dataset, so nothing was changed. ", conditionMessage(e), if (length(gone)) paste0(" Columns that are no longer in the source: ", paste(gone, collapse = ", "), ".")))
     new$version <- next_version(p$name, old); new$seen <- NULL
   }
-  .E$data[[p$name]] <- new; out <- data_summary(p$name); out$import_notes <- source_notes(p, d)
+  .E$data[[p$name]] <- new; out <- data_summary(p$name); out$import_notes <- source_notes(p, d, got$notes)
   out$refresh <- list(changed = !same, rows_before = nrow(old$raw), rows_now = nrow(d), added = as.list(added), gone = as.list(gone),
     out_of_date = sum(vapply(.E$analyses, function(a) identical(a$dataset, p$name) && is_stale(a), TRUE)))
   out
@@ -70,7 +72,7 @@ source_in <- function(s) list(label = gsub("[\r\n]+", " ", as.character(s$label 
 
 # Databases reached through an ODBC driver. The connection string is used for this call and not kept.
 source_odbc <- function(p) {
-  for (k in c("DBI", "odbc")) if (!requireNamespace(k, quietly = TRUE)) fail("This needs the R package ", k, ", which is not installed yet. Install it from Setup and try again.")
+  for (k in c("DBI", "odbc")) if (!requireNamespace(k, quietly = TRUE)) fail("NEEDS_PACKAGES DBI,odbc\nThis source needs free add-ons for R that are not here yet: DBI and odbc.")
   con <- DBI::dbConnect(odbc::odbc(), .connection_string = p$connection, timeout = 20); on.exit(DBI::dbDisconnect(con))
   dbms <- tryCatch(as.character(DBI::dbGetInfo(con)$dbms.name), error = function(e) ""); if (!has(p$sql)) return(list(dbms = dbms))
   begun <- tryCatch({ DBI::dbBegin(con); TRUE }, error = function(e) FALSE); if (begun) on.exit(try(DBI::dbRollback(con), silent = TRUE), add = TRUE, after = FALSE)

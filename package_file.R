@@ -46,7 +46,7 @@ frame_write <- function(df, file) {
   Map(function(n, k) c(list(name = n), k$schema), names(df), cols) |> unname()
 }
 frame_read <- function(file, schema) {
-  force(file); if (!length(schema)) fail("This file is incomplete: the variables of a dataset are missing.")
+  force(file); if (!length(schema)) fail("This file is incomplete. Copy or download it again, or ask the sender for a new copy.")
   names_ <- vapply(schema, function(s) s$name, "")
   d <- if (length(schema)) data.table::fread(file, header = TRUE, colClasses = "character", na.strings = NULL, quote = "\"", encoding = "UTF-8", data.table = FALSE, blank.lines.skip = FALSE, strip.white = FALSE) else data.frame()
   raw_missing <- frame_missing(file, length(schema), nrow(d))
@@ -82,7 +82,7 @@ project_save <- function(path, extra = NULL, include = NULL, ids = NULL, note = 
   include <- if (is.null(include)) names(.E$data) else unlist(include); keep <- if (is.null(ids)) names(.E$analyses) else intersect(names(.E$analyses), unlist(ids))
   sets <- list(); i <- 0L
   for (n in names(.E$data)) { d <- .E$data[[n]]; i <- i + 1L; with <- n %in% include && !isTRUE(d$absent)
-    e <- list(name = n, included = with, version = d$version, rows = nrow(d$df), source = source_out(d$source, shared = kind != "project"),
+    e <- list(name = n, included = with, version = d$version, made_with = d$made_with, rows = nrow(d$df), source = source_out(d$source, shared = kind != "project"),
               steps = lapply(d$steps, function(s) list(label = s$label, code = s$code)))
     if (with) { e$raw_file <- sprintf("data/%03d-raw.csv", i); e$raw_columns <- frame_write(d$raw, file.path(dir, e$raw_file))
       if (length(d$steps)) { e$file <- sprintf("data/%03d-prepared.csv", i); e$columns <- frame_write(d$df, file.path(dir, e$file)) } else { e$file <- e$raw_file; e$columns <- e$raw_columns } }
@@ -91,26 +91,26 @@ project_save <- function(path, extra = NULL, include = NULL, ids = NULL, note = 
   js <- function(x, file) { con <- file(file.path(dir, file), "wb"); on.exit(close(con)); writeLines(enc2utf8(as.character(toJSON(x, auto_unbox = TRUE, null = "null", digits = NA, pretty = TRUE))), con, useBytes = TRUE) }
   js(unname(lapply(.E$analyses[keep], function(a) { a$result$df <- NULL; a })), "analyses.json")
   js(list(format = "epicanvas", format_version = FORMAT_VERSION, kind = kind, created = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"), r_version = as.character(getRversion()),
-          note = note %||% "", counter = .E$counter, datasets = sets, extra = extra %||% "",
+          note = note %||% "", table_style = .E$table_style, counter = .E$counter, datasets = sets, extra = extra %||% "",
           inqerio = if (identical(kind, "project")) .E$inqerio), "manifest.json")
   tmp <- tempfile(fileext = ".zip"); zip::zip(tmp, files = list.files(dir, recursive = TRUE), root = dir)
   # Written beside the target first, so a failed save never damages the file that is already there.
-  part <- paste0(path, ".part"); if (!file.copy(tmp, part, overwrite = TRUE)) fail("Could not write to ", dirname(path), "."); unlink(tmp)
-  if (file.exists(path)) unlink(path); if (!file.rename(part, path)) fail("Could not write ", path, ".")
+  part <- paste0(path, ".part"); if (!file.copy(tmp, part, overwrite = TRUE)) fail("The file could not be saved in ", dirname(path), ". Choose another folder, such as Documents."); unlink(tmp)
+  if (file.exists(path)) unlink(path); if (!file.rename(part, path)) fail(path, " could not be saved. If the file is open in another program, close it there, or choose another name.")
   list(path = path)
 }
 
 # ---- reading
 package_unpack <- function(path) {
-  ls <- tryCatch(zip::zip_list(path), error = function(e) fail("This file is damaged or is not an Epicanvas file."))
+  ls <- tryCatch(zip::zip_list(path), error = function(e) fail("This file is damaged or is not an Epicanvas file. If someone sent it, ask for a new copy."))
   if (nrow(ls) > MAX_ENTRIES || sum(as.numeric(ls$uncompressed_size)) > MAX_BYTES) fail("This file is larger than Epicanvas will open.")
   ok <- grepl("^(manifest\\.json|analyses\\.json|data/[0-9]{3,}-(raw|prepared)\\.csv)$", ls$filename)
-  if (!"manifest.json" %in% ls$filename) fail("This is not an Epicanvas file: it has no manifest.")
-  if (anyDuplicated(ls$filename)) fail("This file lists the same entry twice, so it was not opened.")
+  if (!"manifest.json" %in% ls$filename) fail("This is not an Epicanvas file.")
+  if (anyDuplicated(ls$filename)) fail("This file was changed outside Epicanvas, so it was not opened. Ask the sender for a new copy.")
   dir <- tempfile("open_"); dir.create(dir); zip::unzip(path, files = ls$filename[ok], exdir = dir, junkpaths = FALSE); dir
 }
 read_json <- function(f) fromJSON(paste(readLines(f, warn = FALSE, encoding = "UTF-8"), collapse = "\n"), simplifyVector = FALSE)
-safe_file <- function(dir, f) { if (!is.character(f) || !grepl("^data/[0-9]{3,}-(raw|prepared)\\.csv$", f) || !file.exists(file.path(dir, f))) fail("This file is incomplete: part of the data is missing."); file.path(dir, f) }
+safe_file <- function(dir, f) { if (!is.character(f) || !grepl("^data/[0-9]{3,}-(raw|prepared)\\.csv$", f) || !file.exists(file.path(dir, f))) fail("This file is incomplete: part of the data is missing. Copy or download it again, or ask the sender for a new copy."); file.path(dir, f) }
 empty_frame <- function(schema) { d <- lapply(schema, function(s) col_in(character(), s)); names(d) <- vapply(schema, function(s) s$name, ""); as.data.frame(d, stringsAsFactors = FALSE, check.names = FALSE, optional = TRUE) }
 
 # Names from a file become parts of file names when results are exported, so they may not contain a path.
@@ -128,11 +128,12 @@ project_load <- function(path) {
   data <- list()
   for (e in m$datasets) { raw <- if (isTRUE(e$included)) frame_read(safe_file(dir, e$raw_file), e$raw_columns) else empty_frame(e$raw_columns)
     df <- if (!isTRUE(e$included)) empty_frame(e$columns) else if (identical(e$file, e$raw_file)) raw else frame_read(safe_file(dir, e$file), e$columns)
-    data[[e$name]] <- list(raw = raw, df = df, steps = e$steps %||% list(), version = as.integer(e$version %||% 1L), source = source_in(e$source), absent = if (!isTRUE(e$included)) TRUE, raw_columns = e$raw_columns) }
+    data[[e$name]] <- list(raw = raw, df = df, steps = e$steps %||% list(), version = as.integer(e$version %||% 1L), source = source_in(e$source), absent = if (!isTRUE(e$included)) TRUE, raw_columns = e$raw_columns, made_with = e$made_with) }
   an <- if (file.exists(file.path(dir, "analyses.json"))) read_json(file.path(dir, "analyses.json")) else list()
   an <- Filter(function(a) is.character(a$id) && length(a$id) == 1 && grepl("^[A-Za-z0-9_-]{1,40}$", a$id) && is.list(a$result) && is.list(a$result$blocks), an)
   names(an) <- vapply(an, function(a) a$id, ""); an <- lapply(an, function(a) { a$seed <- as.integer(a$seed %||% 20261226L); a$data_version <- if (!is.null(a$data_version)) as.integer(a$data_version); a$objects <- if (length(a$objects)) stats::setNames(a$objects, vapply(a$objects, function(o) o$id, "")) else NULL; a })
   .E$data <- data; .E$analyses <- an; .E$counter <- as.integer(m$counter %||% length(an)); .E$inqerio <- if (identical(m$kind %||% "project", "project")) m$inqerio
+  .E$table_style <- if (is.character(m$table_style) && length(m$table_style) == 1 && !is.null(STYLES[[m$table_style]])) m$table_style
   c(list(datasets = data_list(), analyses = analyses_list(), extra = m$extra), project_about(m))
 }
 project_about <- function(m) {
@@ -154,7 +155,7 @@ data_attach <- function(name, from) {
   if (length(miss)) fail("The chosen dataset lacks ", if (length(miss) == 1) "a variable" else "variables", " this package needs: ", paste(miss, collapse = ", "), ".")
   num <- c("numeric", "integer", "logical"); diff <- vapply(want, function(w) { k <- class(have[[w$name]])[1]; !(k == w$class || (k %in% num && w$class %in% num) || (k %in% c("character", "factor", "ordered") && w$class %in% c("character", "factor", "ordered"))) }, TRUE)
   if (any(diff)) fail("These variables are of another type than in the package: ", paste(vapply(want[diff], function(w) sprintf("%s should be %s", w$name, w$class), ""), collapse = "; "), ". Change their type under Data, Prepare first.")
-  .E$data[[name]] <- list(raw = have, df = replay(have, d$steps), steps = d$steps, version = next_version(name, d), source = s$source)
+  .E$data[[name]] <- list(raw = have, df = replay(have, d$steps), steps = d$steps, version = next_version(name, d), source = s$source, made_with = s$made_with)
   if (!identical(from, name)) .E$data[[from]] <- NULL
   data_summary(name)
 }
@@ -186,7 +187,7 @@ analyses_verify <- function(id, result = NULL) {
 }
 analyses_replace <- function(id, result) {
   a <- .E$analyses[[id]]; if (is.null(a)) fail("Analysis not found.")
-  a$result <- label_result(result, if (has(a$dataset)) get_df(a$dataset)); a$time <- format(Sys.time(), "%Y-%m-%d %H:%M:%S"); a$data_version <- if (!is.null(a$dataset)) .E$data[[a$dataset]]$version else NULL
+  a$result <- label_result(result, if (has(a$dataset)) get_df(a$dataset)); a$made_with <- ENGINE_VERSION; a$time <- format(Sys.time(), "%Y-%m-%d %H:%M:%S"); a$data_version <- if (!is.null(a$dataset)) .E$data[[a$dataset]]$version else NULL; a$others <- other_versions(a$method, a$params)
   .E$analyses[[id]] <- track_objects(a); analyses_get(id)
 }
 analyses_interpret <- function(id, text, approved = FALSE) {
@@ -197,11 +198,12 @@ analyses_interpret <- function(id, text, approved = FALSE) {
 # ---- tables and figures as files
 block_matrix <- function(b) { m <- do.call(rbind, lapply(b$rows, function(x) vapply(x, function(z) if (is.null(z)) "" else as.character(z), ""))); if (is.null(m)) m <- matrix("", 0, length(b$columns)); colnames(m) <- unlist(b$columns); m }
 write_objects <- function(dir, ids, docx = TRUE) {
-  dir.create(file.path(dir, "tables"), recursive = TRUE, showWarnings = FALSE); dir.create(file.path(dir, "figures"), showWarnings = FALSE); out <- list()
+  dir.create(file.path(dir, "tables"), recursive = TRUE, showWarnings = FALSE); dir.create(file.path(dir, "figures"), showWarnings = FALSE); out <- list(); styled <- if (!is.null(table_style())) styled_tables(ids)
   for (id in ids) { a <- track_objects(.E$analyses[[id]]); .E$analyses[[id]] <- a; k <- c(table = 0L, plot = 0L)
-    for (b in a$result$blocks) if (b$type %in% names(k)) { k[b$type] <- k[b$type] + 1L; oid <- sprintf("%s-%s-%d", id, if (b$type == "plot") "figure" else "table", k[[b$type]]); o <- a$objects[[oid]]; notes <- paste(unlist(b$notes), collapse = " ")
+    for (i in seq_along(a$result$blocks)) if ((b <- a$result$blocks[[i]])$type %in% names(k)) { k[b$type] <- k[b$type] + 1L; oid <- sprintf("%s-%s-%d", id, if (b$type == "plot") "figure" else "table", k[[b$type]]); o <- a$objects[[oid]]; notes <- paste(unlist(b$notes), collapse = " ")
       files <- if (b$type == "table") { utils::write.csv(block_matrix(b), file.path(dir, "tables", paste0(oid, ".csv")), row.names = FALSE, fileEncoding = "UTF-8"); f <- list(csv = paste0("tables/", oid, ".csv"))
-          if (docx && requireNamespace("flextable", quietly = TRUE) && length(b$rows)) { d <- as.data.frame(block_matrix(b), stringsAsFactors = FALSE); names(d) <- make.unique(colnames(block_matrix(b))); ft <- flextable::autofit(flextable::theme_booktabs(flextable::flextable(d)))
+          if (docx && requireNamespace("flextable", quietly = TRUE) && !is.null(t <- styled[[id]][[i]])) { print(ts_docx(officer::read_docx(), t), target = file.path(dir, "tables", paste0(oid, ".docx"))); f$docx <- paste0("tables/", oid, ".docx") }
+          else if (docx && requireNamespace("flextable", quietly = TRUE) && length(b$rows)) { d <- as.data.frame(block_matrix(b), stringsAsFactors = FALSE); names(d) <- make.unique(colnames(block_matrix(b))); ft <- flextable::autofit(flextable::theme_booktabs(flextable::flextable(d)))
             dc <- officer::read_docx(); if (has(b$title)) dc <- officer::body_add_par(dc, b$title); dc <- flextable::body_add_flextable(dc, ft); if (nzchar(notes)) dc <- officer::body_add_par(dc, notes); print(dc, target = file.path(dir, "tables", paste0(oid, ".docx"))); f$docx <- paste0("tables/", oid, ".docx") }
           f } else { con <- file(file.path(dir, "figures", paste0(oid, ".svg")), "wb"); writeLines(enc2utf8(b$svg), con, useBytes = TRUE); close(con); f <- list(svg = paste0("figures/", oid, ".svg"))
           if (requireNamespace("rsvg", quietly = TRUE)) { rsvg::rsvg_png(charToRaw(enc2utf8(b$svg)), file.path(dir, "figures", paste0(oid, ".png")), width = 2100); f$png <- paste0("figures/", oid, ".png") }

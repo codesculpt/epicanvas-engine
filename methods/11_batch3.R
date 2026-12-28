@@ -17,46 +17,66 @@ register("demo.lifetable", "Burden", "Life table and life expectancy", group = "
   params = list(p_var("age", "Age at the start of each age group", kind = "numeric"), p_var("deaths", "Deaths", kind = "numeric"), p_var("pop", "Population or person-years", kind = "numeric"),
                 p_choice("sex", "Sex (used for infants)", c("total", "female", "male")), p_var("group", "Separate tables by (optional)", kind = "categorical", required = FALSE)),
   fn = function(p, df) {
-    vars <- c(p$age, p$deaths, p$pop, p$group)
-    code <- sprintf("d <- df[complete.cases(df[, %s, drop = FALSE]), ]\nd <- d[order(d$%s), ]\ntables <- lapply(split(d, %s), function(g) LifeTable(x = g$%s, Dx = g$%s, Ex = g$%s, sex = %s)$lt)",
-                    qv(vars), bt(p$age), if (has(p$group)) sprintf("d$%s", bt(p$group)) else "rep(\"All\", nrow(d))", bt(p$age), bt(p$deaths), bt(p$pop), if (p$sex == "total") "NULL" else q(p$sex))
+    vars <- c(p$age, p$deaths, p$pop, p$group); gaps <- colSums(is.na(df[, vars, drop = FALSE]))
+    # A row left out would join two age groups, or start the table at a later age, so nothing is dropped here.
+    if (any(gaps > 0)) fail("Every row needs an age, deaths and a population", if (has(p$group)) " and a group", ". Values are missing in ", paste(names(gaps)[gaps > 0], collapse = ", "), ". Fill the gaps, or take out every row of the group they belong to.")
+    if (any(df[[p$deaths]] < 0) || any(df[[p$pop]] <= 0)) fail("Deaths cannot be negative and every age group needs a population above zero.")
+    uneven <- character()
+    for (g in split(df, if (has(p$group)) as.character(df[[p$group]]) else rep("All", nrow(df)))) { a <- sort(g[[p$age]]); who <- if (has(p$group)) paste0(" in ", g[[p$group]][1]) else ""
+      if (a[1] != 0) fail("The first age group must start at age 0", who, ".")
+      if (anyDuplicated(a)) fail("Age ", a[duplicated(a)][1], " appears more than once", who, ". Choose the variable that separates the tables, or add those rows together first.")
+      if (g[[p$deaths]][which.max(g[[p$age]])] == 0) fail("Nobody died in the last age group", who, ", so life expectancy cannot be worked out. Join it to the age group before it.")
+      w <- diff(a[a >= 5]); if (length(unique(w)) > 1) uneven <- c(uneven, sprintf("the group from age %s covers %s years%s", a[a >= 5][which(w != w[1])[1]], w[w != w[1]][1], who)) }
+    code <- sprintf("d <- df[order(df$%s), ]\n# a rate of exactly zero stops the calculation, so an age group without deaths gets a rate too small to matter\ntables <- lapply(split(d, %s), function(g) LifeTable(x = g$%s, mx = pmax(g$%s / g$%s, 1e-8), sex = %s)$lt)",
+                    bt(p$age), if (has(p$group)) sprintf("droplevels(as.factor(d$%s))", bt(p$group)) else "rep(\"All\", nrow(d))", bt(p$age), bt(p$deaths), bt(p$pop), if (p$sex == "total") "NULL" else q(p$sex))
     e <- run_code(code, df); out <- list(); sm <- NULL
-    for (g in names(e$tables)) { lt <- e$tables[[g]]
+    for (g in names(e$tables)) { lt <- e$tables[[g]]; none <- lt$mx <= 1e-8; lt$mx[none] <- lt$qx[none] <- lt$dx[none] <- 0
       sm <- rbind(sm, data.frame(group = g, `life expectancy at birth` = lt$ex[1], `at age 65` = if (any(lt$x == 65)) lt$ex[lt$x == 65] else NA, `probability of dying before 5 (per 1,000)` = if (any(lt$x == 5)) 1000 * (1 - lt$lx[lt$x == 5] / lt$lx[1]) else NA, check.names = FALSE))
       out[[length(out) + 1]] <- tbl(data.frame(age = lt$x, `death rate` = lt$mx, `probability of dying` = lt$qx, `survivors of 100,000` = lt$lx, `deaths` = lt$dx, `person-years` = lt$Lx, `life expectancy` = lt$ex, check.names = FALSE),
                                     if (has(p$group)) paste("Life table:", g) else "Life table", digits = 4) }
-    if (min(df[[p$age]], na.rm = TRUE) > 0) fail("The first age group must start at age 0.")
-    res(tbl(sm, "Summary", digits = 2), out, code = code, review = list(if (any(df[[p$deaths]] < 10, na.rm = TRUE)) finding("info", "Small numbers of deaths", "Some age groups have fewer than 10 deaths. Life expectancy from small populations is unstable; combine years or areas.")))
+    res(tbl(sm, "Summary", digits = 2), out, code = code, review = list(if (length(uneven)) finding("warn", "Age groups of different width", paste0("From age 5 on, ", paste(uneven, collapse = "; "), ". That is right if your table was made so. If a row is missing, add it: without it the ages before the gap count for too many years.")),
+      if (any(df[[p$deaths]] < 10, na.rm = TRUE)) finding("info", "Small numbers of deaths", "Some age groups have fewer than 10 deaths. Life expectancy from small populations is unstable; combine years or areas.")))
   })
 
 # ---------- health economics ----------
+tree_costs <- "Screen; 150\nNo screening; 0"   # the example costs of the form
 register("econ.tree", "Simulate", "Decision tree", group = "Chronic disease and health economics", pkgs = "rdecision", data = FALSE,
   desc = "Compares strategies whose results depend on chance. Each line is one possible outcome of a strategy, with its probability, cost and health effect. Gives expected cost and effect and the incremental cost-effectiveness ratio.",
   validated = "rdecision::DecisionTree (Sims, Kemp), evaluated by rolling back the tree.",
   assumptions = "The outcomes listed for a strategy are exhaustive and exclusive, so their probabilities add to 1.",
   params = list(p_text("branches", "Outcomes: strategy; outcome; probability; cost of the outcome; effect (for example QALYs)", "Screen; cancer found early; 0.02; 12000; 9.1\nScreen; no cancer; 0.98; 0; 10\nNo screening; cancer found late; 0.02; 30000; 6.5\nNo screening; no cancer; 0.98; 0; 10", required = TRUE, long = TRUE),
-                p_text("costs", "Cost of choosing each strategy: strategy; cost", "Screen; 150\nNo screening; 0", long = TRUE), p_num("wtp", "Willingness to pay per unit of effect", 30000, min = 0)),
+                p_text("costs", "Cost of choosing each strategy: strategy; cost", tree_costs, long = TRUE), p_num("wtp", "Willingness to pay per unit of effect", 30000, min = 0)),
   fn = function(p, df) {
-    rows <- lapply(strsplit(trimws(strsplit(p$branches, "\n")[[1]]), ";"), trimws); rows <- rows[lengths(rows) > 1]
+    rows <- lapply(strsplit(trimws(strsplit(p$branches, "\n")[[1]]), ";"), trimws); rows <- rows[vapply(rows, function(x) any(nzchar(x)), TRUE)]
     if (any(lengths(rows) != 5)) fail("Each outcome line needs five parts separated by semicolons.")
     b <- data.frame(strategy = vapply(rows, `[`, "", 1), outcome = vapply(rows, `[`, "", 2), p = num(vapply(rows, `[`, "", 3)), cost = num(vapply(rows, `[`, "", 4)), effect = num(vapply(rows, `[`, "", 5)))
     if (any(is.na(b[, 3:5]))) fail("Probabilities, costs and effects must be numbers.")
+    if (any(b$p < 0 | b$p > 1)) fail("Probabilities must lie between 0 and 1.")
     if (any(b$effect < 0)) fail("Effects must be zero or more (for example QALYs or life years).")
     sums <- tapply(b$p, b$strategy, sum); if (any(abs(sums - 1) > 1e-6)) fail("Probabilities must add to 1 within each strategy. They add to ", paste(sprintf("%s: %s", names(sums), round(sums, 4)), collapse = "; "))
-    sc <- if (has(p$costs)) lapply(strsplit(trimws(strsplit(p$costs, "\n")[[1]]), ";"), trimws) else list(); sc <- sc[lengths(sc) == 2]; scost <- stats::setNames(num(vapply(sc, `[`, "", 2)), vapply(sc, `[`, "", 1))
+    sc <- if (has(p$costs)) lapply(strsplit(trimws(strsplit(p$costs, "\n")[[1]]), ";"), trimws) else list(); sc <- sc[vapply(sc, function(x) any(nzchar(x)), TRUE)]
+    if (any(lengths(sc) != 2)) fail("Write the cost of each strategy as: strategy; cost"); scost <- stats::setNames(num(vapply(sc, `[`, "", 2)), vapply(sc, `[`, "", 1))
     st <- unique(b$strategy); if (length(st) < 2) fail("Give at least two strategies.")
+    if (identical(p$costs, tree_costs) && !any(names(scost) %in% st)) scost <- scost[0]   # a box left empty comes back with the example costs, which belong to other strategies
+    if (anyNA(scost)) fail("The cost of a strategy must be a number without commas or currency signs: check ", names(scost)[is.na(scost)][1], ".")
+    if (length(bad <- setdiff(names(scost), st))) fail("A cost is given for \"", bad[1], "\", but no outcome line has a strategy of that name. Write the name the same way in both boxes.")
+    if (anyDuplicated(names(scost))) fail("The cost of ", names(scost)[duplicated(names(scost))][1], " is given twice.")
     lines <- c("decision <- DecisionNode$new(\"decision\")", "nodes <- list(decision); edges <- list()")
     for (i in seq_along(st)) { bi <- b[b$strategy == st[i], ]
       lines <- c(lines, sprintf("chance_%d <- ChanceNode$new(%s)", i, q(st[i])), sprintf("nodes <- c(nodes, chance_%d)", i),
                  sprintf("edges <- c(edges, Action$new(decision, chance_%d, cost = %s, label = %s))", i, if (st[i] %in% names(scost)) scost[[st[i]]] else 0, q(st[i])))
       for (j in seq_len(nrow(bi))) lines <- c(lines, sprintf("leaf <- LeafNode$new(%s, utility = 1, interval = as.difftime(%s * 365.25, units = \"days\")); nodes <- c(nodes, leaf)", q(paste(st[i], bi$outcome[j], sep = ": ")), bi$effect[j]),
                                                sprintf("edges <- c(edges, Reaction$new(chance_%d, leaf, p = %s, cost = %s, label = %s))", i, bi$p[j], bi$cost[j], q(bi$outcome[j]))) }
-    code <- paste(c(lines, "tree <- DecisionTree$new(V = nodes, E = edges)", "result <- tree$evaluate()"), collapse = "\n")
-    e <- run_code(code); r <- e$result; t <- data.frame(strategy = r[[2]], `expected cost` = r$Cost, `expected effect` = r$QALY, check.names = FALSE); t <- t[order(t$`expected cost`), ]
-    t$`incremental cost` <- c(NA, diff(t$`expected cost`)); t$`incremental effect` <- c(NA, diff(t$`expected effect`)); t$ICER <- t$`incremental cost` / t$`incremental effect`
-    t$`net benefit` <- p$wtp * t$`expected effect` - t$`expected cost`; best <- t$strategy[which.max(t$`net benefit`)]
-    note <- ifelse(is.na(t$ICER), "", ifelse(t$`incremental effect` <= 0, "dominated: costs more, no better", "")); t$note <- note; t$ICER[t$`incremental effect` <= 0 & !is.na(t$ICER)] <- NA
-    res(tbl(t, "Expected results, cheapest strategy first", "Each strategy is compared with the one above it. Effects are entered in the tree as time lived at full quality, so the expected effect is in the units you gave.", digits = 2),
+    code <- paste(c(lines, "tree <- DecisionTree$new(V = nodes, E = edges)", "result <- tree$evaluate()", "t <- data.frame(strategy = result[[2]], cost = result$Cost, effect = result$QALY)", "t <- t[order(t$cost, -t$effect), ]",
+      "# keep the strategies worth paying for: each must do better than every cheaper one, and each step up must cost more per unit of effect than the step before it",
+      "keep <- 1", "for (i in seq_len(nrow(t))[-1]) if (t$effect[i] > max(t$effect[keep]) + 1e-9) keep <- c(keep, i)",
+      "repeat { price <- diff(t$cost[keep]) / diff(t$effect[keep]); out <- which(diff(price) < 0)[1]; if (is.na(out)) break; keep <- keep[-(out + 1)] }",
+      "# compare each strategy with the cheaper one before it that was kept", "before <- c(NA, vapply(seq_len(nrow(t))[-1], function(i) max(keep[keep < i]), 1))",
+      "t$extra_cost <- t$cost - t$cost[before]", "t$extra_effect <- t$effect - t$effect[before]", "t$icer <- ifelse(seq_len(nrow(t)) %in% keep, t$extra_cost / t$extra_effect, NA)"), collapse = "\n")
+    e <- run_code(code); o <- e$t; kept <- seq_len(nrow(o)) %in% e$keep
+    t <- data.frame(strategy = o$strategy, `expected cost` = o$cost, `expected effect` = o$effect, `compared with` = o$strategy[e$before], `incremental cost` = o$extra_cost, `incremental effect` = o$extra_effect, ICER = o$icer, `net benefit` = p$wtp * o$effect - o$cost, check.names = FALSE); best <- t$strategy[which.max(t$`net benefit`)]
+    t$note <- ifelse(kept, "", ifelse(o$extra_effect <= 1e-9, "dominated: costs as much or more, no better", "ruled out: a dearer strategy gives its extra effect at a lower price (extended dominance)"))
+    res(tbl(t, "Expected results, cheapest strategy first", "Each strategy is compared with the next cheaper one that is still worth considering. Strategies that are dominated or ruled out have no ICER, and no other strategy is compared with them. Effects are entered in the tree as time lived at full quality, so the expected effect is in the units you gave.", digits = 2),
         txt(sprintf("At a willingness to pay of %s per unit of effect, the strategy with the highest net benefit is: %s.", format(p$wtp, big.mark = ",", scientific = FALSE), best)), code = code,
         review = list(finding("info", "Uncertainty", "These are expected values with every input fixed. Vary the inputs (probabilistic sensitivity analysis in this studio) before drawing a conclusion.")))
   })
@@ -95,13 +115,16 @@ register("econ.psa", "Simulate", "Probabilistic sensitivity analysis (Monte Carl
     draw <- vapply(ds, function(x) { m <- regmatches(x, regexec("^([a-z]+)\\((.*)\\)$", x))[[1]]; if (length(m) != 3 || !(m[2] %in% names(map))) fail("Unknown distribution: ", x); if (grepl("[;{}`\\\\]|<-|::|system|eval|parse", m[3])) fail("Distribution arguments must be plain numbers."); sprintf(map[[m[2]]], m[3]) }, "")
     for (f in c(p$cost_new, p$effect_new, p$cost_old, p$effect_old)) { bad <- setdiff(all.vars(parse(text = f)), nm); if (length(bad)) fail("Formula uses a name that is not an input: ", paste(bad, collapse = ", "))
       fn <- setdiff(all.names(parse(text = f)), c(all.vars(parse(text = f)), "+", "-", "*", "/", "^", "(", "exp", "log", "sqrt", "pmin", "pmax", "ifelse", ">", "<", ">=", "<=")); if (length(fn)) fail("Formula uses something that is not allowed: ", paste(fn, collapse = ", ")) }
-    code <- paste(c(sprintf("n <- %d", as.integer(p$n)), if (any(grepl("rtriangular", draw))) "rtriangular <- function(n, a, c, b) { u <- runif(n); ifelse(u < (c - a) / (b - a), a + sqrt(u * (b - a) * (c - a)), b - sqrt((1 - u) * (b - a) * (b - c))) }",
+    code <- paste(c(sprintf("n <- %d", as.integer(p$n)), if (any(grepl("rtriangular", draw))) "rtriangular <- function(n, a, c, b) { u <- runif(n); u[!(a <= c & c <= b & a < b)] <- NA; ifelse(u < (c - a) / (b - a), a + sqrt(u * (b - a) * (c - a)), b - sqrt((1 - u) * (b - a) * (b - c))) }",
                     sprintf("%s <- %s", nm, draw), sprintf("d_cost <- (%s) - (%s)", p$cost_new, p$cost_old), sprintf("d_effect <- (%s) - (%s)", p$effect_new, p$effect_old),
                     sprintf("wtp <- %s", p$wtp), "nmb <- wtp * d_effect - d_cost", "grid <- seq(0, 3 * wtp, length.out = 61)", "ceac <- vapply(grid, function(k) mean(k * d_effect - d_cost > 0), 0)",
                     "evpi <- mean(pmax(nmb, 0)) - max(mean(nmb), 0)"), collapse = "\n")
-    e <- run_code(code); dc <- e$d_cost; de <- e$d_effect; if (length(dc) == 1) fail("The formulas do not depend on any uncertain input.")
-    t <- data.frame(quantity = c("Mean incremental cost", "Mean incremental effect", "ICER (ratio of the means)", sprintf("Probability cost-effective at %s", format(p$wtp, big.mark = ",", scientific = FALSE)), "Expected incremental net benefit", "Expected value of perfect information, per person"),
-                    value = c(mean(dc), mean(de), mean(dc) / mean(de), mean(e$nmb > 0), mean(e$nmb), e$evpi), `2.5th percentile` = c(stats::quantile(dc, .025), stats::quantile(de, .025), NA, NA, stats::quantile(e$nmb, .025), NA), `97.5th percentile` = c(stats::quantile(dc, .975), stats::quantile(de, .975), NA, NA, stats::quantile(e$nmb, .975), NA), check.names = FALSE)
+    e <- run_code(code); for (i in seq_along(nm)) if (anyNA(e[[nm[i]]])) fail("No values can be drawn for ", nm[i], " ~ ", ds[i], ". Check the numbers in the brackets: standard deviations, shapes and rates must be above zero, and minimum, most likely value and maximum must be in that order.")
+    dc <- e$d_cost; de <- e$d_effect; if (length(dc) == 1) fail("The formulas do not depend on any uncertain input.")
+    mc <- mean(dc); me <- mean(de); wins <- mc <= 0 && me >= 0; loses <- mc >= 0 && me <= 0
+    ratio <- if (wins && loses) "ICER: none, the strategies are equal on average" else if (wins) "ICER: none, the new strategy costs no more and does no worse on average (it dominates)" else if (loses) "ICER: none, the new strategy costs no less and does no better on average (it is dominated)" else if (me < 0) "ICER (ratio of the means): saving for each unit of effect given up" else "ICER (ratio of the means)"
+    t <- data.frame(quantity = c("Mean incremental cost", "Mean incremental effect", ratio, sprintf("Probability cost-effective at %s", format(p$wtp, big.mark = ",", scientific = FALSE)), "Expected incremental net benefit", "Expected value of perfect information, per person"),
+                    value = c(mc, me, if (wins || loses) NA else mc / me, mean(e$nmb > 0), mean(e$nmb), e$evpi), `2.5th percentile` = c(stats::quantile(dc, .025), stats::quantile(de, .025), NA, NA, stats::quantile(e$nmb, .025), NA), `97.5th percentile` = c(stats::quantile(dc, .975), stats::quantile(de, .975), NA, NA, stats::quantile(e$nmb, .975), NA), check.names = FALSE)
     k <- sample.int(length(dc), min(2000, length(dc))); pl <- data.frame(de = de[k], dc = dc[k])
     res(tbl(t, "Results", digits = 4),
         plt(ggplot2::ggplot(pl, ggplot2::aes(de, dc)) + ggplot2::geom_hline(yintercept = 0, colour = "#9aa3ad") + ggplot2::geom_vline(xintercept = 0, colour = "#9aa3ad") + ggplot2::geom_point(colour = PAL[1], alpha = 0.25, size = 0.8) + ggplot2::geom_abline(slope = p$wtp, intercept = 0, linetype = 2) + ggplot2::labs(x = "Incremental effect", y = "Incremental cost") + theme_epi(), "Cost-effectiveness plane (dashed line = willingness to pay)"),
@@ -117,11 +140,12 @@ register("sim.des", "Simulate", "Discrete event simulation: a clinic queue", gro
   params = list(p_num("arrival", "Arrivals per hour", 10, min = 0.01), p_num("service", "Mean time with staff (minutes)", 10, min = 0.01), p_num("servers", "Staff on duty", 2, min = 1, max = 200),
                 p_choice("dist", "Variation in service time", c("exponential", "lognormal (CV 0.5)", "fixed")), p_num("hours", "Hours to simulate", 2000, min = 10, max = 100000), p_num("target", "Waiting time target (minutes)", 15, min = 0)),
   fn = function(p, df) {
+    if (p$servers != round(p$servers)) fail("Staff on duty must be a whole number.")
     sv <- switch(p$dist, exponential = sprintf("rexp(1, 1 / %s)", p$service), fixed = sprintf("%s", p$service), sprintf("rlnorm(1, log(%s) - log(1.25) / 2, sqrt(log(1.25)))", p$service))
     code <- sprintf("visit <- trajectory() %%>%% seize(\"staff\", 1) %%>%% timeout(function() %s) %%>%% release(\"staff\", 1)\nclinic <- simmer(\"clinic\") %%>%% add_resource(\"staff\", %d) %%>%% add_generator(\"patient\", visit, function() rexp(1, %s / 60))\nclinic %%>%% simmer::run(until = %s * 60) %%>%% invisible()\narr <- get_mon_arrivals(clinic)\narr$wait <- arr$end_time - arr$start_time - arr$activity_time\nuse <- get_mon_resources(clinic)",
                     sv, as.integer(p$servers), p$arrival, p$hours)
-    e <- run_code(code); a <- e$arr; a <- a[a$start_time > 0.05 * p$hours * 60, ]; rho <- p$arrival * p$service / 60 / p$servers
-    u <- e$use; dt <- diff(c(u$time, p$hours * 60)); busy <- sum(u$server * dt) / (p$servers * p$hours * 60); ql <- sum(u$queue * dt) / (p$hours * 60)
+    e <- run_code(code); a <- e$arr; from <- 0.05 * p$hours * 60; to <- p$hours * 60; a <- a[a$start_time > from, ]; if (!nrow(a)) fail("Nobody was seen in the time simulated. Simulate more hours."); rho <- p$arrival * p$service / 60 / p$servers
+    u <- e$use; dt <- diff(pmax(c(u$time, to), from)); busy <- sum(u$server * dt) / (p$servers * (to - from)); ql <- sum(u$queue * dt) / (to - from)
     t <- data.frame(measure = c("Patients seen", "Mean wait (minutes)", "Median wait", "95th percentile of wait", sprintf("Share waiting longer than %s minutes (%%)", p$target), "Share who waited at all (%)", "Mean number waiting", "Staff busy (%)"),
                     value = c(nrow(a), mean(a$wait), stats::median(a$wait), stats::quantile(a$wait, .95), 100 * mean(a$wait > p$target), 100 * mean(a$wait > 1e-9), ql, 100 * busy))
     res(tbl(t, "Performance", "The first 5% of the run is left out so the empty start does not flatter the result.", digits = 2),
@@ -131,12 +155,12 @@ register("sim.des", "Simulate", "Discrete event simulation: a clinic queue", gro
   })
 
 micro_code <- function(p, hetero) sprintf(paste(
-  "n <- %d; horizon <- %s", "# each person's relative risk of falling ill%s", "rr <- %s",
+  "n <- %d; horizon <- %s", "# each person's relative risk of falling ill", "%s",
   "# times, from entry, to illness and to death while well (Weibull: shape, scale)", "t_ill <- rweibull(n, %s, %s / rr^(1 / %s))", "t_die_well <- rweibull(n, %s, %s)",
   "ill <- t_ill < t_die_well & t_ill < horizon", "# time from illness to death: the clock restarts at illness (semi-Markov)", "t_die_ill <- rweibull(n, %s, %s)",
   "years_well <- pmin(t_ill, t_die_well, horizon)", "years_ill <- ifelse(ill, pmin(t_die_ill, horizon - t_ill), 0)",
   "dead <- ifelse(ill, t_ill + t_die_ill < horizon, t_die_well < horizon)", "qaly <- years_well * %s + years_ill * %s", "cost <- years_well * %s + years_ill * %s", sep = "\n"),
-  as.integer(p$n), p$horizon, if (hetero) ": half the people carry a risk factor" else "", if (hetero) sprintf("ifelse(rbinom(n, 1, %s) == 1, %s, 1)", p$prev, p$hr) else "rep(1, n)",
+  as.integer(p$n), p$horizon, if (hetero) sprintf("at_risk <- rbinom(n, 1, %s) == 1   # who carries the risk factor\nrr <- ifelse(at_risk, %s, 1)", p$prev, p$hr) else "rr <- rep(1, n)",
   p$shape_ill, p$scale_ill, p$shape_ill, p$shape_die, p$scale_die, p$shape_illdie, p$scale_illdie, p$u_well, p$u_ill, p$c_well, p$c_ill)
 micro_params <- list(p_num("n", "People simulated", 20000, min = 100, max = 1000000), p_num("horizon", "Years followed", 30, min = 1, max = 120),
   p_num("shape_ill", "Time to illness: Weibull shape", 1.5, min = 0.1), p_num("scale_ill", "Time to illness: Weibull scale (years)", 40, min = 0.01),
@@ -162,7 +186,7 @@ register("sim.microsim", "Simulate", "Individual microsimulation (people who dif
   validated = "Individual event times drawn with stats::rweibull and stats::rbinom. Without the risk factor it gives the same answer as the semi-Markov model.",
   assumptions = "The risk factor multiplies the hazard of illness by a constant and does not change with time. Other assumptions as for the semi-Markov model.",
   params = c(micro_params, list(p_num("prev", "Share of people with the risk factor", 0.3, min = 0, max = 1), p_num("hr", "Hazard ratio of illness for the risk factor", 2.5, min = 0.01))),
-  fn = function(p, df) { code <- micro_code(p, TRUE); e <- run_code(code); o <- micro_out(e, p); ex <- e$rr != 1
+  fn = function(p, df) { code <- micro_code(p, TRUE); e <- run_code(code); o <- micro_out(e, p); ex <- e$at_risk
     g <- function(k, lab) data.frame(group = lab, people = sum(k), `ever ill (%)` = 100 * mean(e$ill[k]), `mean quality-adjusted years` = mean(e$qaly[k]), `mean cost` = mean(e$cost[k]), check.names = FALSE)
     res(tbl(o$t, "Results per person", digits = 3), tbl(rbind(g(ex, "With the risk factor"), g(!ex, "Without")), "By risk factor", digits = 2), o$plot,
         plt(ggplot2::ggplot(data.frame(cost = e$cost, group = ifelse(ex, "With the risk factor", "Without")), ggplot2::aes(cost, fill = group)) + ggplot2::geom_histogram(bins = 40, position = "identity", alpha = 0.6) + ggplot2::scale_fill_manual(values = PAL[1:2]) + ggplot2::labs(x = "Cost per person", y = "People", fill = NULL) + theme_epi(), "How costs are spread across people"),
@@ -178,8 +202,9 @@ register("spatial.bym", "Spatial", "Bayesian disease mapping (smoothed relative 
                 p_var("covs", "Area-level covariates (optional)", multiple = TRUE, required = FALSE), p_num("samples", "MCMC samples", 20000, min = 2000, max = 500000), p_bool("force", "Show estimates even if the chains have not converged", FALSE)),
   fn = function(p, df) {
     if (!has(p$expected) && !has(p$pop)) fail("Give expected cases or a population.")
-    code <- sprintf("d <- df[!is.na(df$%s) & !is.na(df$%s), ]\nshape <- st_sf(d[, setdiff(names(d), %s), drop = FALSE], geometry = st_as_sfc(as.character(d$%s)))\nnb <- poly2nb(shape)\nW <- nb2mat(nb, style = \"B\", zero.policy = TRUE)\nd$.E <- %s\nfit <- S.CARleroux(%s ~ %s + offset(log(.E)), family = \"poisson\", data = d, W = W, burnin = %d, n.sample = %d, thin = 10, n.chains = 3, verbose = FALSE)\nrisk <- do.call(rbind, lapply(fit$samples$fitted, as.matrix)) / matrix(d$.E, nrow = nrow(do.call(rbind, lapply(fit$samples$fitted, as.matrix))), ncol = nrow(d), byrow = TRUE)",
-                    bt(p$cases), bt(p$geometry), q(p$geometry), bt(p$geometry), if (has(p$expected)) sprintf("d$%s", bt(p$expected)) else sprintf("d$%s * sum(d$%s) / sum(d$%s)", bt(p$pop), bt(p$cases), bt(p$pop)),
+    vars <- unique(c(p$cases, p$geometry, if (has(p$expected)) p$expected else p$pop, unlist(p$covs))); cc <- cc_note(df, vars)
+    code <- sprintf("d <- droplevels(df[complete.cases(df[, %s, drop = FALSE]), ])\nshape <- st_sf(d[, setdiff(names(d), %s), drop = FALSE], geometry = st_as_sfc(as.character(d$%s)))\nnb <- poly2nb(shape)\nW <- nb2mat(nb, style = \"B\", zero.policy = TRUE)\nd$.E <- %s\nfit <- S.CARleroux(%s ~ %s + offset(log(.E)), family = \"poisson\", data = d, W = W, burnin = %d, n.sample = %d, thin = 10, n.chains = 3, verbose = FALSE)\nrisk <- do.call(rbind, lapply(fit$samples$fitted, as.matrix)) / matrix(d$.E, nrow = nrow(do.call(rbind, lapply(fit$samples$fitted, as.matrix))), ncol = nrow(d), byrow = TRUE)",
+                    qv(vars), q(p$geometry), bt(p$geometry), if (has(p$expected)) sprintf("d$%s", bt(p$expected)) else sprintf("d$%s * sum(d$%s) / sum(d$%s)", bt(p$pop), bt(p$cases), bt(p$pop)),
                     bt(p$cases), if (length(p$covs)) rhs(p$covs) else "1", as.integer(p$samples / 4), as.integer(p$samples))
     e <- run_code(code, df); if (any(rowSums(e$W) == 0)) fail("Some areas have no neighbours (islands). Remove them or join them to the mainland before mapping.")
     sm <- e$fit$summary.results; rh <- sm[, ncol(sm)]; conv <- all(rh < 1.1, na.rm = TRUE)
@@ -189,10 +214,10 @@ register("spatial.bym", "Spatial", "Bayesian disease mapping (smoothed relative 
     t <- data.frame(area = if (is.na(lab)) seq_len(nrow(d)) else as.character(d[[lab]]), observed = d[[p$cases]], expected = d$.E, `raw ratio` = d$.raw, `smoothed relative risk` = d$.rr, lower = d$.lo, upper = d$.hi, `probability risk is raised` = d$.pr, check.names = FALSE)
     e$shape$.rr <- cut(d$.rr, c(0, .5, .8, .95, 1.05, 1.25, 2, Inf), dig.lab = 3)
     div <- c("#1b5fa6", "#6ea3d6", "#c3d9ee", "#eeeeee", "#f3c5b6", "#dd7a5f", "#b03a2e"); names(div) <- levels(e$shape$.rr)
-    res(tbl(as.data.frame(sm[, c(1:3, ncol(sm)), drop = FALSE]) |> (\(x) cbind(parameter = rownames(x), x))(), "Model", "rho near 1 means strong similarity between neighbours. The last column should be below 1.1."),
+    res(tbl(as.data.frame(sm[, c(1:3, ncol(sm)), drop = FALSE]) |> (\(x) cbind(parameter = rownames(x), x))(), "Model", paste0("rho near 1 means strong similarity between neighbours. The last column should be below 1.1. ", cc$note)),
         plt(ggplot2::ggplot(e$shape) + ggplot2::geom_sf(ggplot2::aes(fill = .rr), colour = "white", linewidth = 0.2) + ggplot2::scale_fill_manual(values = div, drop = FALSE) + ggplot2::labs(fill = "Smoothed relative risk") + ggplot2::coord_sf(datum = NA) + ggplot2::theme_void() + ggplot2::theme(legend.position = "bottom"), "Smoothed relative risk", w = 9, h = 5.5),
         tbl(t[order(-t$`probability risk is raised`), ][seq_len(min(15, nrow(t))), ], "Areas most likely to have raised risk", digits = 2), code = code,
-        review = list(if (!conv) finding("issue", "Convergence", "The chains have not converged. Estimates are shown because you asked, but they are not reliable."),
+        review = list(missing_finding(cc), if (!conv) finding("issue", "Convergence", "The chains have not converged. Estimates are shown because you asked, but they are not reliable."),
                       finding("info", "Smoothing can hide real spikes", "An isolated high-risk area is pulled towards its neighbours. Look at the raw ratio beside the smoothed one before dismissing it.")))
   })
 
@@ -205,31 +230,32 @@ register("env.mixture", "Regress", "Exposure mixtures (quantile g-computation)",
   fn = function(p, df) {
     mx <- unlist(p$mix); if (length(mx) < 2) fail("Choose at least two exposures."); vars <- c(p$outcome, mx, unlist(p$covs)); cc <- cc_note(df, vars)
     bin <- var_kind(df[[p$outcome]]) %in% c("binary", "categorical"); ev <- if (bin) pick_level(df[[p$outcome]], p$event)
-    code <- sprintf("d <- df[complete.cases(df[, %s, drop = FALSE]), ]\nd$.y <- %s\nfit <- qgcomp.noboot(.y ~ %s, expnms = %s, data = d[, c(\".y\", %s)], family = %s, q = %d)",
-                    qv(vars), if (bin) sprintf("as.integer(as.character(d$%s) == %s)", bt(p$outcome), q(ev)) else sprintf("d$%s", bt(p$outcome)), rhs(c(mx, unlist(p$covs))), qv(mx), paste(q(c(mx, unlist(p$covs))), collapse = ", "), if (bin) "binomial()" else "gaussian()", as.integer(p$q))
-    e <- run_code(code, df); f <- e$fit; tr <- if (bin) exp else identity
-    t <- data.frame(effect = sprintf("%s for raising every exposure by one quantile", if (bin) "Odds ratio" else "Change in the outcome"), estimate = tr(f$psi), lower = tr(f$ci[1]), upper = tr(f$ci[2]), p = f$pval[2])
+    code <- sprintf("d <- droplevels(df[complete.cases(df[, %s, drop = FALSE]), ])\nd$.y <- %s\nfit <- qgcomp.noboot(.y ~ %s, expnms = %s, data = d[, c(\".y\", %s)], family = %s, q = %d)\nlimits <- fit$psi + c(-1, 1) * %s * sqrt(fit$var.psi)",
+                    qv(vars), if (bin) sprintf("as.integer(as.character(d$%s) == %s)", bt(p$outcome), q(ev)) else sprintf("d$%s", bt(p$outcome)), rhs(c(mx, unlist(p$covs))), qv(mx), paste(q(c(mx, unlist(p$covs))), collapse = ", "), if (bin) "binomial()" else "gaussian()", as.integer(p$q), if (bin) "qnorm(0.975)" else "qt(0.975, fit$fit$df.residual)")
+    e <- run_code(code, df); f <- e$fit; few <- vapply(mx, function(v) length(unique(cut(e$d[[v]], unique(stats::quantile(e$d[[v]], seq(0, 1, length.out = as.integer(p$q) + 1))), include.lowest = TRUE))), 1L); few <- few[few < as.integer(p$q)]; tr <- if (bin) exp else identity
+    t <- data.frame(effect = sprintf("%s for raising every exposure by one quantile", if (bin) sprintf("Odds ratio of %s = %s", p$outcome, ev) else "Change in the outcome"), estimate = tr(f$psi), lower = tr(e$limits[1]), upper = tr(e$limits[2]), p = f$pval[2])
     w <- rbind(if (length(f$pos.weights)) data.frame(exposure = names(f$pos.weights), direction = "raises the outcome", weight = as.numeric(f$pos.weights)), if (length(f$neg.weights)) data.frame(exposure = names(f$neg.weights), direction = "lowers the outcome", weight = as.numeric(f$neg.weights)))
-    res(txt(cc$note), tbl(t, "Effect of the mixture"), tbl(w, "Contribution of each exposure", "Weights add to 1 within each direction."),
+    res(txt(cc$note), tbl(t, "Effect of the mixture", if (bin) "95% confidence interval from the normal distribution." else "95% confidence interval from the t distribution, which allows for a small sample."), tbl(w, "Contribution of each exposure", "Weights add to 1 within each direction."),
         plt(ggplot2::ggplot(w, ggplot2::aes(weight * ifelse(direction == "raises the outcome", 1, -1), stats::reorder(exposure, weight * ifelse(direction == "raises the outcome", 1, -1)), fill = direction)) + ggplot2::geom_col(width = 0.7) + ggplot2::scale_fill_manual(values = c("raises the outcome" = PAL[2], "lowers the outcome" = PAL[1])) + ggplot2::labs(x = "Weight (negative = lowers the outcome)", y = NULL, fill = NULL) + theme_epi(), "Weights"),
-        code = code, review = list(missing_finding(cc)))
+        code = code, review = list(missing_finding(cc), if (length(few)) finding("warn", "Many equal values in an exposure", sprintf("Tied values, such as results below the detection limit, leave fewer than %d groups for: %s. One step then means something different for these exposures, so the joint effect and the weights are hard to read. Use fewer quantiles, or leave these exposures out.", as.integer(p$q), paste(sprintf("%s (%d)", names(few), few), collapse = ", ")))))
   })
 
 # ---------- social epidemiology ----------
 register("equity.decomp", "Burden", "Decomposition of a gap between two groups", group = "Health equity", pkgs = "oaxaca", stochastic = TRUE,
   desc = "Splits the difference in an outcome between two groups into the part explained by differences in their characteristics and the part that remains (Blinder-Oaxaca).",
-  validated = "oaxaca (Hlavac): twofold decomposition with pooled reference coefficients (Neumark), bootstrap standard errors.",
+  validated = "oaxaca (Hlavac): twofold decomposition with pooled reference coefficients, from a model with a term for the group (Jann 2008; Fortin 2008) or without one (Neumark 1988). Bootstrap standard errors.",
   assumptions = "A linear model for the outcome. The unexplained part mixes different returns to characteristics with anything not measured, so it is not a measure of discrimination by itself.",
-  params = list(p_var("outcome", "Outcome", kind = "numeric"), p_var("group", "Group (two categories)"), p_level("ref", "Group with the higher expected outcome", of = "group"), p_var("preds", "Characteristics", multiple = TRUE), p_num("R", "Bootstrap replicates", 200, min = 50, max = 2000)),
+  params = list(p_var("outcome", "Outcome", kind = "numeric"), p_var("group", "Group (two categories)"), p_level("ref", "Group with the higher expected outcome", of = "group"), p_var("preds", "Characteristics", multiple = TRUE),
+                p_choice("pooled", "Effects of the characteristics taken from", c("both groups together, allowing for the group", "both groups together, ignoring the group (Neumark)"), help = "Ignoring the group lets the characteristics take credit for part of the unexplained gap, which makes the explained part too large."), p_num("R", "Bootstrap replicates", 200, min = 50, max = 2000)),
   fn = function(p, df) {
     vars <- c(p$outcome, p$group, unlist(p$preds)); cc <- cc_note(df, vars); rf <- pick_level(df[[p$group]], p$ref)
     if (length(unique(stats::na.omit(df[[p$group]]))) != 2) fail("The group variable must have exactly two categories.")
-    code <- sprintf("d <- df[complete.cases(df[, %s, drop = FALSE]), ]\nd$.b <- as.integer(as.character(d$%s) != %s)\nX <- as.data.frame(model.matrix(~ %s, d))[, -1, drop = FALSE]; names(X) <- make.names(names(X))\ndd <- cbind(.y = d$%s, .b = d$.b, X)\nfit <- oaxaca(as.formula(paste(\".y ~\", paste(names(X), collapse = \" + \"), \"| .b\")), data = dd, R = %d)",
+    code <- sprintf("d <- droplevels(df[complete.cases(df[, %s, drop = FALSE]), ])\nd$.b <- as.integer(as.character(d$%s) != %s)\nX <- as.data.frame(model.matrix(~ %s, d))[, -1, drop = FALSE]; names(X) <- make.names(names(X))\ndd <- cbind(.y = d$%s, .b = d$.b, X)\nfit <- oaxaca(as.formula(paste(\".y ~\", paste(names(X), collapse = \" + \"), \"| .b\")), data = dd, R = %d)",
                     qv(vars), bt(p$group), q(rf), rhs(p$preds), bt(p$outcome), as.integer(p$R))
-    e <- run_code(code, df); f <- e$fit; ov <- f$twofold$overall; r <- ov[ov[, "group.weight"] == -1, ]; gap <- f$y$y.diff
-    t <- data.frame(part = c("Gap in the mean outcome", "Explained by the characteristics", "Unexplained"), estimate = c(gap, r["coef(explained)"], r["coef(unexplained)"]), SE = c(NA, r["se(explained)"], r["se(unexplained)"]), `share of the gap (%)` = c(100, 100 * r["coef(explained)"] / gap, 100 * r["coef(unexplained)"] / gap), check.names = FALSE)
-    v <- f$twofold$variables; v <- v[[which(vapply(v, function(m) m[1, "group.weight"] == -1, TRUE))[1]]]; vt <- data.frame(characteristic = rownames(v), explained = v[, "coef(explained)"], SE = v[, "se(explained)"]); vt <- vt[vt$characteristic != "(Intercept)", ]
-    res(txt(c(cc$note, sprintf("Gap = mean in %s minus mean in the other group (%s minus %s).", rf, fmt_n(f$y$y.A), fmt_n(f$y$y.B)))), tbl(t, "Decomposition"), tbl(vt, "What each characteristic explains"), code = code,
+    e <- run_code(code, df); f <- e$fit; ov <- f$twofold$overall; gw <- if (grepl("Neumark", p$pooled)) -1 else -2; r <- ov[ov[, "group.weight"] == gw, ]; gap <- f$y$y.diff; share <- function(x) if (abs(gap) < 1e-9 * max(abs(f$y$y.A), abs(f$y$y.B), 1e-300)) NA else 100 * x / gap
+    t <- data.frame(part = c("Gap in the mean outcome", "Explained by the characteristics", "Unexplained"), estimate = c(gap, r["coef(explained)"], r["coef(unexplained)"]), SE = c(NA, r["se(explained)"], r["se(unexplained)"]), `share of the gap (%)` = c(share(gap), share(r["coef(explained)"]), share(r["coef(unexplained)"])), check.names = FALSE)
+    v <- f$twofold$variables; v <- v[[which(vapply(v, function(m) m[1, "group.weight"] == gw, TRUE))[1]]]; vt <- data.frame(characteristic = rownames(v), explained = v[, "coef(explained)"], SE = v[, "se(explained)"]); vt <- vt[vt$characteristic != "(Intercept)", ]
+    res(txt(c(cc$note, sprintf("Gap = mean in %s minus mean in the other group (%s minus %s).", rf, fmt_n(f$y$y.A), fmt_n(f$y$y.B)))), tbl(t, "Decomposition", sprintf("Effects of the characteristics come from %s.", p$pooled)), tbl(vt, "What each characteristic explains"), code = code,
         review = list(missing_finding(cc), finding("info", "Reading the unexplained part", "It is what the measured characteristics do not account for. Unmeasured characteristics end up here too.")))
   })
 
@@ -250,10 +276,10 @@ register("equity.maihda", "Burden", "Intersectional analysis (MAIHDA)", group = 
     st <- st[order(-st[[4]]), ]
     res(txt(cc$note), tbl(data.frame(quantity = c("Intersections", "Share of variation between intersections, before (VPC, %)", "After accounting for the separate categories (%)", "Share of the between-intersection variation explained by the separate categories (%)"),
                                      value = c(nrow(re), 100 * v0[2], 100 * v1[2], 100 * (1 - v1[1] / v0[1]))), "How much lies between intersections", digits = 2),
-        tbl(st, "Intersections", if (bin) "Differences are on the log odds scale." else NULL),
+        tbl(st, "Intersections", if (bin) sprintf("The outcome is %s = %s, so the mean is the share of people with it. Differences are on the log odds scale: above zero means more of it than the separate categories predict.", p$outcome, ev) else NULL),
         plt(ggplot2::ggplot(transform(st, .d = st[[4]]), ggplot2::aes(.d, stats::reorder(intersection, .d))) + ggplot2::geom_vline(xintercept = 0, linetype = 2) + ggplot2::geom_linerange(ggplot2::aes(xmin = lower, xmax = upper), colour = PAL[1]) + ggplot2::geom_point(colour = PAL[1], size = 2) + ggplot2::labs(x = "Difference from the additive prediction", y = NULL) + theme_epi(), "Intersectional effects", h = max(3.5, 0.25 * nrow(st) + 1.5)),
         code = code, review = list(missing_finding(cc), if (any(st$people < 10)) finding("info", "Small intersections", "Some intersections hold fewer than 10 people; their estimates are pulled strongly towards zero."),
-                                    if (lme4::isSingular(e$main)) finding("info", "No intersectional variation left", "After the separate categories are accounted for, no variation between intersections remains: the categories act additively in these data.")))
+                                    if (lme4::isSingular(e$main)) finding("info", "No intersectional variation left", "After the separate categories are accounted for, the variation left between intersections is estimated at zero: no departure from separate, additive effects was detected. In a small study a real departure can be missed.")))
   })
 
 # ---------- robustness ----------
@@ -264,19 +290,23 @@ register("bias.speccurve", "Bias", "Specification curve", group = "Robustness", 
   params = list(p_var("outcome", "Outcome(s)", kind = "numeric", multiple = TRUE), p_var("exposure", "Exposure(s)", multiple = TRUE), p_var("controls", "Covariates that could be adjusted for", multiple = TRUE), p_var("subset", "Also run within the categories of (optional)", kind = "categorical", required = FALSE)),
   fn = function(p, df) {
     ct <- unlist(p$controls); if (length(ct) > 8) fail("With more than 8 optional covariates there are too many combinations. Choose 8 or fewer."); vars <- c(unlist(p$outcome), unlist(p$exposure), ct, p$subset)
-    xs <- unlist(p$exposure); conv <- ""
+    xs <- unlist(p$exposure); conv <- ""; dir <- character()
     for (x in xs) if (!is.numeric(df[[x]])) { lv <- levels(factor(df[[x]])); if (length(lv) != 2) fail("An exposure that is not a number must have exactly two categories: ", x)
-      conv <- paste0(conv, sprintf("\nd$%s <- as.numeric(d$%s == %s)  # 1 = %s, 0 = %s", bt(x), bt(x), q(lv[2]), lv[2], lv[1])) }
+      on <- if (setequal(trimws(lv), c("1", "2"))) lv[2] else pick_level(df[[x]]); off <- setdiff(lv, on); dir <- c(dir, sprintf("For %s, the estimate is the mean outcome in %s minus the mean in %s.", x, on, off))
+      conv <- paste0(conv, sprintf("\nd$%s <- as.numeric(d$%s == %s)  # 1 = %s, 0 = %s", bt(x), bt(x), q(on), on, off)) }
     code <- sprintf("d <- as.data.frame(df[complete.cases(df[, %s, drop = FALSE]), ])%s\nspecs <- setup(data = d, y = %s, x = %s, model = \"lm\", controls = %s%s, simplify = FALSE)\nfit <- specr(specs)\nout <- as.data.frame(fit$data)",
                     qv(vars), conv, qv(unlist(p$outcome)), qv(unlist(p$exposure)), qv(ct), if (has(p$subset)) sprintf(", subsets = list(%s = unique(d$%s))", bt(p$subset), bt(p$subset)) else "")
     e <- run_code(code, df); o <- e$out; o <- o[order(o$estimate), ]; o$rank <- seq_len(nrow(o)); o$sig <- ifelse(o$conf.low > 0 | o$conf.high < 0, "interval excludes zero", "interval includes zero")
     t <- data.frame(quantity = c("Specifications", "Median estimate", "Smallest", "Largest", "Share with an interval excluding zero (%)", "Share with the same sign as the median (%)"),
                     value = c(nrow(o), stats::median(o$estimate), min(o$estimate), max(o$estimate), 100 * mean(o$sig == "interval excludes zero"), 100 * mean(sign(o$estimate) == sign(stats::median(o$estimate)))))
-    show <- o[unique(round(seq(1, nrow(o), length.out = min(12, nrow(o))))), c("rank", "x", "y", "controls", "estimate", "conf.low", "conf.high")]; names(show) <- c("rank", "exposure", "outcome", "adjusted for", "estimate", "lower", "upper")
-    res(tbl(t, "Across all specifications"),
+    show <- o[unique(round(seq(1, nrow(o), length.out = min(12, nrow(o))))), ]
+    show <- data.frame(rank = show$rank, exposure = show$x, outcome = show$y, `adjusted for` = show$controls, people = if (has(p$subset)) ifelse(show$subsets == "all", "everyone", paste(p$subset, "=", show$subsets)) else "everyone", estimate = show$estimate, lower = show$conf.low, upper = show$conf.high, check.names = FALSE); if (!has(p$subset)) show$people <- NULL
+    how <- paste(c(dir, if (length(dir) < length(xs)) "For an exposure measured as a number, the estimate is the change in the mean outcome for one unit more."), collapse = " "); mixed <- c(if (length(unlist(p$outcome)) > 1) "outcome", if (length(xs) > 1) "exposure")
+    res(tbl(t, "Across all specifications", how),
         plt(ggplot2::ggplot(o, ggplot2::aes(rank, estimate, colour = sig)) + ggplot2::geom_hline(yintercept = 0, linetype = 2) + ggplot2::geom_linerange(ggplot2::aes(ymin = conf.low, ymax = conf.high), alpha = 0.5) + ggplot2::geom_point(size = 1) + ggplot2::scale_colour_manual(values = c("interval excludes zero" = PAL[1], "interval includes zero" = "#9aa3ad")) + ggplot2::labs(x = "Specifications, ordered by estimate", y = "Estimate", colour = NULL) + theme_epi(), "Specification curve", w = 8),
-        tbl(show, "A spread of the specifications, lowest to highest"), code = code,
-        review = list(if (min(o$estimate) < 0 && max(o$estimate) > 0) finding("warn", "The sign depends on the specification", "Some defensible analyses give a positive estimate and others a negative one. The conclusion is not robust to analysis choices.")))
+        tbl(show, "A spread of the specifications, lowest to highest", how), code = code,
+        review = list(if (length(mixed)) finding("warn", "Different quantities in one curve", sprintf("You chose more than one %s. If they are measured in different units, or are not versions of the same thing, the median and the order of the estimates mean little. Run them one at a time.", paste(mixed, collapse = " and more than one "))),
+                      if (min(o$estimate) < 0 && max(o$estimate) > 0) finding("warn", "The sign depends on the specification", "Some defensible analyses give a positive estimate and others a negative one. The conclusion is not robust to analysis choices.")))
   })
 
 register("bias.mnar", "Bias", "Sensitivity to missing data not at random", group = "Robustness", pkgs = "mice", stochastic = TRUE,
@@ -286,12 +316,12 @@ register("bias.mnar", "Bias", "Sensitivity to missing data not at random", group
   params = list(p_var("outcome", "Outcome", kind = "numeric"), p_var("preds", "Predictors", multiple = TRUE), p_var("shift", "Variable whose missing values may differ", kind = "numeric"), p_text("deltas", "Shifts to try, in the variable's units", "-10, -5, 0, 5, 10", required = TRUE), p_num("m", "Imputations", 20, min = 5, max = 100)),
   fn = function(p, df) {
     vars <- unique(c(p$outcome, unlist(p$preds), p$shift)); dl <- nums(p$deltas); if (!anyNA(df[[p$shift]])) fail("That variable has no missing values.")
-    code <- sprintf("d <- df[, %s]\ndeltas <- c(%s)\nini <- mice(d, maxit = 0, printFlag = FALSE)\nresults <- lapply(deltas, function(delta) {\n  post <- ini$post\n  post[%s] <- paste(\"imp[[j]][, i] <- imp[[j]][, i] +\", delta)\n  imp <- mice(d, m = %d, post = post, printFlag = FALSE, seed = 1)\n  summary(pool(with(imp, lm(%s ~ %s))), conf.int = TRUE)\n})",
+    code <- sprintf("d <- df[, %s]\nd[] <- lapply(d, function(x) if (is.character(x)) factor(x) else x)   # text is left out of the imputation, categories are not\ndeltas <- c(%s)\nini <- mice(d, maxit = 0, printFlag = FALSE)\nresults <- lapply(deltas, function(delta) {\n  post <- ini$post\n  post[%s] <- paste(\"imp[[j]][, i] <- imp[[j]][, i] +\", delta)\n  imp <- mice(d, m = %d, post = post, printFlag = FALSE, seed = 1)\n  summary(pool(with(imp, lm(%s ~ %s))), conf.int = TRUE)\n})",
                     qv(vars), paste(dl, collapse = ", "), q(p$shift), as.integer(p$m), bt(p$outcome), rhs(p$preds))
     e <- run_code(code, df); t <- do.call(rbind, lapply(seq_along(dl), function(i) { s <- e$results[[i]]; s <- s[s$term != "(Intercept)", ]; data.frame(shift = dl[i], term = as.character(s$term), estimate = s$estimate, lower = s[[grep("^2.5|conf.low", names(s))[1]]], upper = s[[grep("^97.5|conf.high", names(s))[1]]], p = s$p.value) }))
-    res(txt(sprintf("%d of %d values of %s are missing (%.1f%%).", sum(is.na(df[[p$shift]])), nrow(df), p$shift, 100 * mean(is.na(df[[p$shift]])))), tbl(t, "Pooled estimates under each shift", "Shift 0 is ordinary multiple imputation (missing at random)."),
+    res(txt(sprintf("%d of %d values of %s are missing (%.1f%%).", sum(is.na(df[[p$shift]])), nrow(df), p$shift, 100 * mean(is.na(df[[p$shift]])))), tbl(t, "Pooled estimates under each shift", paste0(if (any(dl == 0)) "Shift 0 is ordinary multiple imputation (missing at random). ", sprintf("All %d rows are used.", nrow(df)))),
         plt(ggplot2::ggplot(t, ggplot2::aes(shift, estimate)) + ggplot2::geom_hline(yintercept = 0, linetype = 2) + ggplot2::geom_ribbon(ggplot2::aes(ymin = lower, ymax = upper), fill = PAL[1], alpha = 0.2) + ggplot2::geom_line(colour = PAL[1]) + ggplot2::geom_point(colour = PAL[1]) + ggplot2::facet_wrap(~term, scales = "free_y") + ggplot2::labs(x = sprintf("Shift applied to imputed %s", p$shift), y = "Estimate") + theme_epi(), "How the estimates move", w = 8),
-        code = code, review = list(finding("info", "Tipping point", "Look for the shift at which your conclusion would change, then ask whether a departure that large is believable.")))
+        code = code, review = list(finding("info", "Missing values were imputed", sprintf("All %d rows are used. %d of them had at least one missing value, which was filled in %d times.", nrow(df), sum(!stats::complete.cases(df[, vars])), as.integer(p$m))), finding("info", "Tipping point", "Look for the shift at which your conclusion would change, then ask whether a departure that large is believable.")))
   })
 
 # ---------- reproductive ----------
@@ -303,11 +333,17 @@ register("repro.fertility", "Burden", "Fertility rates", group = "Reproductive e
   assumptions = "A period measure: the total fertility rate is the number of children a woman would have if she lived through today's rates at every age.",
   params = list(p_var("age", "Age at the start of each age group", kind = "numeric"), p_var("births", "Live births to women in the age group", kind = "numeric"), p_var("women", "Women in the age group (person-years)", kind = "numeric"), p_num("width", "Width of the age groups in years", 5, min = 1, max = 10)),
   fn = function(p, df) {
-    code <- sprintf("d <- df[complete.cases(df[, %s]), ]; d <- d[order(d$%s), ]\nasfr <- d$%s / d$%s\ntfr <- %s * sum(asfr)\ngfr <- 1000 * sum(d$%s) / sum(d$%s)\nmean_age <- sum((d$%s + %s / 2) * asfr) / sum(asfr)\n# standard error of the TFR, treating births as Poisson counts\ntfr_se <- %s * sqrt(sum(d$%s / d$%s^2))",
-                    qv(c(p$age, p$births, p$women)), bt(p$age), bt(p$births), bt(p$women), p$width, bt(p$births), bt(p$women), bt(p$age), p$width, p$width, bt(p$births), bt(p$women))
+    gaps <- colSums(is.na(df[, c(p$age, p$births, p$women)])); a <- sort(df[[p$age]])
+    if (any(gaps > 0)) fail("The total fertility rate adds up every age, so no value may be missing. Fill the gaps in ", paste(names(gaps)[gaps > 0], collapse = ", "), ".")
+    if (any(df[[p$births]] < 0) || any(df[[p$women]] <= 0)) fail("Births cannot be negative and every age group needs a number of women above zero.")
+    if (sum(df[[p$births]]) == 0) fail("There are no births in the data.")
+    if (anyDuplicated(a)) fail("Age ", a[duplicated(a)][1], " appears more than once. Keep the rows of one place and year, or add those rows together first.")
+    if (any(abs(diff(a) - p$width) > 1e-9)) fail("The ages are not all ", p$width, " years apart. Set the width of the age groups to match the data, and add any age group that is missing.")
+    code <- sprintf("d <- df[order(df$%s), ]\nasfr <- d$%s / d$%s\ntfr <- %s * sum(asfr)\ngfr <- 1000 * sum(d$%s) / sum(d$%s)\nmean_age <- sum((d$%s + %s / 2) * asfr) / sum(asfr)\n# standard error of the TFR, treating births as Poisson counts\ntfr_se <- %s * sqrt(sum(d$%s / d$%s^2))",
+                    bt(p$age), bt(p$births), bt(p$women), p$width, bt(p$births), bt(p$women), bt(p$age), p$width, p$width, bt(p$births), bt(p$women))
     e <- run_code(code, df); d <- e$d; ci <- rate_ci(d[[p$births]], d[[p$women]], 1000)
     t <- data.frame(`age group from` = d[[p$age]], births = d[[p$births]], women = d[[p$women]], `births per 1,000 women` = ci$rate, lower = ci$lower, upper = ci$upper, check.names = FALSE)
-    res(tbl(data.frame(measure = c("Total fertility rate (children per woman)", "95% interval, lower", "upper", "General fertility rate (births per 1,000 women in these ages)", "Mean age at childbearing"), value = c(e$tfr, e$tfr - 1.96 * e$tfr_se, e$tfr + 1.96 * e$tfr_se, e$gfr, e$mean_age)), "Summary", digits = 2), tbl(t, "Age-specific fertility rates", digits = 1),
+    res(tbl(data.frame(measure = c("Total fertility rate (children per woman)", "95% interval, lower", "upper", "General fertility rate (births per 1,000 women in these ages)", "Mean age at childbearing"), value = c(e$tfr, max(0, e$tfr - 1.96 * e$tfr_se), e$tfr + 1.96 * e$tfr_se, e$gfr, e$mean_age)), "Summary", digits = 2), tbl(t, "Age-specific fertility rates", digits = 1),
         plt(ggplot2::ggplot(t, ggplot2::aes(`age group from` + p$width / 2, `births per 1,000 women`)) + ggplot2::geom_line(colour = PAL[1], linewidth = 0.8) + ggplot2::geom_point(colour = PAL[1]) + ggplot2::labs(x = "Age", y = "Births per 1,000 women") + theme_epi(), "Age-specific fertility"), code = code)
   })
 
@@ -318,6 +354,7 @@ register("repro.perinatal", "Burden", "Maternal and perinatal mortality measures
   params = list(p_num("live", "Live births", 12000, min = 1), p_num("still", "Stillbirths", 96, min = 0), p_num("early", "Deaths in the first week of life", 60, min = 0), p_num("late", "Deaths from day 7 to day 27", 18, min = 0),
                 p_num("post", "Deaths from day 28 to one year", 40, min = 0), p_num("maternal", "Maternal deaths", 3, min = 0)),
   fn = function(p, df) {
+    if (p$early + p$late + p$post > p$live) fail("There are more deaths in the first year than live births. Check the counts.")
     code <- sprintf("live <- %s; still <- %s; early <- %s; late <- %s; post <- %s; maternal <- %s\ntotal <- live + still\nmeasures <- data.frame(\n  measure = c(\"Stillbirth rate per 1,000 total births\", \"Perinatal mortality rate per 1,000 total births\", \"Early neonatal mortality rate per 1,000 live births\", \"Neonatal mortality rate per 1,000 live births\", \"Post-neonatal mortality rate per 1,000 live births\", \"Infant mortality rate per 1,000 live births\", \"Maternal mortality ratio per 100,000 live births\"),\n  events = c(still, still + early, early, early + late, post, early + late + post, maternal),\n  denominator = c(total, total, live, live, live, live, live),\n  per = c(1000, 1000, 1000, 1000, 1000, 1000, 100000))",
                     p$live, p$still, p$early, p$late, p$post, p$maternal)
     e <- run_code(code); m <- e$measures; ci <- do.call(rbind, lapply(seq_len(nrow(m)), function(i) rate_ci(m$events[i], m$denominator[i], m$per[i])))
@@ -334,14 +371,15 @@ register("screen.eval", "Clinical", "Screening programme evaluation", group = "S
                 p_num("years", "Years between screens", 2, min = 0.1), p_num("background", "Expected yearly incidence without screening, per 1,000 (optional)", required = FALSE, min = 0), p_num("cost_test", "Cost of one screening test (optional)", required = FALSE, min = 0), p_num("cost_recall", "Cost of one assessment (optional)", required = FALSE, min = 0)),
   fn = function(p, df) {
     if (p$recalled > p$screened || p$detected > p$recalled) fail("Recalled cannot exceed screened, and detected cannot exceed recalled.")
+    if (has(p$background) && p$background <= 0) fail("The expected incidence without screening must be above zero. Leave it empty if you do not know it.")
     code <- sprintf("screened <- %s; recalled <- %s; detected <- %s; interval <- %s; years <- %s\nci <- function(x, n) binom.confint(x, n, methods = \"exact\")[, c(\"mean\", \"lower\", \"upper\")]\nrecall <- ci(recalled, screened)\ndetection <- ci(detected, screened)\nppv <- ci(detected, recalled)\nsens_detection <- ci(detected, detected + interval)\ninterval_rate <- 1000 * interval / ((screened - detected) * years)%s",
                     p$screened, p$recalled, p$detected, p$interval, p$years, if (has(p$background)) sprintf("\nsens_incidence <- 1 - interval_rate / %s", p$background) else "")
-    e <- run_code(code); row <- function(lab, x, k = 100) data.frame(measure = lab, value = k * x$mean, lower = k * x$lower, upper = k * x$upper)
+    e <- run_code(code); over <- has(p$background) && e$sens_incidence < 0; row <- function(lab, x, k = 100) { x[is.na(x$mean), ] <- NA; data.frame(measure = lab, value = k * x$mean, lower = k * x$lower, upper = k * x$upper) }
     t <- rbind(row("Recall rate (%)", e$recall), row("Cancer detection rate per 1,000 screened", e$detection, 1000), row("Positive predictive value of recall (%)", e$ppv), row("Programme sensitivity, detection method (%)", e$sens_detection),
-               data.frame(measure = "Interval cancer rate per 1,000 person-years", value = e$interval_rate, lower = NA, upper = NA), if (has(p$background)) data.frame(measure = "Programme sensitivity, incidence method (%)", value = 100 * e$sens_incidence, lower = NA, upper = NA))
+               data.frame(measure = "Interval cancer rate per 1,000 person-years", value = e$interval_rate, lower = NA, upper = NA), if (has(p$background)) data.frame(measure = "Programme sensitivity, incidence method (%)", value = if (over) NA else 100 * e$sens_incidence, lower = NA, upper = NA))
     res(tbl(t, "Programme performance", digits = 2), tbl(data.frame(quantity = c("False positive recalls", "Recalls per cancer detected"), value = c(p$recalled - p$detected, p$recalled / max(p$detected, 1))), "Burden of recall", digits = 1),
         if (has(p$cost_test)) { each <- p$cost_test + (p$recalled / p$screened) * (p$cost_recall %||% 0); tbl(data.frame(quantity = c("Whole round", "Each person screened", "Each cancer found"), cost = c(each * p$screened, each, if (p$detected > 0) each * p$screened / p$detected else NA)), "Costs", "Tests and assessments only, without treatment, invitations and the time of the people screened.", digits = 2) }, code = code,
-        review = list(finding("info", "Detection is not benefit", "A high detection rate does not show that screening saves lives: lead time, length bias and overdiagnosis all raise detection without changing mortality. Benefit needs a mortality comparison.")))
+        review = list(if (over) finding("issue", "More interval cancers than expected", "The interval cancer rate is above the incidence you expect without screening, so the incidence method gives no sensitivity. Check the expected incidence and its unit: it is per 1,000 people per year."), finding("info", "Detection is not benefit", "A high detection rate does not show that screening saves lives: lead time, length bias and overdiagnosis all raise detection without changing mortality. Benefit needs a mortality comparison.")))
   })
 
 # ---------- occupational ----------
@@ -353,9 +391,14 @@ register("occ.cohort", "Regress", "Occupational cohort: cumulative exposure and 
                 p_var("entry", "Year follow-up started", kind = "numeric"), p_var("exit", "Year follow-up ended", kind = "numeric"), p_var("event", "Disease at the end of follow-up (0/1)", kind = "numeric"),
                 p_var("birth", "Year of birth (optional, to adjust for age)", kind = "numeric", required = FALSE), p_num("lag", "Lag (years)", 10, min = 0, max = 50), p_text("cuts", "Cut points for cumulative exposure categories", "0, 10, 50", required = TRUE)),
   fn = function(p, df) {
-    ct <- nums(p$cuts); vars <- c(p$id, p$job_start, p$job_end, p$intensity, p$entry, p$exit, p$event, p$birth); ag_ <- has(p$birth)
-    code <- sprintf("jobs <- df[complete.cases(df[, %s]), ]\npeople <- jobs[!duplicated(jobs$%s), c(%s)]; names(people) <- c(\"id\", \"entry\", \"exit\", \"event\"%s)\n# one row per worker per year of follow-up\npy <- survSplit(Surv(entry, exit, event) ~ id%s, data = people, cut = seq(floor(min(people$entry)), ceiling(max(people$exit))), start = \"t0\", end = \"t1\")\n# cumulative exposure accrued up to (start of the year minus the lag)\npy$cumexp <- mapply(function(i, t) { j <- jobs[jobs$%s == i, ]; sum(pmax(0, pmin(j$%s, t - %s) - j$%s) * j$%s) }, py$id, py$t0)\npy$years <- py$t1 - py$t0\npy$category <- cut(py$cumexp, c(-Inf, %s, Inf), right = TRUE)\n%sfit <- glm(event ~ category%s + offset(log(years)), family = poisson(), data = py)\ntrend <- glm(event ~ cumexp%s + offset(log(years)), family = poisson(), data = py)",
-                    qv(vars), bt(p$id), paste(q(c(p$id, p$entry, p$exit, p$event, p$birth)), collapse = ", "), if (ag_) ", \"birth\"" else "", if (ag_) " + birth" else "", bt(p$id), bt(p$job_end), p$lag, bt(p$job_start), bt(p$intensity), paste(ct, collapse = ", "),
+    ct <- nums(p$cuts); vars <- c(p$id, p$job_start, p$job_end, p$intensity, p$entry, p$exit, p$event, p$birth); ag_ <- has(p$birth); full <- df[stats::complete.cases(df[, vars]), ]
+    if (!all(stats::na.omit(df[[p$event]]) %in% 0:1)) fail(p$event, " must be coded 0 and 1.")
+    if (anyDuplicated(unique(df[!is.na(df[[p$id]]), c(p$id, p$entry, p$exit, p$event, p$birth)])[[p$id]])) fail("Some workers have different follow-up, disease or birth values on their rows. These describe the worker and not the job, so repeat the same values on every row of a worker.")
+    if (any(full[[p$exit]] <= full[[p$entry]])) fail("Follow-up must end after it starts. Check the rows where ", p$exit, " is not greater than ", p$entry, ".")
+    if (any(full[[p$job_end]] < full[[p$job_start]])) fail("A job cannot end before it starts. Check the rows where ", p$job_end, " is smaller than ", p$job_start, ".")
+    part <- unique(df[[p$id]][!stats::complete.cases(df[, vars])]); if (all(df[[p$id]] %in% part)) fail("Every worker has a missing value in at least one row, so nothing is left to analyse. Fill the gaps in the job histories."); part <- length(stats::na.omit(part)); nobody <- sum(is.na(df[[p$id]]))
+    code <- sprintf("# a worker with a gap in any job row is left out, since the exposure would come out too low\ngap <- !complete.cases(df[, %s])\njobs <- df[!gap & !df$%s %%in%% df$%s[gap], ]\npeople <- jobs[!duplicated(jobs$%s), c(%s)]; names(people) <- c(\"id\", \"entry\", \"exit\", \"event\"%s)\n# one row per worker per year of follow-up\npy <- survSplit(Surv(entry, exit, event) ~ id%s, data = people, cut = seq(floor(min(people$entry)), ceiling(max(people$exit))), start = \"t0\", end = \"t1\")\n# cumulative exposure accrued up to (start of the year minus the lag)\npy$cumexp <- mapply(function(i, t) { j <- jobs[jobs$%s == i, ]; sum(pmax(0, pmin(j$%s, t - %s) - j$%s) * j$%s) }, py$id, py$t0)\npy$years <- py$t1 - py$t0\npy$category <- cut(py$cumexp, c(-Inf, %s, Inf), right = TRUE)\n%sfit <- glm(event ~ category%s + offset(log(years)), family = poisson(), data = py)\ntrend <- glm(event ~ cumexp%s + offset(log(years)), family = poisson(), data = py)",
+                    qv(vars), bt(p$id), bt(p$id), bt(p$id), paste(q(c(p$id, p$entry, p$exit, p$event, p$birth)), collapse = ", "), if (ag_) ", \"birth\"" else "", if (ag_) " + birth" else "", bt(p$id), bt(p$job_end), p$lag, bt(p$job_start), bt(p$intensity), paste(ct, collapse = ", "),
                     if (ag_) "py$age <- py$t0 - py$birth\n" else "", if (ag_) " + age + I(age^2)" else "", if (ag_) " + age + I(age^2)" else "")
     e <- run_code(code, df); py <- e$py; ag <- stats::aggregate(cbind(cases = py$event, years = py$years) ~ category, py, sum); co <- summary(e$fit)$coefficients; co <- co[grepl("^category|Intercept", rownames(co)), , drop = FALSE]
     ag$`rate per 1,000 person-years` <- 1000 * ag$cases / ag$years; rr <- c(1, exp(co[-1, 1])); ag$`rate ratio` <- NA; ag$lower <- NA; ag$upper <- NA; k <- match(sub("^category", "", rownames(co)[-1]), as.character(ag$category))
@@ -363,6 +406,7 @@ register("occ.cohort", "Regress", "Occupational cohort: cumulative exposure and 
     tc <- summary(e$trend)$coefficients["cumexp", ]
     res(tbl(ag, sprintf("Rates by cumulative exposure, lagged %s years", p$lag), digits = 2),
         tbl(data.frame(quantity = c("Rate ratio per unit of cumulative exposure", "lower", "upper", "p for trend", "Workers", "Person-years", "Cases"), value = c(exp(tc[1]), exp(tc[1] - 1.96 * tc[2]), exp(tc[1] + 1.96 * tc[2]), tc[4], length(unique(py$id)), sum(py$years), sum(py$event))), "Trend and totals", digits = 4), code = code,
-        review = list(if (any(ag$cases < 5)) finding("warn", "Few cases in a category", "A category has fewer than 5 cases; its rate ratio is unstable. Use wider categories."),
+        review = list(if (part || nobody) finding(if (part > 0.1 * length(unique(df[[p$id]]))) "warn" else "info", "Workers left out for missing values", paste0(sprintf("%d of %d workers left out completely, because a value is missing in at least one of their rows. Dropping only the row would keep the worker but lose part of the exposure.", part, length(unique(stats::na.omit(df[[p$id]])))), if (nobody) sprintf(" Rows without a worker identifier, also left out: %d.", nobody))),
+                      if (any(ag$cases < 5)) finding("warn", "Few cases in a category", "A category has fewer than 5 cases; its rate ratio is unstable. Use wider categories."),
                       if (!ag_) finding("warn", "Not adjusted for age", "Rates of most diseases rise steeply with age, and so does cumulative exposure. Give the year of birth so the model can adjust for age before you interpret the trend.")))
   })

@@ -1,4 +1,604 @@
 "method","kind","check","expected","got","tolerance","pass"
+"desc.strata","cross","conditional odds ratio with 4,200 people against stats::mantelhaen.test",3.87962392646084,3.88,0.001,TRUE
+"desc.strata","cross","conditional odds ratio in large strata, which used to stay empty, against stats::mantelhaen.test",4.74665281219117,4.747,0.001,TRUE
+"desc.strata","analytic","with one stratum, the upper limit standardised to everyone is that of the crude odds ratio",6.94097483760451,6.941,0.001,TRUE
+"desc.strata","analytic","spread of the odds ratio standardised to everyone in 20,000 simulated studies",0.242327247452221,0.237699170629418,0.01,TRUE
+"desc.strata","analytic","test of equal differences when a stratum has no cases: it is left out of the sum",0.101665309190562,0.102,0.001,TRUE
+"desc.strata","analytic","a stratum with only one of the groups does not empty the Mantel-Haenszel difference",36.2545018007203,36.255,0.001,TRUE
+"desc.strata","direct","a stratum with only one of the groups is named in the review",1,1,0,TRUE
+"desc.strata","direct","a standardised odds ratio is left empty when a stratum has no unexposed controls, and is not shown as 0",1,1,0,TRUE
+"desc.strata","direct","an empty place in a typed row is refused",1,1,0,TRUE
+"desc.strata","direct","no cases among the unexposed is refused with the reason",1,1,0,TRUE
+"desc.strata","direct","the case-cohort test is named for what it is, a Wald test",1,1,0,TRUE
+"desc.2by2","analytic","cross-sectional design: lower limit of the Mantel-Haenszel prevalence difference by the Greenland-Robins formula",8.79779385720575,8.798,0.01,TRUE
+"desc.2by2","analytic","cross-sectional design: a prevalence ratio for each stratum, first stratum",4.01923076923077,4.019,0.001,TRUE
+"desc.2by2","analytic","Woolf's test of equal odds ratios by its formula, without 0.5 added to the cells",3.01659243155413,3.017,0.001,TRUE
+"desc.2by2","analytic","case-control design: the strata are tested for equal odds ratios",3.01659243155413,3.017,0.001,TRUE
+"desc.2by2","direct","a stratum in which everyone has the same exposure is named",1,1,0,TRUE
+"desc.2by2calc","analytic","case-control design: the note gives the E-value for a rare disease",1,1,0,TRUE
+"desc.2by2calc","direct","counts that are not whole numbers are refused",1,1,0,TRUE
+"desc.direct","direct","a population without one of the strata is refused, because its rate would be too low",1,1,0,TRUE
+"desc.direct","direct","a standard population that differs between the rows of a stratum is refused",1,1,0,TRUE
+"desc.direct","direct","a missing number of events is refused by name",1,1,0,TRUE
+"desc.direct","direct","a population without any row is not shown with a rate of 0",2,2,0,TRUE
+"desc.smr","direct","a reference rate that differs between the rows of a stratum is refused",1,1,0,TRUE
+"desc.rates","direct","events coded 1 and 2 are flagged",1,1,0,TRUE
+"desc.rates","analytic","the group named as exposed is compared with the other one",1.85575865762228,1.856,0.001,TRUE
+"desc.rates","direct","a group without person-time is refused",1,1,0,TRUE
+"desc.proportion","cross","Jeffreys lower limit against stats::qbeta",24.93419005609,24.934,0.001,TRUE
+"desc.proportion","direct","a measurement is refused as the outcome",1,1,0,TRUE
+"desc.table1","direct","the note names the numbers that are listed value by value",1,1,0,TRUE
+"desc.explore","direct","names of categories stay as they are when a value is missing",1,1,0,TRUE
+"desc.crosstab","direct","no trend test over text in alphabetical order",0,0,0,TRUE
+"desc.crosstab","analytic","trend over age groups typed as text follows the ages (5-9 before 10-19)",34.7863709182065,34.786,0.001,TRUE
+"desc.crosstab","direct","the simulated Fisher p value is the same in every run",0.208,0.208,0,TRUE
+"desc.epicurve","direct","a case just after midnight in summer time stays on its own day",2,2,0,TRUE
+"desc.epicurve","direct","dates written day first are refused and not read as the year 25",1,1,0,TRUE
+"desc.attack","direct","a food without cases among those who did not eat it comes first",1,1,0,TRUE
+"desc.attack","direct","a value for exposed that nobody has is refused",1,1,0,TRUE
+"desc.attack","cross","upper limit of the risk ratio against epiR",16.0293366589307,16.03,0.006,TRUE
+"desc.pyramid","direct","age groups typed as text stand in the order of age",1,1,0,TRUE
+"desc.pyramid","direct","three categories of sex are refused and not stacked on each other",1,1,0,TRUE
+"desc.paircalc","direct","sets that all point one way are refused, not given an odds ratio of millions",1,1,0,TRUE
+"desc.paircalc","direct","no figure reads Inf or NaN when one side of the pairs has no cases",0,0,0,TRUE
+"desc.paircalc","cross","exact lower limit when only the cases are exposed against stats::binom.test",1.17742472572418,1.177,0.001,TRUE
+"desc.matched","direct","with other variables, the closing sentence gives the adjusted odds ratio as well",1,1,0,TRUE
+"desc.onegroup","direct","a fraction of a person at risk is refused",1,1,0,TRUE
+"desc.ratecalc","direct","the closing sentence makes sense when the unexposed have no cases",0,0,0,TRUE
+"desc.pvalue","direct","an estimate far from the middle of its interval is flagged",1,1,0,TRUE
+"desc.pvalue","analytic","the effect on the far side has the same mid-P value as no effect",0.136071304022669,0.136040260001359,0.001,TRUE
+"surv.lifetable","direct","stop at 5 with intervals of 1 gives five rows",5,5,0,TRUE
+"surv.lifetable","analytic","survival to 5 by hand: 11/12 x 8.5/10.5 x 6.5/7.5 x 4.5/5.5",0.526190476190476,0.526,6e-04,TRUE
+"surv.lifetable","analytic","times 0.1, 0.2 to 3.0 with intervals of 0.1: never more than one event in an interval",1,1,0,TRUE
+"surv.lifetable","direct","no interval of 1 to 1 before anybody has had an event",1,1,0,TRUE
+"surv.lifetablecalc","direct","no interval is printed when everyone has died",0,0,0,TRUE
+"surv.lexis","direct","follow-up from 1 January 2000 adds nothing to 1995 to 1999",0,0,0,TRUE
+"surv.lexis","direct","an adjusted ratio that cannot be estimated is left empty",1,1,0,TRUE
+"design.ss_diag","analytic","Buderer: for specificity the people without the disease are divided by 1 minus the prevalence (173, not 692)",173,173,0.1,TRUE
+"design.ss_noninf","direct","equivalence is refused when the expected difference is wider than the margin",1,1,0.1,TRUE
+"design.ss_noninf","direct","non-inferiority is refused when the expected difference equals the margin",1,1,0.1,TRUE
+"reg.multinom","cross","with two categories and a predictor in the ten thousands, the lower limit for another predictor against logistic regression",0.717605069797018,0.718,0.002,TRUE
+"reg.multinom","cross","and its upper limit",1.04055336562419,1.041,0.002,TRUE
+"reg.sequential","analytic","six rows: the upper limit of a linear model uses the t distribution with 4 degrees of freedom",1.185038508642,1.19,0.0051,TRUE
+"reg.robust","cross","six rows: lower limit against confint of robustbase",0.911813049789134,0.912,0.001,TRUE
+"reg.mixed","analytic","balanced random slopes in six people: the upper limit is the t interval of the six separate slopes, with 5 degrees of freedom",15.5762108857927,15.576,0.02,TRUE
+"reg.mixed","direct","with two groupings, both counts are shown by name",9,9,0.1,TRUE
+"reg.mixed","direct","a random effect of zero is reported once, not also as a fit that failed",0,0,0.1,TRUE
+"reg.glm","analytic","eight clusters: cluster robust limit written out by hand, from the t distribution with 7 degrees of freedom",-46.6998646240262,-46.7,0.01,TRUE
+"reg.glm","direct","few clusters give a warning",1,1,0.1,TRUE
+"reg.glm","analytic","linear model with robust errors: HC3 written out by hand, with the t distribution",-77.5366854696208,-77.537,0.01,TRUE
+"reg.glm","direct","for counts the share of deviance is called that, and not McFadden's measure",1,1,0.1,TRUE
+"reg.glm","direct","modified Poisson shows no AIC or likelihood, which have no meaning there",1,1,0.1,TRUE
+"reg.glm","direct","rows lost to a variable that is only in the interaction are counted",1,1,0.1,TRUE
+"reg.glm","analytic","person-time has no part in a logistic model: the odds ratio is that of the two by two table",2.02194357366771,2.022,6e-04,TRUE
+"reg.glm","direct","multiple imputation is refused together with an interaction, which it would shrink",1,1,0.1,TRUE
+"reg.glm","analytic","multiple imputation with 12 clusters: Rubin's rules by hand, with Barnard and Rubin's degrees of freedom from 11",-47.8167115280859,-47.817,0.01,TRUE
+"reg.sequential","direct","a log-binomial model that did not converge is withheld",1,1,0.1,TRUE
+"reg.ordinal","direct","text categories are not put in the order of the alphabet by guess",1,1,0.1,TRUE
+"reg.ordinal","cross","none, mild, severe in the order that was written, against MASS::polr",4.92514916986884,4.925,0.002,TRUE
+"reg.gee","direct","ar1 correlation: with the visit given, shuffled rows give the same rate ratio",0.884,0.884,1e-04,TRUE
+"reg.gee","direct","without the visit, the result says that the order of the rows was used",1,1,0.1,TRUE
+"reg.spline","direct","an outcome with three values is refused in the logistic model",1,1,0.1,TRUE
+"reg.quantile","direct","quantiles written as 25, 50 are refused in plain words",1,1,0.1,TRUE
+"reg.firth","direct","an outcome coded 1 and 2 is refused in plain words",1,1,0.1,TRUE
+"reg.survey","analytic","weights scaled to a mean of 1: design effect from the variance by hand (1.197, not infinite)",1.19729176941933,1.197,0.01,TRUE
+"reg.survey","analytic","15 clusters: the upper limit by hand, from the t distribution with 14 degrees of freedom",695.170304553117,695.17,0.01,TRUE
+"reg.survey","analytic","seven clusters without an outcome still count in the design: standard error by hand",30.6195024523745,30.62,0.01,TRUE
+"reg.survey","direct","the lower limit of a rare proportion stays above 0",1,1,0.1,TRUE
+"surv.km","analytic","restricted mean of group A by hand, up to time 4, the longest time both groups reach (3.571)",3.57142857142857,3.571,6e-04,TRUE
+"surv.km","analytic","and of group B (3.000)",3,3,6e-04,TRUE
+"surv.km","direct","survival after the last follow-up of a group is left empty, not carried on",1,1,0.1,TRUE
+"surv.rmst","direct","a horizon past the end of follow-up is refused",1,1,0.1,TRUE
+"surv.km","direct","a follow-up time called d does not hide the data",426,426,0.01,TRUE
+"surv.rmst","direct","a follow-up time called d does not hide the data",297.465409532037,297.465,0.001,TRUE
+"surv.cox","direct","a follow-up time called d does not hide the data",0.588,0.588,6e-04,TRUE
+"surv.parametric","direct","another variable called d does not hide the data",1.48524242405361,1.485,0.002,TRUE
+"surv.rmst","direct","status coded 1 and 2 is not guessed: the event has to be chosen",1,1,0.1,TRUE
+"surv.rmst","direct","the result says what counted as the event",1,1,0.1,TRUE
+"surv.parametric","direct","the result says what counted as the event",1,1,0.1,TRUE
+"surv.parametric","direct","the table of distribution parameters holds only those (shape and scale)",2,2,0.1,TRUE
+"surv.cox","direct","people who enter when they leave are refused, not dropped in silence",1,1,0.1,TRUE
+"surv.km","direct","negative follow-up is refused",1,1,0.1,TRUE
+"surv.competing","direct","the same category cannot mean censored and event",1,1,0.1,TRUE
+"gen.assoc","direct","with nobody carrying 2 copies the recessive row is empty, and not the odds ratio for age",1,1,0.1,TRUE
+"gen.assoc","analytic","another variable called g is not taken for the genotype: odds ratio from the two by two table",1.87806267806268,1.878,0.001,TRUE
+"equity.ci","analytic","people with the same position share one rank: 2 cov / mean with midpoint ranks, by hand",-0.263379702767221,-0.263,0.003,TRUE
+"equity.ci","analytic","and the order of the rows makes no difference",-0.263379702767221,-0.263,0.003,TRUE
+"equity.ci","analytic","Wagstaff's index for a score from 0 to 100, by hand",0.657867806338315,0.658,0.004,TRUE
+"equity.ci","direct","a corrected index is refused when the outcome lies outside the scale given",1,1,0.1,TRUE
+"env.casecrossover","cross","30% of days absent from the file: the lag is two days, not two rows (Poisson model with one term per stratum)",1.21376441290879,1.214,0.001,TRUE
+"env.casecrossover","direct","days without a row are counted in the review",1,1,0.1,TRUE
+"env.casecrossover","direct","two rows for one day are refused",1,1,0.1,TRUE
+"env.casecrossover","direct","an adjustment variable with a space in its name works in every scheme",1,1,0.1,TRUE
+"ts.dlnm","analytic","days analysed: only those whose five days before are all in the file",90,90,0.1,TRUE
+"ts.dlnm","direct","a longest lag of 2 days works",728,728,0.1,TRUE
+"pred.external","analytic","predictions that are right on average have calibration in the large 0, though they are too extreme",0,0,0.001,TRUE
+"pred.external","direct","and are not called too high or too low overall",0,0,0.1,TRUE
+"surveil.ewma","direct","a signal below the lower limit is shown with that limit and marked as below",1,1,0.1,TRUE
+"surveil.ewma","direct","a missing value is refused, instead of putting every period outside the limits",1,1,0.1,TRUE
+"surveil.rt","direct","cases without a date are refused, not dropped",1,1,0.1,TRUE
+"bias.confounding","direct","for risk differences the size of the confounding is called a difference",1,1,0.1,TRUE
+"bias.probabilistic","analytic","equal lowest and highest values work, and give the simple correction",1.98987172585817,1.99,0.001,TRUE
+"bias.probabilistic","direct","ranges that never fit the data are refused",1,1,0.1,TRUE
+"causal.rd","direct","treatment received as yes and no gives the same effect as 1 and 0",3.363,3.363,1e-06,TRUE
+"spatial.reg","direct","coordinates in metres are not taken for longitude and latitude",1,1,0.1,TRUE
+"desc.sar","direct","negative counts are refused",1,1,0.1,TRUE
+"causal.dag","analytic","a variable that affects the outcome only through the exposure is not called a confounder",1,1,0,TRUE
+"causal.dag","analytic","a common cause of exposure and outcome is still called a confounder",1,1,0,TRUE
+"causal.dag","analytic","a variable with two causes, one on each side, is called a collider",1,1,0,TRUE
+"causal.dag","direct","a diagram with a cycle is refused",1,1,0,TRUE
+"causal.dag","analytic","all 121 paths of a large diagram are listed, not the first 100",121,121,0,TRUE
+"causal.ipw","cross","lower 95% limit of the ATE, with weights estimated from the data, against the formula worked out by hand",-0.135444229221971,-0.135,0.002,TRUE
+"causal.ipw","cross","lower 95% limit of the ATT, with weights estimated from the data, against the formula worked out by hand",1.47263447040318,1.473,0.002,TRUE
+"causal.gcomp","direct","nobody unexposed has the outcome: the risk ratio is left blank",1,1,0,TRUE
+"causal.tmle","direct","nobody unexposed has the outcome: the risk ratio is left blank",1,1,0,TRUE
+"causal.ipw","direct","nobody unexposed has the outcome: a ratio is refused",1,1,0,TRUE
+"causal.match","direct","nobody unexposed has the outcome: a ratio is refused",1,1,0,TRUE
+"causal.gcomp","direct","a confounder named treat is not silently replaced by the exposure",1,1,0,TRUE
+"causal.gcomp","direct","with three groups the result says that two of them were put together",1,1,0,TRUE
+"causal.ipw","direct","with three groups the result says that two of them were put together",1,1,0,TRUE
+"causal.match","direct","optimal matching with a caliper is refused, because the caliper would be ignored",1,1,0,TRUE
+"causal.match","direct","when exposed people find no match the result says how many it is about",126,126,0,TRUE
+"causal.mediation","analytic","total effect with the exposure coded 1 and 2, against exact integration over the mediator",0.16507071636109,0.167,0.01,TRUE
+"causal.evalue","direct","limits typed the wrong way round are refused",1,1,0,TRUE
+"causal.evalue","direct","an estimate below zero is refused",1,1,0,TRUE
+"causal.did","analytic","no period falls just before the start: the estimate still equals the difference of four means",2.00268220416061,2.003,0.001,TRUE
+"causal.did","analytic","all earlier periods are judged by one joint test (p value by matrix algebra)",0.14868732721074,0.149,0.002,TRUE
+"causal.its","analytic","12 of 48 months absent: the trend per month is still right (true value 0.1)",0.1,0.101,0.004,TRUE
+"causal.its","analytic","the change in level is the gap in the first period of the intervention (true value 2)",2,1.984,0.03,TRUE
+"causal.its","direct","two rows for each period are refused",1,1,0,TRUE
+"causal.its","analytic","dates with absent months, start given as year and month (true change in trend 0.5)",0.5,0.5,0.004,TRUE
+"causal.its","direct","a start outside the series is refused in plain words",1,1,0,TRUE
+"causal.its","cross","lower 95% limit of the change in level with correlated periods, against matrix algebra without the package",-3.19500591298543,-3.195,0.004,TRUE
+"causal.its","cross","lower 95% limit of the change in trend with correlated periods, against matrix algebra without the package",-0.148564608281401,-0.149,0.004,TRUE
+"causal.its","analytic","rate ratio at the start in simulated counts with a growing population (true value 1.49)",1.49182469764127,1.511,0.15,TRUE
+"causal.its","direct","a population offset is refused in the linear model, where it has no meaning",1,1,0,TRUE
+"design.cluster","cross","stepped wedge: smallest number of clusters with 80% power by the variance of Hussey and Hughes",12,12,0,TRUE
+"design.cluster","analytic","stepped wedge: measurements = clusters x people x periods",1200,1200,0,TRUE
+"design.cluster","direct","13 clusters in total bring a warning about few clusters",1,1,0,TRUE
+"design.power","cross","smallest detectable standardised difference with 64 per group, against stats::power.t.test",0.499069555129792,0.499,0.001,TRUE
+"design.power","analytic","smallest detectable correlation with 85 people, close to the Fisher formula",0.29987598637512,0.298,0.004,TRUE
+"design.power","analytic","power for a correlation of 0.6 with only 15 people, close to the Fisher formula",0.670454413608729,0.694,0.03,TRUE
+"design.ss_precision","analytic","design effect 2 in a population of 500: n = deff N pq / (d^2 (N - 1) / z^2 + deff pq)",304,304,0,TRUE
+"design.ss_precision","cross","simple random sample from 500 people, against epiR",218,218,1,TRUE
+"design.ss_precision","direct","a design effect of 3 never asks for more people than the 100 there are",1,1,0,TRUE
+"design.ss_survival","analytic","events needed are those expected in the sample advised",77.2016393511462,78,1,TRUE
+"design.ss_cohort","analytic","three comparison people for each exposed: whole people, by formula",297,297,0,TRUE
+"design.ss_cohort","analytic","to recruit: the total is the sum of the two groups",440,440,0,TRUE
+"design.ss_cohort","cross","equal groups, against epiR",152,152,0,TRUE
+"design.ss_means","direct","a standard deviation of 0 is refused",1,1,0,TRUE
+"design.sample","analytic","an empty category does not change the sizes of the strata (20 each)",20,20,0,TRUE
+"design.randomise","direct","a block size of 0 is refused",1,1,0,TRUE
+"design.match","direct","frequency matching shows that 9 of the 16 controls wanted were found",9,9,0,TRUE
+"design.match","direct","cases without a single control are counted",3,3,0,TRUE
+"design.interim","analytic","first limit when the error spent is tiny: z = 8.80 in closed form",8.79915895436528,8.799,0.001,TRUE
+"design.plan","direct","no Kaplan-Meier or Cox model is advised for a case-control study",0,0,0,TRUE
+"env.risk","analytic","an empty reference dose counts as none: cancer risk = 1 - exp(-dose x slope)",66.7785921283359,66.8,0.1,TRUE
+"spatial.focus","direct","most areas at distance 0: the score test still gives a p value",1,1,0,TRUE
+"surveil.detect","analytic","EARS C3 raises an alarm in the very week of a jump from 10 to 40 cases (1 = yes)",1,1,0,TRUE
+"surveil.detect","analytic","EARS C3: number of weeks in which the alarms differ from the definition, worked out week by week",0,0,0,TRUE
+"surveil.detect","analytic","two missing counts leave 16 weeks that EARS C1 cannot assess, and the result says so",16,16,0,TRUE
+"surveil.detect","direct","CUSUM refuses a series with missing counts (1 = refused with the reason)",1,1,0,TRUE
+"surveil.detect","direct","a series with absent weeks is refused (1 = refused with the reason)",1,1,0,TRUE
+"surveil.detect","direct","Farrington with less than two earlier years says so (1 = refused with the reason)",1,1,0,TRUE
+"surveil.channel","analytic","week 1 of 2019, which starts on 31 December 2018, is shown in 2019",250,250,0,TRUE
+"surveil.channel","analytic","median of week 1 over 2014 to 2018 when years follow the ISO calendar",220,220,0,TRUE
+"surveil.channel","analytic","daily rows with one case each: the January total is 31",31,31,0,TRUE
+"ts.forecast","analytic","a series that starts in April and peaks each December: the forecast peak carries the label December (month 12)",12,12,0,TRUE
+"ts.forecast","analytic","the first month forecast is the one after the last month of data (April)",4,4,0,TRUE
+"ts.forecast","direct","a monthly series with six months absent is refused (1 = refused with the reason)",1,1,0,TRUE
+"ts.decompose","direct","a monthly series with six months absent is refused (1 = refused with the reason)",1,1,0,TRUE
+"ts.decompose","direct","dates written day first are refused, because they would be sorted wrongly (1 = refused with the reason)",1,1,0,TRUE
+"ts.forecast","analytic","Ljung-Box p value from its formula, with the fitted terms taken off the degrees of freedom",0.20893423470652,0.209,0.0011,TRUE
+"clin.tests","published","Newcombe 1998, method 10, 56/70 against 48/80: lower limit of the difference 0.0524 (the Youden index of the same table)",0.0524,0.052,6e-04,TRUE
+"clin.tests","published","same source: upper limit 0.3339",0.3339,0.334,6e-04,TRUE
+"clin.tests","analytic","upper limit of the number needed to diagnose is 1 / the lower limit of the Youden index",19.0730497806599,19.073,0.03,TRUE
+"clin.tests","direct","no limits for the number needed to diagnose when the Youden interval includes 0 (1 = left empty)",1,1,0,TRUE
+"clin.agreement","cross","squared weights when nobody used the third of four categories, against psych::cohen.kappa on the full table",0.86982395239276,0.87,6e-04,TRUE
+"clin.agreement","analytic","equal weights on the same table: 1 - mean distance seen / mean distance by chance",0.817743490838959,0.818,6e-04,TRUE
+"clin.agreement","direct","weighted kappa refuses categories stored as text, which have no order (1 = refused with the reason)",1,1,0,TRUE
+"meta.analysis","analytic","two studies run: common effect is the inverse variance average",0.771051585803566,0.771,6e-04,TRUE
+"meta.analysis","analytic","a study without an estimate is left out and the other three are pooled",0.827878488083238,0.828,6e-04,TRUE
+"meta.analysis","direct","the study left out is named (1 = yes)",1,1,0,TRUE
+"meta.analysis","direct","a random effects interval narrower than the common effect one is pointed out (1 = yes)",1,1,0,TRUE
+"meta.analysis","analytic","a column of the data that happens to be called yi is not used by mistake",1.20924959765725,1.209,6e-04,TRUE
+"burden.paf","direct","refuses percentages typed as prevalences (1 = refused with the reason)",1,1,0,TRUE
+"burden.paf","direct","refuses three prevalences with two risk ratios (1 = refused with the reason)",1,1,0,TRUE
+"burden.paf","direct","refuses prevalences that add up to more than 1 (1 = refused with the reason)",1,1,0,TRUE
+"burden.paf","direct","refuses a negative risk ratio (1 = refused with the reason)",1,1,0,TRUE
+"burden.paf","direct","refuses a lower limit without an upper one (1 = refused with the reason)",1,1,0,TRUE
+"psy.reliability","analytic","with missing answers, alpha comes from the people who answered every item",0.798009153395906,0.798,6e-04,TRUE
+"psy.reliability","analytic","its lower limit uses the same people: Feldt, 1 - (1 - alpha) F(0.975; n - 1, (n - 1)(k - 1))",0.728649351455672,0.729,0.0011,TRUE
+"psy.reliability","cross","omega with one item left unreversed describes the score as added up, against loadings from stats::factanal",0.633431037829079,0.633,0.03,TRUE
+"psy.cfa","direct","50 people with a missing item are reported as left out",50,50,0,TRUE
+"psy.cfa","direct","groups carry their names in the table (number of rows labelled Pasteur)",7,7,0,TRUE
+"psy.cfa","direct","WLSMV runs on items stored as numbers and treats them as ordered: scaled chi-square of lavaan",12.8657501719138,12.866,6e-04,TRUE
+"pred.forest","analytic","area under the curve from ranks, for predictors without signal: it may fall below 0.5",0.305,0.305,6e-04,TRUE
+"pred.forest","direct","the result says that it predicts the probability of being a case (1 = yes)",1,1,0,TRUE
+"pred.forest","direct","an outcome with three categories is refused (1 = refused with the reason)",1,1,0,TRUE
+"pred.model","direct","a score from 1 to 5 is refused as a yes/no outcome (1 = refused with the reason)",1,1,0,TRUE
+"gen.mr","analytic","heterogeneity between variants: Cochran Q of the inverse-variance weighted estimate, from its formula",0.320529194188984,0.321,6e-04,TRUE
+"gen.mr","analytic","a variant with a missing number is not counted",20,20,0,TRUE
+"gen.structure","direct","genotypes coded 9 for missing are refused (1 = refused with the reason)",1,1,0,TRUE
+"spatial.moran","analytic","hot spots by Getis-Ord Gi* from its formula, with each place among its own neighbours",18,18,0,TRUE
+"spatial.moran","direct","coordinates in metres are refused when they are said to be degrees (1 = refused with the reason)",1,1,0,TRUE
+"spatial.scan","analytic","relative risk inside against outside the cluster",1.92247952669158,1.922,6e-04,TRUE
+"spatial.scan","analytic","Kulldorff's Poisson log likelihood ratio from its formula",69.1624149967681,69.162,0.0011,TRUE
+"spatial.scan","analytic","expected cases that add up to half the cases found give the same relative risk",1.92247952669158,1.922,6e-04,TRUE
+"spatial.map","analytic","an area without births has no rate and does not become the highest",9.55414012738854,9.554,6e-04,TRUE
+"net.describe","analytic","closeness of a member linked to one of the four others and cut off from the rest: 1/4",0.25,0.25,6e-04,TRUE
+"net.describe","analytic","one repeated link and one link to oneself are reported as left out",2,2,0,TRUE
+"surv.multistate","analytic","runs when a variable is called d: product over events 7/8 x 6/7 x 4/5",0.6,0.6,6e-04,TRUE
+"surv.multistate","analytic","censoring category left empty: it is recognised as censored and not taken to be death",0.6,0.6,6e-04,TRUE
+"surv.multistate","direct","before the first event no limits of 0 to 0 are shown beside a probability of 1 (1 = left empty)",1,1,0,TRUE
+"surv.multistate","direct","no result is given for a time later than anyone was followed (rows shown)",0,0,0,TRUE
+"surv.relative","direct","men are recognised as male when the category is left empty: net survival at 5 years",0.827306965201721,0.827,6e-04,TRUE
+"surv.relative","direct","ages given in days are refused (1 = refused with the reason)",1,1,0,TRUE
+"surv.casecohort","direct","people outside the subcohort without the event are not counted as missing data (1 = told as part of the design)",1,1,0,TRUE
+"causal.did_staggered","analytic","counties lost because a value is missing in some year are counted",205,205,0,TRUE
+"causal.did_staggered","direct","the lack of a never treated group is pointed out (1 = yes)",1,1,0,TRUE
+"pharm.sccs","analytic","number of people is the number of different identifiers",35,35,0,TRUE
+"pharm.sccs","cross","emptying the age groups leaves age out: relative incidence at 15 to 42 days against a Poisson model with a term for each child",6.0501044672272,6.05,0.02,TRUE
+"pharm.sccs","direct","a last day before the start of the final window is refused (1 = refused with the reason)",1,1,0,TRUE
+"nutri.energy","analytic","limits for a numeric outcome in a small study use the t distribution, against stats::confint of the linear model",0.88880297656531,0.889,0.0011,TRUE
+"sim.metapop","analytic","ever infected at day 45, while the epidemic still grows: everyone no longer susceptible, solved here",12.6981020790448,12.698,0.01,TRUE
+"sim.metapop","direct","no peak day is given when the number infectious is still rising on the last day (1 = left empty)",1,1,0,TRUE
+"sim.metapop","direct","more people infectious at the start than live there is refused (1 = refused with the reason)",1,1,0,TRUE
+"sim.calibrate","analytic","cases simulated with R0 = 2 and four days without a count: the fit still finds 2",2,2.009,0.03,TRUE
+"sim.calibrate","direct","days absent from the file are refused (1 = refused with the reason)",1,1,0,TRUE
+"sim.calibrate","analytic","counts without extra variation: the default form of the method finds R0 = 1.8",1.8,1.806,0.03,TRUE
+"design.sw_analysis","direct","an intervention that never varies gets no effect (1 = refused with the reason)",1,1,0,TRUE
+"design.sw_analysis","direct","all clusters switching together cannot be told from time (1 = refused with the reason)",1,1,0,TRUE
+"design.sw_analysis","direct","an intervention coded 1 and 2 is refused, since its direction is unknown (1 = refused with the reason)",1,1,0,TRUE
+"design.sw_analysis","analytic","limits of a mean difference use the same t distribution as the p value",3.40928742545231,3.409,0.0011,TRUE
+"surv.recurrent","analytic","bladder data: average number of events by the end in the placebo group, added up by hand as events / people at risk",2.34988246020496,2.34988246020496,1e-06,TRUE
+"surv.recurrent","analytic","bladder data: average number of events by the end in the thiotepa group, added up by hand as events / people at risk",1.6528627747668,1.6528627747668,1e-06,TRUE
+"bias.mnar","cross","a predictor stored as text counts in the imputation: with only the outcome missing at random and no shift, its coefficient is that of the complete rows",-0.973604463844803,-0.988,0.08,TRUE
+"bias.mnar","direct","the review says that rows with missing values were imputed and used, not left out",1,1,0,TRUE
+"causal.tte","cross","risk after 4 periods if nobody started (%): four periods of follow-up, from an expansion of the data and a logistic model written here",16.0135164744229,16,0.06,TRUE
+"causal.tte","direct","people marked eligible while already on treatment are pointed out",1,1,0,TRUE
+"causal.tte","direct","missing periods within a person are pointed out",1,1,0,TRUE
+"occ.cohort","cross","a missing exposure in one job leaves out the whole worker: the trend is that of the data without those 20 workers",1.0274,1.0274,1e-04,TRUE
+"occ.cohort","direct","the number of workers left out is stated",1,1,0,TRUE
+"occ.cohort","direct","disease marked on one job row only is refused, not lost",1,1,0,TRUE
+"occ.cohort","direct","follow-up that ends before it starts is refused",1,1,0,TRUE
+"occ.cohort","direct","a job that ends before it starts is refused",1,1,0,TRUE
+"econ.tree","analytic","B costs more than A and does worse, so C is compared with A: 2,000 / 0.01 = 200,000",2e+05,2e+05,1,TRUE
+"econ.tree","analytic","B is ruled out by extended dominance, so C is compared with A: 1,500 / 1 = 1,500",1500,1500,0.01,TRUE
+"econ.tree","direct","a cost for a strategy that does not exist is refused",1,1,0,TRUE
+"econ.tree","direct","a cost written with a comma is refused in plain words",1,1,0,TRUE
+"demo.lifetable","direct","a missing number of deaths is refused, since dropping the row would start the table at a later age",1,1,0,TRUE
+"demo.lifetable","direct","two tables stacked without a grouping variable are refused",1,1,0,TRUE
+"demo.lifetable","direct","every group must start at age 0, not only the first",1,1,0,TRUE
+"demo.lifetable","analytic","an age group without deaths is allowed: life expectancy at birth against a table worked out by hand",71.9935485758122,71.96,0.06,TRUE
+"repro.fertility","direct","a missing number of births is refused, since the total would come out too low",1,1,0,TRUE
+"repro.fertility","direct","two places or years stacked are refused, since the total would double",1,1,0,TRUE
+"repro.fertility","direct","a width that does not fit the ages is refused",1,1,0,TRUE
+"repro.fertility","direct","with one birth the lower limit is not below zero",0,0,0,TRUE
+"repro.perinatal","direct","more deaths than live births are refused",1,1,0,TRUE
+"screen.eval","direct","interval cancers above the expected incidence: no negative sensitivity, and the reason is given",1,1,0,TRUE
+"screen.eval","direct","with nobody recalled the predictive value has no limits",1,1,0,TRUE
+"sim.des","direct","2.7 members of staff are refused",1,1,0,TRUE
+"sim.des","cross","staff busy, without the first 5% of a short run, worked out from the list of events",98.693286484699,98.69,0.006,TRUE
+"sim.groups","direct","more infectious people than the group holds is refused",1,1,0,TRUE
+"econ.psa","direct","a triangular distribution with its most likely value above the maximum is refused",1,1,0,TRUE
+"econ.psa","direct","a new strategy that is cheaper and better has no ratio, and the table says it dominates",1,1,0,TRUE
+"sim.microsim","direct","with a hazard ratio of 1 the people with the risk factor are still counted (30% of 20,000)",6000,5988,250,TRUE
+"reg.growth","cross","a variable called group can be adjusted for: its coefficient against nlme::lme",-0.295535152534153,-0.296,0.002,TRUE
+"reg.growth","direct","in a curved model no coefficient is called the change per unit of time",0,0,0,TRUE
+"causal.msm","direct","treatment stored as the text 0 and 1 gives the same risk ratio as the numbers",0.83,0.83,0,TRUE
+"causal.msm","direct","a risk ratio for an outcome coded 1 and 2 is refused",1,1,0,TRUE
+"env.mixture","cross","12 people: lower limit of the joint effect from the t distribution, against stats::confint",-0.655105716310689,-0.655,0.0011,TRUE
+"env.mixture","cross","12 people: upper limit, against stats::confint",0.835083739575565,0.835,0.0011,TRUE
+"env.mixture","direct","an exposure with many equal values is pointed out",1,1,0,TRUE
+"equity.decomp","analytic","simulated groups that differ by 1 for equal characteristics: the unexplained part is 1",1,1.024,0.12,TRUE
+"equity.decomp","cross","the explained part is the difference in the mean of x times its coefficient in a model with a term for the group (stats::lm)",0.982403594538616,0.982,6e-04,TRUE
+"bias.speccurve","analytic","the estimate is exposed minus unexposed: about 1 in data made with an effect of 1",1,1.189,0.4,TRUE
+"bias.speccurve","direct","the table says which category is compared with which",1,1,0,TRUE
+"sim.behaviour","analytic","the balance point of the starting example is unstable (an eigenvalue with a positive real part), and the table says that uptake never settles",1,1,0,TRUE
+"sim.behaviour","analytic","with a reproduction number below 1 no uptake is needed",0,0,0,TRUE
+"desc.outcomes","analytic","upper limit when adjusted for income in thousands, from the information matrix worked out by hand",1.98949107310208,1.989,0.002,TRUE
+"desc.outcomes","cross","test of the same effect on every outcome, against a model with one common slope",1.45835066885888,1.453,0.05,TRUE
+"desc.outcomes","analytic","an outcome with only two categories gives the ordinary odds ratio",1.5,1.5,0.001,TRUE
+"desc.outcomes","direct","an odds ratio with an empty cell is left blank, with a warning",1,1,0,TRUE
+"desc.trend","cross","slope with matched pairs, against a logistic model on the differences within pairs",1.77419517125636,1.774,0.001,TRUE
+"desc.trend","direct","categories in words are not put in alphabetical order: the order is asked for",1,1,0,TRUE
+"desc.trend","cross","trend over low, medium, high against stats::prop.trend.test",9.4920634920635,9.492,0.001,TRUE
+"desc.trend","analytic","categories that hold numbers are put in the order of the numbers",2.66666666666667,2.67,0.006,TRUE
+"desc.trend","analytic","with strata, the test for any difference is made within them: 0 when no stratum shows one",0,0,0.001,TRUE
+"desc.trend","analytic","a stratum of one person adds nothing to the trend test",20.864,20.864,0.001,TRUE
+"desc.convert","direct","limits typed in the wrong order are refused",1,1,0,TRUE
+"desc.stdcompare","direct","a standard population with two values in one stratum is refused",1,1,0,TRUE
+"desc.stdcompare","analytic","a group without events still gives a difference: 0 less 45 per 1,000",-45,-45,0.001,TRUE
+"desc.mortality","direct","more deaths than person-years is possible, and comes with a warning",1,1,0,TRUE
+"burden.ypll","direct","a population that would be counted once for every cause is refused",1,1,0,TRUE
+"burden.ypll","direct","a limit inside an age group is refused",1,1,0,TRUE
+"burden.ypll","direct","a population that lacks an age group is refused",1,1,0,TRUE
+"burden.ypll","analytic","one row per death: ages are exact, 72 + 58 + 30 + 12 years before 75",172,172,0.001,TRUE
+"burden.ypll","analytic","a missing count does not stretch the age group before it: 6 deaths at 12.5 and 50 at 62.5",1000,1000,0.001,TRUE
+"occ.pmr","direct","a cause without deaths in the reference population has no ratio",1,1,0,TRUE
+"burden.pafcases","published","Modern Epidemiology, ch. 16, British doctors: lower limit 0.108",10.8,10.7,0.15,TRUE
+"burden.pafcases","published","Modern Epidemiology, ch. 16, British doctors: upper limit 0.377",37.7,37.8,0.15,TRUE
+"burden.pafcases","analytic","upper limit with two levels, from the sampling variance of a case-control study",54.159172077445,54.2,0.06,TRUE
+"burden.pafcases","direct","limits for some levels only are refused",1,1,0,TRUE
+"burden.strategy","direct","half a level cannot be treated",1,1,0,TRUE
+"burden.effectiveness","analytic","two steps with the same name both count",33.6,33.6,0.051,TRUE
+"desc.incubation","analytic","last onset less 24 hours, with the unit typed as Hours",1,1,0,TRUE
+"desc.incubation","analytic","last onset less 24 hours, with the unit typed as h",1,1,0,TRUE
+"desc.incubation","direct","a unit that cannot be read is refused",1,1,0,TRUE
+"desc.incubation","analytic","72 hours before a last onset on 5 May is 2 May, also when only dates are known",1,1,0,TRUE
+"desc.incubation","analytic","the usual incubation period is used when it is the only one given",1,1,0,TRUE
+"desc.incubation","analytic","the median in the sentence belongs to the curve that fits best",8.6,8.6,0.001,TRUE
+"desc.ecologic","analytic","log-linear ratio is 4 again after correcting for a sensitivity of 80% and a specificity of 90%",4,4,0.001,TRUE
+"clin.sequential","direct","a correlation that the accuracies do not allow is lowered, and the user is told",1,1,0,TRUE
+"clin.agreementcalc","analytic","two separate blocks of confusion: the sum of their McNemar tests",1.16666666666667,1.167,0.001,TRUE
+"clin.agreementcalc","direct","everyone in one category: the user is told that kappa cannot be worked out",1,1,0,TRUE
+"clin.repeat","analytic","a second measurement that is always 10 higher shows as a shift of 10",10,10,0.001,TRUE
+"clin.repeat","direct","no reliability of an average when people do not differ more than the error",0,0,0,TRUE
+"clin.levels","direct","the sentence does not say that a chance falls when it rises",0,0,0,TRUE
+"clin.trial","analytic","as assigned, everyone with an outcome counts, also when the treatment received is not known: 20/80 less 32/80",-15,-15,0.001,TRUE
+"clin.trial","published","Newcombe (1998), 56 of 70 against 48 of 80: lower limit 0.0524",5.24,5.243,0.006,TRUE
+"clin.trial","published","Newcombe (1998), 56 of 70 against 48 of 80: upper limit 0.3339",33.39,33.387,0.006,TRUE
+"clin.trial","cross","limits for a difference in means in small arms, against stats::t.test",3.86509474204844,3.865,0.001,TRUE
+"clin.trial","analytic","people who got neither treatment did not follow the plan: 35 of the comparison did",35,35,0,TRUE
+"clin.crossover","direct","no test for carry-over with three periods, where missing rows would imitate one",1,1,0,TRUE
+"clin.crossover","cross","limits when the two measurements of a person go opposite ways, against the t test on differences between periods",3.55002435219956,3.55,0.001,TRUE
+"clin.crossover","direct","one order of treatments for everyone is refused",1,1,0,TRUE
+"clin.factorial","analytic","two treatments whose categories have the same name are told apart",1.75703941224117,1.757,0.001,TRUE
+"clin.factorial","direct","a third category of a treatment is refused",1,1,0,TRUE
+"clin.factorial","direct","a combination with one person in it is refused",1,1,0,TRUE
+"surveil.vaccine","analytic","no vaccinated case: the lower limit allows for chance in both groups (exact limit through the F distribution)",55.3874450408075,55.387,0.001,TRUE
+"surveil.vaccine","direct","refuses when everyone in both groups became a case",1,1,0.1,TRUE
+"surveil.herd","direct","says what the average age at infection stands for",1,1,0.1,TRUE
+"surveil.recapture","cross","three lists: the upper limit also counts the chance variation in the number missed",211.900940375725,211.9,0.06,TRUE
+"surveil.recapture","cross","two lists, one inside the other: the upper limit is the largest total that the overlap allows (hypergeometric distribution)",50,50,1,TRUE
+"surveil.recapture","direct","refuses when every case is on all three lists",1,1,0.1,TRUE
+"gen.twins","analytic","no pair with two ill twins: the upper limit for the risk to the twin is not zero (Clopper and Pearson)",28.8306480712797,28.8,0.051,TRUE
+"gen.twins","direct","no pair with two ill twins: no share of genes is shown",0,0,0.1,TRUE
+"gen.linkage","analytic","as many recombinants as not: the highest LOD score is 0, and not below it",0,0,1e-12,TRUE
+"gen.linkage","analytic","families that point both ways: the highest LOD score is never below 0",0,0,1e-12,TRUE
+"gen.tdt","direct","an odds ratio that cannot be calculated is explained",1,1,0.1,TRUE
+"bias.matrix","direct","an odds ratio that cannot be calculated is explained",1,1,0.1,TRUE
+"bias.prevalence","analytic","no positive test and a small study of the test: upper limit of Lang and Reiczigel (2014)",4.94849365367818,4.948,0.001,TRUE
+"bias.prevalence","direct","a small study of the test makes the interval wider, not narrower",1,1,0.1,TRUE
+"bias.multiple","analytic","a range of equal numbers is a fixed value",1.83303852468682,1.833,0.001,TRUE
+"bias.measurement","cross","few people and a numeric outcome: the limits as measured equal those of stats::confint",0.797930782241722,0.798,0.001,TRUE
+"bias.measurement","direct","refuses an increase of 0",1,1,0.1,TRUE
+"bias.attenuate","direct","refuses limits in the wrong order",1,1,0.1,TRUE
+"bias.rtm","direct","refuses more than 10 measurements, which it used to count as 10",1,1,0.1,TRUE
+"bias.negcontrol","analytic","three controls: upper limit from the sample variance and the t distribution",7.84755704106642,7.848,0.005,TRUE
+"bias.negcontrol","direct","a single control that is clearly biased raises the alarm",1,1,0.1,TRUE
+"reg.influence","cross","few people and a numeric outcome: the limits equal those of stats::confint",0.416614672303732,0.417,0.001,TRUE
+"reg.influence","direct","says so when nothing can be estimated without the influential rows",1,1,0.1,TRUE
+"reg.influence","direct","refuses when a whole exposure group has the same outcome",1,1,0.1,TRUE
+"reg.influence","direct","names the categories that are not shown",1,1,0.1,TRUE
+"reg.fracpoly","cross","few people and a numeric outcome: the limits of a straight line equal those of stats::confint",6.82230818816673,6.822,0.002,TRUE
+"reg.wcr","analytic","adding 120 to the outcome does not change a difference",4.456,4.456,1e-09,TRUE
+"reg.wcr","analytic","adding 15 to the outcome does not change its upper limit",7.498,7.498,1e-09,TRUE
+"reg.wcr","direct","says that the resamples could not be fitted when no estimate exists",1,1,0.1,TRUE
+"reg.twophase","direct","limits come from the same t distribution as the p value (stats::confint of the survey model)",0.734826543133915,0.735,0.001,TRUE
+"reg.twophase","direct","rows left out for other missing values are counted",1,1,0.1,TRUE
+"causal.gest","analytic","an effect that grows with age is given at the median age, and not at age 0",2.1,2.1,0.02,TRUE
+"causal.gest","cross","few people: upper limit against least squares with the HC1 robust error and the t distribution",3.44377576542301,3.444,0.001,TRUE
+"pharm.casetime","direct","refuses controls that are half filled in",1,1,0.1,TRUE
+"meta.extract","direct","refuses a p value when the ratio is exactly 1",1,1,0.1,TRUE
+"meta.extract","analytic","one limit missing: the standard error comes from the p value",0.26909670590553,0.2691,1e-04,TRUE
+"meta.dose","direct","refuses a study in which every category has the same dose",1,1,0.1,TRUE
+"desc.permutation","analytic","shuffling within blocks: 40 points of difference in both blocks are shown as 40 points",0.4,0.4,1e-04,TRUE
+"desc.permutation","cross","shuffling within blocks: p against the exact Mantel-Haenszel test",0.000582519366037099,0.002,0.004,TRUE
+"desc.permutation","analytic","smoking and low birth weight, shuffled within race: the Mantel-Haenszel risk difference",0.221730557703669,0.2217,1e-04,TRUE
+"desc.permutation","analytic","medians within blocks: the difference by hand",5.25,5.25,1e-04,TRUE
+"desc.permutation","analytic","medians within blocks: p against all 225 possible allocations",0.0177777777777778,0.017,0.01,TRUE
+"desc.episodes","analytic","ten people ill on one day only are counted on that day, also when the dates do not divide evenly",10,10,0,TRUE
+"desc.episodes","direct","a period typed with the day first is refused, not read as the year 1",1,1,0,TRUE
+"desc.episodes","direct","the review says how many rows were used, and that an empty end counts as still ill",1,1,0,TRUE
+"desc.episodes","analytic","numbered days with nobody recovered yet: all three are ill on the last day",3,3,0,TRUE
+"desc.agecohort","analytic","two ages in two years: 2.3 more per year of age for people born in 1980",1,1,0,TRUE
+"desc.agecohort","direct","a warning is shown when several rows for one age and year are averaged",1,1,0,TRUE
+"desc.agecohort","direct","rows without population are left out and reported",1,1,0,TRUE
+"burden.causation","analytic","ill only if exposed, share of all people: 84% less 35%",49,49,1e-06,TRUE
+"burden.causation","direct","no share is shown where the risk with exposure would pass 100%",1,1,0,TRUE
+"desc.explained","analytic","crude 0.5 and adjusted 0.8: 0.3 of the reduction of 0.5 is explained, 60%",60,60,0.01,TRUE
+"desc.means","direct","the sentence on paired measurements names the confidence level that was chosen",1,1,0,TRUE
+"desc.compare","analytic","the comparison of two estimates is tested for equivalence too: upper 90% limit of the ratio of ratios",1.09695967029239,1.097,0.001,TRUE
+"desc.compare","direct","a row with an empty value is refused with its number",1,1,0,TRUE
+"desc.ecobounds","direct","without any case the risk ratio is called undefined",1,1,0,TRUE
+"causal.didcalc","analytic","more events than expected are shown as more, not as a negative number of fewer",15,15,0,TRUE
+"meta.pvalues","analytic","four studies with 80% power: chance that at most one is significant (2.72%)",2.72,2.72,0.001,TRUE
+"meta.pvalues","analytic","fail-safe number is 0 when the combined p is already above the level entered",0,0,0,TRUE
+"meta.pvalues","analytic","fail-safe number: studies with z = 0 added one by one until p reaches 0.05",9,9,0,TRUE
+"meta.pvalues","analytic","a p value of 1e-20 keeps its z of 9.34",4.92820055559684,4.928,0.001,TRUE
+"meta.pvalues","direct","studies without a direction are pointed out",1,1,0,TRUE
+"bias.confmis","analytic","all 5 recorded smokers are false positives (5% of 100), so none is left",0,0,0,TRUE
+"bias.grid","direct","a pair typed twice for cases is refused",1,1,0,TRUE
+"bias.grid","published","Modern Epidemiology, ch. 19: 2.34 with 90 / 90 in both groups, also when another pair has decimals",2.34,2.34,0.005,TRUE
+"design.precision","direct","people to recruit: the total is the sum of the two groups",486,486,0,TRUE
+"design.ss_interaction","direct","opposite effects in two groups are not reported as 0.0 times as many people",1,1,0,TRUE
+"learn.cutoff","analytic","the best cut-off can lie above both means: 121.4, by trying every value from 50 to 300",1,1,0,TRUE
+"learn.cutoff","direct","a cut-off far outside both groups is refused",1,1,0,TRUE
+"learn.kappa","direct","with a very common condition the agreement is said to be on ill people",1,1,0,TRUE
+"learn.misclass","direct","an association that keeps its direction is not said to turn round",0,0,0,TRUE
+"learn.types","direct","a risk ratio with nobody ill in the comparison is called undefined",1,1,0,TRUE
+"desc.correlation","analytic","the number of people is shown also where a group is too small for a correlation",2,2,0,TRUE
+"desc.ccrates","direct","an empty upper limit for a group without cases is explained",1,1,0,TRUE
+"sim.abm","analytic","vaccine immunity that wears off is not counted as infections: with a reproduction number below 0.2 hardly anybody is infected",0,0,0.01,TRUE
+"sim.abm","analytic","with immunity of 20 days: infections per person over 900 days are close to those of the steady state, one every 26 / (1 - 1/3) days",23.0769230769231,23.064,1.5,TRUE
+"sim.abm","analytic","without transmission the attack rate is 0, although 10 people are infectious at the start",0,0,0,TRUE
+"sim.abm","analytic","and every run counts as died out",4,4,0,TRUE
+"sim.abm","direct","a run that stops before the outbreak is over is reported",1,1,0,TRUE
+"sim.abm","direct","a population in which everybody is protected gives a clear message",1,1,0,TRUE
+"sim.abm","analytic","small-world network: people have 1 contacts on average when 1 are asked for",1,0.99,0.2,TRUE
+"sim.abm","analytic","small-world network: people have 3 contacts on average when 3 are asked for",3,2.96,0.2,TRUE
+"sim.abm","analytic","small-world network: people have 5 contacts on average when 5 are asked for",5,5.01333333333333,0.2,TRUE
+"sim.abm","direct","scale-free network: 3 contacts give a smaller outbreak than 4",1,1,0,TRUE
+"sim.compartmental","analytic","total infections with output every 30 days against the final size equation",7961.54099599284,7961.54,0.05,TRUE
+"sim.compartmental","analytic","the model runs to the last day asked for when the output interval does not divide it: recovered people are the time integral of the flow",7971.537,7971.537,0.01,TRUE
+"sim.compartmental","direct","and the last value is that of day 160",160,160,0,TRUE
+"sim.compartmental","direct","a scenario that cannot be read is refused: Distancing: beta 0.2",1,1,0,TRUE
+"sim.compartmental","direct","a scenario that cannot be read is refused: Distancing: beta = 0,2",1,1,0,TRUE
+"sim.compartmental","direct","a scenario that cannot be read is refused: Distancing beta = 0.2",1,1,0,TRUE
+"sim.compartmental","direct","a scenario that cannot be read is refused: Distancing: beta = 20%",1,1,0,TRUE
+"sim.compartmental","direct","a scenario that cannot be read is refused: Distancing:",1,1,0,TRUE
+"sim.compartmental","direct","a parameter called f1, which the model uses itself, is refused",1,1,0,TRUE
+"sim.compartmental","direct","a parameter called N, which the model uses itself, is refused",1,1,0,TRUE
+"sim.compartmental","direct","a parameter called I, which the model uses itself, is refused",1,1,0,TRUE
+"sim.compartmental","direct","stochastic runs: the peak is the median of the peaks of the runs, not the peak of the median curve",156.5,156.5,0.6,TRUE
+"sim.compartmental","analytic","about 1 in 4 stochastic outbreaks from 2 people dies out when the reproduction number is 2",0.25,0.25,0.11,TRUE
+"sim.compartmental","direct","and the result says that the runs differ widely",1,1,0,TRUE
+"sim.compartmental","direct","a model with nine compartments has its figure",1,1,0,TRUE
+"sim.markov","direct","a starting distribution that does not add up to 1 is refused",3,3,0,TRUE
+"sim.markov","direct","probabilities below 0 or above 1 are refused",1,1,0,TRUE
+"sim.markov","direct","utilities on a scale to 100 are refused",1,1,0,TRUE
+"sim.markov","direct","costs of an alternative without its transition matrix are not ignored",1,1,0,TRUE
+"sim.markov","analytic","monthly cycles with a 10% chance of death: 9.5 cycles alive are 0.79 years",0.791666666666667,0.792,6e-04,TRUE
+"sim.markov","analytic","and as many QALYs in full health without discounting",0.791666666666667,0.792,6e-04,TRUE
+"learn.confounding","direct","ratios that would push a risk above 100% are refused",1,1,0,TRUE
+"learn.confounding","direct","the text says that there is no confounding when a ratio is 1, and gives the right direction otherwise",2,2,0,TRUE
+"learn.sampling","direct","with equal risks the share of significant studies is called the type I error, not power",1,1,0,TRUE
+"equity.inequality","analytic","95% limits of the Gini hold the true value in at least 23 of 30 simulated files of 20 rows (true value 2 x pnorm(SD / sqrt(2)) - 1)",26.5,30,3.5,TRUE
+"equity.inequality","direct","when everybody has the same, the index is 0 and has no limits",1,1,0,TRUE
+"equity.segregation","analytic","delta compares with all the land, also land without people: half the sum of |x/X - a/A|",0.855270655270655,0.855,6e-04,TRUE
+"equity.segregation","direct","a negative land area is refused",1,1,0,TRUE
+"equity.deprivation","direct","fifths that do not hold a fifth of the people each are reported",1,1,0,TRUE
+"equity.deprivation","direct","a negative population is refused",1,1,0,TRUE
+"repro.ttp","direct","couples who joined after the last cycle counted are reported",1,1,0,TRUE
+"repro.ttp","analytic","few couples who all joined after three cycles: the odds ratio by hand from 2 pregnancies in 5 cycles and 1 in 6",0.3,0.3,6e-04,TRUE
+"repro.birthweight","direct","expected deaths are left empty when the first group has no births at weights where the other group has some",1,1,0,TRUE
+"repro.birthweight","direct","a cut-off above the middle of the weights is refused",1,1,0,TRUE
+"gen.fprp","direct","an odds ratio that is not in the middle of its limits is refused",1,1,0,TRUE
+"gen.kin","direct","a single family of non-carriers is refused",1,1,0,TRUE
+"gen.kin","direct","fewer than 5 relatives with the disease in a group is reported",1,1,0,TRUE
+"surveil.excess","analytic","480 extra cases found when 13 weeks are missing and weeks are numbered",480,490.6,60,TRUE
+"surveil.excess","analytic","false epidemics reported because of the missing weeks",0,0,0,TRUE
+"surveil.excess","cross","excess since week 105 with missing weeks, against stats::glm on the true week numbers",528.661934382205,528.7,0.06,TRUE
+"surveil.excess","direct","a fall below normal is reported as fewer than expected",1,1,0,TRUE
+"surveil.excess","direct","two waves with 4 time points a year are refused with the reason",1,1,0,TRUE
+"surveil.excess","direct","year and week run together are not taken for evenly spaced points",1,1,0,TRUE
+"surveil.delay","direct","reported cases still counted when the longest delay is set too short",600,600,0,TRUE
+"surveil.delay","direct","a warning says that reports took longer than the longest delay",1,1,0,TRUE
+"surveil.delay","analytic","upper limit for a week with no report yet: the largest number still missing with probability above 2.5%",42.6713186379658,43,1,TRUE
+"surveil.system","analytic","one step of 95% (85 to 100): upper limit of the multiplier is 1 / 0.85",1.17647058823529,1.2,0.05,TRUE
+"surveil.system","analytic","two steps: the upper limit is not above the multiplier at both lower limits, 1 / (0.30 x 0.85)",1,1,0,TRUE
+"surveil.system","analytic","300 reported cases at a sensitivity of 5 in 15 stand for 900",900,900,0.1,TRUE
+"pharm.signal","direct","an event reported for this drug only is a signal",1,1,0,TRUE
+"ts.season","analytic","one case on every day of four years, 52 periods: peak and low point are equal",1,1,0.005,TRUE
+"ts.season","analytic","one case on every day of four years, 53 periods: peak and low point are equal",1,1,0.005,TRUE
+"ts.season","analytic","one case a day for a year and a half: the half year seen twice is not taken for a season",1,1,0.005,TRUE
+"ts.season","analytic","a constant rate per person and day: February is as high as the average month",1,1,0.006,TRUE
+"ts.season","analytic","the limits include 1 when the season test is far from significant",1,1,0,TRUE
+"spatial.nn","analytic","cases among the 3 nearest on a map in kilometres, counted by hand",65,65,0,TRUE
+"spatial.nn","direct","coordinates that could be degrees or kilometres are not guessed",1,1,0,TRUE
+"spatial.nn","direct","one number of neighbours can be asked for alone",1,1,0,TRUE
+"spatial.nn","analytic","typical distance to the next case in degrees, by the great circle formula (km)",222.389853289112,222.39,0.1,TRUE
+"spatial.besag","analytic","expected cases of one cluster on a map in kilometres, by hand",18.2679305390022,18.268,0.001,TRUE
+"screen.leadtime","analytic","share found at yearly screens with a test that misses half, screen by screen (%)",64.7348987422447,64.7,0.06,TRUE
+"screen.trial","direct","no rate ratio below 0 is shown for people who came",1,1,0,TRUE
+"screen.trial","analytic","10 more deaths in 10,000 are shown as more deaths",10,10,0.01,TRUE
+"clin.nof1","cross","upper limit of the average effect in 4 patients against stats::t.test",9.00151773998646,9.002,0.001,TRUE
+"clin.nof1","direct","a round with only one treatment is reported as left out",1,1,0,TRUE
+"clin.nof1","direct","with two patients the result of the first is not given as the result",0,0,0,TRUE
+"clin.nof1","analytic","differences of 5, -5, 5 and -5: rounds higher by at least 3",2,2,0,TRUE
+"clin.rpsft","analytic","when only one limit exists, the estimate still lies between the limits",1,1,0,TRUE
+"data.digits","direct","even last decimals are not called odd",0,0,0,TRUE
+"data.readability","analytic","SMOG grade is the same when the lines are broken as in an e-mail",24.2,24.2,0,TRUE
+"data.readability","analytic","one sentence with p.m. in it is one sentence",1,1,0,TRUE
+"data.readability","analytic","words in it, with don't as one word",14,14,0,TRUE
+"reg.additive","cross","excess relative odds against direct maximisation, in data that also hold unrelated columns called y, dose and b",1.67020842378706,1.67,0.002,TRUE
+"reg.additive","analytic","rate difference per 100 with the event coded 2, from events and person-time",3.61539860654237,3.615,0.002,TRUE
+"reg.additive","direct","an outcome of 1 and 2 without a chosen event is not guessed",1,1,0,TRUE
+"reg.joint","cross","joint F test in 20 people against stats::anova (p)",0.800656008145067,0.801,6e-04,TRUE
+"reg.joint","cross","lower limit of one coefficient against stats::confint",-0.579830117685121,-0.58,0.001,TRUE
+"reg.within","cross","upper limit between 6 equal groups against stats::confint for a regression of the group means",2.06466992209753,2.065,0.002,TRUE
+"reg.within","cross","upper limit within groups against stats::confint with a term for every group",1.39111176490293,1.391,0.001,TRUE
+"causal.scores","analytic","one confounder with three categories: strata of the propensity score equal exact standardisation",1.96248540856908,1.96,0.006,TRUE
+"causal.scores","analytic","one confounder with three categories: strata of the outcome score equal exact standardisation",1.96248540856908,1.96,0.006,TRUE
+"occ.lag","direct","a disease recorded on only one of a worker's rows is not overlooked",1,1,0,TRUE
+"occ.lag","cross","workers with an incomplete job history are left out altogether: same rate ratio as without them",1.37,1.37,1e-04,TRUE
+"data.recode","direct","a rule with nothing on the right, such as 999 =, sets the value to missing",1,1,0,TRUE
+"data.recode","direct","a rule for 100000 finds that number",2,2,0,TRUE
+"data.recode","direct","new categories come in the order of the old values, not of the alphabet",1,1,0,TRUE
+"data.recode","direct","a rule that matches no value is reported",1,1,0,TRUE
+"data.recode","direct","a line that is not a rule is refused",1,1,0,TRUE
+"data.filter","direct","a number stored as text is not compared with a number",1,1,0,TRUE
+"data.filter","direct","a single equals sign inside brackets is refused",1,1,0,TRUE
+"data.filter","direct","a date without quotes, which R takes for a subtraction, is refused",1,1,0,TRUE
+"data.filter","direct","a condition with a date in quotes works",2,2,0,TRUE
+"data.filter","direct","rows dropped because a value is missing are counted",1,1,0,TRUE
+"data.compute","direct","the names of categories are not replaced by their position in the list",2,2,0,TRUE
+"data.compute","direct","rows without a result although every input is there are reported",1,1,0,TRUE
+"data.categorise","direct","labels give the limits in full: 18.25 and not 18.2",1,1,0,TRUE
+"data.categorise","direct","it is said when values repeat so often that fewer groups can be made",1,1,0,TRUE
+"data.scale","analytic","eleven items that add up to exactly 15 reach a threshold of 15",2,2,0,TRUE
+"data.reshape_wide","direct","two rows for the same person and time are refused, because one cell cannot hold two values",1,1,0,TRUE
+"data.reshape_wide","direct","a variable that keeps the rows of a person apart, such as the date of the visit, is named",1,1,0,TRUE
+"data.impute","direct","missing categories stored as text are imputed too, so every fit uses all 200 rows",200,200,0,TRUE
+"data.impute","cross","limits of the linear complete case analysis agree with confint() of lm()",87.3467251169336,87.347,0.001,TRUE
+"data.validate","analytic","one of the three rows that can be checked fails: 33.3%",33.3,33.3,0.05,TRUE
+"data.validate","direct","a rule that could not be judged for any row is not reported as passed",1,1,0,TRUE
+"data.validate","direct","a line that compares nothing is named",1,1,0,TRUE
+"data.linkage","analytic","pairs with a missing field are not counted as accepted: four pairs, as in the linked dataset",4,4,0,TRUE
+"data.duplicates","direct","ten different rows: no row is said to repeat",0,0,0,TRUE
+"surv.timeline","analytic","events, censored and not computed add up to the number of people",3,3,0,TRUE
+"surveil.explore","analytic","ages stored as categories are cut by the age and not by the position in the list: 10 aged 65 and over",10,10,0,TRUE
+"surveil.explore","analytic","300 tables of four areas in which a hidden small count can be narrowed down from the rest and the total",0,0,0,TRUE
+"surveil.explore","direct","three cases in the whole period are shown as fewer than 5",5,5,0,TRUE
+"surveil.explore","direct","a tag chosen twice counts once",10,10,0,TRUE
+"surveil.explore","direct","the explorer screen refuses dates that are stored as text",1,1,0,TRUE
+"report.tables","direct","an odds ratio of 0.0004 is not written as 0.000",1,1,0,TRUE
+"report.tables","direct","a year in a title or a note gets no thousands separator, a count does",1,1,0,TRUE
+"report.tables","direct","P values of 0.0504 and 0.0496 are not both written as 0.050",1,1,0,TRUE
+"data.import","direct","the data grid shows every digit of an identifier",3,3,0,TRUE
+"reg.glm","direct","the note names the category that was compared with, also when missing values removed the usual one",1,1,0,TRUE
+"reg.glm","direct","a name that two variables could have made is not given to the wrong one",1,1,0,TRUE
+"project.file","direct","a result is marked out of date when its second dataset changed, here the population of the map",1,1,0,TRUE
+"project.file","direct","and is current again when that change is undone",0,0,0,TRUE
+"project.inqerio","direct","limits sent to Inqerio for a growth curve are the limits in the table",0,0.000337186846869088,0.00051,TRUE
+"project.file","direct","a dataset with a dot in a name can be written for Stata",1,1,0,TRUE
+"data.import","direct","a file with one line that has a value too many is refused, and the line is named",1,1,0,TRUE
+"data.import","direct","a file with one line that is too short is refused, and the line is named",1,1,0,TRUE
+"data.import","direct","a blank line in the middle of a file does not end the import: all 20 rows are read",20,20,0,TRUE
+"data.import","direct","a last line with a value too many is not dropped without a word: the file is refused",1,1,0,TRUE
+"data.import","direct","a remark below the table is left out, and a note says so",21,21,0,TRUE
+"data.import","direct","a title above the table is left out, and a note says so",21,21,0,TRUE
+"data.import","direct","a comma at the end of every row does not move the names to the wrong columns: the file is refused",1,1,0,TRUE
+"data.import","direct","a first row that is longer than the column names is not taken for the names",1,1,0,TRUE
+"data.import","direct","three identifiers of 19 digits stay three different people",3,3,0,TRUE
+"data.import","direct","a number of ten digits is still a number",8000000001,8000000001,0,TRUE
+"data.import","direct","identifiers too long for a number stay text when they come through a connection",2,2,0,TRUE
+"data.import","direct","two columns with the same name can both be used",2,2,0,TRUE
+"data.import","direct","accents are read from a CSV file that Excel for Windows wrote",1,1,0,TRUE
+"data.import","direct","an Excel column that is empty in its first 1,000 rows keeps the 300 values below",300,300,0,TRUE
+"data.import","direct","NA in an Excel cell is read as missing, as it is in a CSV file",1,1,0,TRUE
+"data.import","direct","a note says when an Excel file has sheets that were not read",1,1,0,TRUE
+"data.type","analytic","31/03/24 is the 31st of March 2024, day 19813 counted from 1970, and not a day in the year 24",19813,19813,0,TRUE
+"data.type","analytic","31/12/69 is in 1969, one day before the count from 1970 begins",-1,-1,0,TRUE
+"data.type","direct","31-03-2024 is refused when you say that the year comes first",1,1,0,TRUE
+"data.type","analytic","dates with slashes, stops and dashes in one column are all read, and a day that does not exist is not",59445,59445,0,TRUE
+"data.type","direct","the result says how many values became missing, with examples",1,1,0,TRUE
+"data.type","direct","numbers that cannot be read, such as 1,234 and <5, are counted for you",1,1,0,TRUE
+"data.type","direct","yes/no values stored as true and false become 1 and 0",2,2,0,TRUE
+"surv.timeline","direct","dates written day first are refused, and not read as the year 1",1,1,0,TRUE
+"pharm.adherence","direct","dates written day first are refused, and not read as the year 1",1,1,0,TRUE
+"data.merge","analytic","five rows, three of them without an identifier, stay five rows",5,5,0,TRUE
+"data.merge","analytic","people without an identifier do not get the values of someone else",6,6,0,TRUE
+"data.merge","analytic","keeping rows in both: only the one person with a match is left",1,1,0,TRUE
+"data.merge","analytic","keeping all rows: five and three rows with one match make seven",7,7,0,TRUE
+"data.merge","direct","a repeated key is reported even when the number of rows falls",1,1,0,TRUE
+"data.merge","direct","it is said when no row was matched",1,1,0,TRUE
+"data.merge","direct","an earlier step can be undone while a merge remains",1,1,0,TRUE
+"project.file","direct","the exported script runs when the merged file was opened after the one it was merged into",39,39,0,TRUE
+"surveil.detect","direct","dates written as 04/01/2021 are refused and not read as the year 4",1,1,0,TRUE
+"surveil.detect","direct","the same dates written as 2021-01-04 are used",1,1,0,TRUE
+"surv.timeline","direct","dates written as 01/02/2020 are refused and not read as the year 1",1,1,0,TRUE
+"desc.crosstab","direct","a variable that only looks like a date is left alone in a method without dates",1,1,0,TRUE
+"surv.rmst","direct","status coded 1 and 2 without a chosen event is refused: 1 often means alive",1,1,0,TRUE
+"report.numbers","direct","a number that is not zero is never written as zero",0,0,0,TRUE
+"report.numbers","direct","rounding noise is written as zero",1,1,0,TRUE
+"reg.sequential","direct","a warning of R that the model predicts perfectly reaches the user",1,1,0,TRUE
+"desc.2by2","cross","a category of the stratum that nobody is in changes nothing: Mantel-Haenszel odds ratio",3.08638125261291,3.086,0.001,TRUE
+"burden.daly","direct","a missing number of deaths is refused, because the total would be too low",1,1,0,TRUE
+"burden.daly","direct","without a population the DALYs are still added up (320 + 108)",428,428,6e-04,TRUE
+"report.numbers","direct","rounding noise of a longer calculation is written as zero, and a small result is not",1,1,0,TRUE
 "desc.proportion","analytic","prevalence 59/189",31.2169312169312,31.217,0.06,TRUE
 "desc.crosstab","cross","chi-square against stats::chisq.test",21.7790192803496,21.779,0.006,TRUE
 "data.compute","analytic","computed column equals bwt / 1000",2.9445873015873,2.9445873015873,1e-09,TRUE
@@ -45,8 +645,8 @@
 "surv.recurrent","direct","Prentice-Williams-Peterson hazard ratio, strata by recurrence number supplied with the data",0.716419975202255,0.716,6e-04,TRUE
 "causal.msm","analytic","effect of treatment at visit 1 in simulated data (true value 1.5; includes the path through the later confounder)",1.5,1.514,0.15,TRUE
 "causal.msm","analytic","effect of treatment at visit 2 in simulated data (true value 1)",1,1.063,0.15,TRUE
-"causal.tte","analytic","log odds ratio of the per-protocol effect in simulated data with confounding (true value -0.70)",-0.7,-0.572701027484078,0.2,TRUE
-"causal.tte","direct","intention to treat odds ratio against a direct call of TrialEmulation",5.16861460108611,5.169,6e-04,TRUE
+"causal.tte","analytic","log odds ratio of the per-protocol effect in simulated data with confounding (true value -0.70)",-0.7,-0.585190039054853,0.2,TRUE
+"causal.tte","direct","intention to treat odds ratio against a direct call of TrialEmulation: 10 periods, numbered 0 to 9",5.24110758950822,5.241,6e-04,TRUE
 "sim.groups","analytic","reproduction number against the eigenvalue worked out by hand",1.80901699437495,1.81,0.006,TRUE
 "sim.groups","analytic","share ever infected in group a against the multigroup final size equation (%)",77.2293483660339,77.2,0.06,TRUE
 "sim.groups","analytic","share ever infected in group b against the multigroup final size equation (%)",64.2514925477858,64.3,0.06,TRUE
@@ -90,7 +690,7 @@
 "design.ss_means","analytic","per-group size, normal approximation 2 sd^2 (z_a + z_b)^2 / delta^2 (85; the t-based answer is 86)",85,85,0,TRUE
 "design.ss_precision","analytic","n = z^2 p(1-p)/d^2 (385)",385,385,0,TRUE
 "design.cluster","analytic","design effect 1 + (m - 1) * ICC (1.95)",1.95,1.95,6e-04,TRUE
-"sim.compartmental","analytic","SIR final size for R0 = 3 (Kermack-McKendrick final size equation)",9404.79945503139,9403.866,5,TRUE
+"sim.compartmental","analytic","SIR final size for R0 = 3 (Kermack-McKendrick final size equation)",9404.79945503139,9403.87,5,TRUE
 "sim.abm","analytic","C++ agent model under full mixing: median final attack rate against the final size equation",0.796805692770952,0.794,0.02,TRUE
 "clin.tests","analytic","sensitivity 90/100",0.9,0.9,6e-04,TRUE
 "clin.tests","analytic","specificity 170/200",0.85,0.85,6e-04,TRUE
@@ -119,7 +719,7 @@
 "design.ss_cc","analytic","controls needed with 2 controls per case, odds ratio 3",142,142,4,TRUE
 "design.ss_noninf","analytic","control group for a 2 to 1 trial, by the formula and rounded up",79,79,0.1,TRUE
 "design.ss_noninf","analytic","total is the sum of the two rounded groups",236,236,0.1,TRUE
-"design.ss_survival","analytic","events needed, Schoenfeld (1983): 4 (z_a + z_b)^2 / log(HR)^2",247,247,1,TRUE
+"design.ss_survival","analytic","events needed, Freedman (1982): (z_a + z_b)^2 (1 + HR)^2 / (1 - HR)^2",253,253,1,TRUE
 "design.power","cross","power for 152 per group, 40% against 25%, against stats::power.prop.test",80.0341483028398,80.2,0.6,TRUE
 "surveil.explore","cross","cases in the period, counted from the rows",604,604,0,TRUE
 "surveil.explore","cross","cases with the chosen tag",146,146,0,TRUE
@@ -153,7 +753,7 @@
 "surveil.rt","analytic","cases simulated from a renewal process with R = 1.5: the last window recovers it",1.5,1.499,0.1,TRUE
 "surveil.ewma","analytic","the smoothed value at period 26 from the recursion z = 0.2 x + 0.8 z, started at the baseline mean",2562.94625944288,2562.946,0.01,TRUE
 "env.casecrossover","cross","same rate ratio from an ordinary Poisson model with one indicator per stratum (stats::glm)",1.00684744965072,1.007,6e-04,TRUE
-"equity.ci","analytic","concentration index = 2 cov(outcome, fractional rank) / mean(outcome)",0.0307931931177524,0.03,0.002,TRUE
+"equity.ci","analytic","concentration index = 2 cov(outcome, fractional rank) / mean(outcome)",0.0307931931177524,0.031,0.002,TRUE
 "equity.ci","cross","slope index of inequality against stats::lm on the fractional rank",544.871152849949,544.871,12,TRUE
 "meta.network","cross","a network of two treatments reduces to a pairwise random-effects meta-analysis (metafor, DerSimonian-Laird)",0.489624150463619,0.49,0.0011,TRUE
 "pred.external","analytic","a logistic model tested in its own data has calibration slope exactly 1",1,1,0.0011,TRUE
@@ -176,6 +776,9 @@
 "project.inqerio","direct","linked estimates equal the table of a clustered Cox model",0,0,1e-09,TRUE
 "project.file","direct","a model rate can only do arithmetic",1,1,0.1,TRUE
 "project.file","direct","names that hold a path are refused when a file is opened",1,1,0.1,TRUE
+"project.file","direct","data read before the import was corrected ask for a check, once",1,1,0.1,TRUE
+"project.file","direct","results made before a correction are marked until they run again",1,1,0.1,TRUE
+"project.file","direct","every listed correction names a method, a version and what was wrong",0,0,0.1,TRUE
 "lesson.ratios","direct","exposed, risk (%)",40.5,40.5,0.05001,TRUE
 "lesson.ratios","direct","unexposed, risk (%)",25.2,25.2,0.05001,TRUE
 "lesson.ratios","direct","Risk ratio, estimate",1.61,1.608,0.005001,TRUE
@@ -239,6 +842,83 @@
 "sim.calibrate","analytic","cases simulated from an SIR model with R0 = 2.2: the fit recovers it",2.2,2.201,0.05,TRUE
 "sim.calibrate","analytic","same data: 60% of infections reported",0.6,0.593,0.05,TRUE
 "design.sw_analysis","cross","intervention effect against the same model fitted by nlme::lme",0.581317351539348,0.581,0.002,TRUE
+"reg.robust","cross","two pairs of predictors that repeat each other: the estimate for age is the one without the repeats",0.0776823713351968,0.078,0.001,TRUE
+"reg.robust","cross","and its least squares column stays on the right rows",-1.74452625825205,-1.745,0.001,TRUE
+"reg.robust","direct","each coefficient has one row",5,5,0.1,TRUE
+"reg.robust","direct","the result names both repeats",2,2,0.1,TRUE
+"reg.robust","direct","rows with a missing outcome are left out by themselves, and the result says how many and why",1,1,0.1,TRUE
+"reg.robust","direct","with 48 coefficients the fit settles: every one has an interval",48,48,0.1,TRUE
+"reg.glm","direct","of a coarse and a fine grouping, the coarse one is left out",1,1,0.1,TRUE
+"reg.quantile","direct","one category shared by two predictors: the model runs and says which category it is",1,1,0.1,TRUE
+"reg.multinom","cross","an exact copy no longer shares the effect",0.981148090425877,0.981,0.001,TRUE
+"reg.glm","direct","of two copies the one with gaps goes, and its rows come back",1,1,0.1,TRUE
+"reg.glm","direct","a predictor with a single value is left out and named",1,1,0.1,TRUE
+"reg.glm","direct","a predictor with a category for every row is refused in plain words",1,1,0.1,TRUE
+"reg.glm","cross","typed interactions are left as they are",0.065563143632987,0.066,0.001,TRUE
+"causal.gcomp","direct","a confounder that repeats the exposure is refused, with its name",1,1,0.1,TRUE
+"reg.glm","direct","too many coefficients for the rows gives a warning",1,1,0.1,TRUE
+"reg.robust","direct","gaps in the data are not blamed for an error nobody understands",1,1,0.1,TRUE
+"reg.robust","direct","an error after the calculation is called a fault in Epicanvas",1,1,0.1,TRUE
+"reg.robust","direct","a known error is explained",1,1,0.1,TRUE
+"reg.glm","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"reg.multinom","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"reg.ordinal","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"reg.gee","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"reg.mixed","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"reg.quantile","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"reg.robust","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"reg.firth","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"reg.survey","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"reg.zeroinfl","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"reg.sequential","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"reg.gam","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"reg.spline","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"reg.growth","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"reg.wcr","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"reg.twophase","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"reg.influence","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"reg.fracpoly","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"reg.additive","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"reg.ordinalsteps","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"reg.bootstrap","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"reg.joint","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"reg.within","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"reg.average","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"surv.cox","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"surv.parametric","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"surv.competing","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"surv.interval","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"surv.casecohort","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"surv.ncc","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"surv.recurrent","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"causal.match","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"causal.ipw","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"causal.gcomp","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"causal.tmle","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"causal.iv","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"causal.mediation","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"causal.gest","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"causal.scores","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"causal.did","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"causal.did_staggered","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"causal.msm","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"causal.tte","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"pred.model","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"ts.dlnm","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"env.casecrossover","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"gen.assoc","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"spatial.reg","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"spatial.bym","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"nutri.energy","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"design.sw_analysis","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"equity.decomp","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"env.mixture","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"desc.matched","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"desc.interaction","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"desc.outcomes","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"desc.ecologic","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"bias.measurement","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
+"repro.ttp","cross","overlapping, constant and incomplete predictors give the same tables as data cleaned by hand",1,1,1e-09,TRUE
 "data.missing","published","complete rows in nhanes2 (13 of 25; van Buuren, Flexible Imputation of Missing Data)",13,13,0,TRUE
 "data.missing","analytic","percent missing in cholesterol, counted by hand (10 of 25)",40,40,0.001,TRUE
 "data.duplicates","analytic","rows in repeated groups in a table built with one pair and one triple",5,5,0,TRUE
@@ -294,7 +974,7 @@
 "surv.interval","cross","hazard ratio for vaccination against a Weibull model in survival::survreg",0.38628270083526,0.386,0.02,TRUE
 "causal.match","analytic","effect without covariates in the outcome model equals the difference in weighted means",1675.80290722703,1675.803,1,TRUE
 "causal.tmle","cross","risk difference against the targeting step written out here",0.1743294777815,0.176,0.01,TRUE
-"causal.its","analytic","jump in level in a constructed series (true value 4)",4,4.008,0.08,TRUE
+"causal.its","analytic","jump in the first period after a change in a constructed series (4 in level and 0.3 of new trend)",4.3,4.31,0.08,TRUE
 "causal.its","analytic","change in slope in the same series (true value 0.3)",0.3,0.301,0.006,TRUE
 "psy.cfa","published","chi-square of the three-factor model, Holzinger and Swineford data (85.306; lavaan tutorial)",85.306,85.306,6e-04,TRUE
 "psy.cfa","published","CFI of the same model (0.931; lavaan tutorial)",0.931,0.931,6e-04,TRUE
@@ -380,8 +1060,8 @@
 "gen.kin","analytic","risk to age 70 in carriers, built into simulated families",59.0751766842935,65.7,8,TRUE
 "gen.combos","published","Modern Epidemiology, ch. 28: 1 in 1,024 has all ten",1024,1024,0.1,TRUE
 "gen.mdr","analytic","finds the planted pair (1 = variant2 + variant5)",1,1,0,TRUE
-"surveil.excess","analytic","580 extra deaths added to weeks 106 to 114",580,605.3,60,TRUE
-"surveil.excess","analytic","360 extra deaths added to weeks 210 to 216",360,363.8,45,TRUE
+"surveil.excess","analytic","580 extra deaths added to weeks 106 to 114",580,607.8,60,TRUE
+"surveil.excess","analytic","360 extra deaths added to weeks 210 to 216",360,365.6,45,TRUE
 "surveil.delay","analytic","true number in all but the last weeks, known from the simulation",1,1.02054965646471,0.04,TRUE
 "surveil.system","analytic","one report for 1 / (0.5 x 0.3 x 0.9) ill people",7.40740740740741,7.4,0.05,TRUE
 "surveil.system","cross","sensitivity limit against stats::binom.test",30.3294768702877,30.3,0.05,TRUE
@@ -483,6 +1163,47 @@
 "surv.parametric","cross","Weibull time ratio for sex: flexsurv against survival::survreg",1.48524242405361,1.485,0.002,TRUE
 "surv.parametric","cross","Weibull shape: flexsurv against 1 / scale from survival::survreg",1.32434892592528,1.324,0.002,TRUE
 "surv.rmst","cross","difference in restricted mean survival to 365 days against survRM2::rmst2",55.9703243399798,55.97,0.006,TRUE
+"report.tables","direct","The Lancet: raised points, an en dash, and the word to when a limit is negative",1,1,0.1,TRUE
+"report.tables","direct","The Lancet: P values to two significant figures, down to <0.0001",1,1,0.1,TRUE
+"report.tables","direct","APA: square brackets, no zero before the point in P, title in title case on its own line",1,1,0.1,TRUE
+"report.tables","direct","BMJ: the word to, signs as marks, a bar after the number",1,1,0.1,TRUE
+"report.tables","direct","AMA: a hyphen, left alignment, P without its zero",1,1,0.1,TRUE
+"report.tables","direct","NEJM: the general note has the asterisk on the title, the next mark is a dagger on the interval",1,1,0.1,TRUE
+"report.tables","direct","IEEE: a Roman numeral and a title in capitals",1,1,0.1,TRUE
+"report.tables","direct","ASA: three decimals without a zero, and stars",1,1,0.1,TRUE
+"report.tables","direct","AJPM: a full grid, significant P in bold and the note that says so",1,1,0.1,TRUE
+"report.tables","direct","Paediatric and Perinatal Epidemiology: a comma between the limits",1,1,0.1,TRUE
+"report.tables","direct","Epidemiology: lines only in the headings",1,1,0.1,TRUE
+"report.tables","direct","MMWR: a raised dagger but a plain asterisk",1,1,0.1,TRUE
+"report.tables","direct","P just above 0.05 is not shown as 0.05",1,1,0.1,TRUE
+"report.tables","direct","a P value from an older result is not rounded twice",1,1,0.1,TRUE
+"report.tables","direct","a result without its full numbers keeps the decimals it was saved with",1,1,0.1,TRUE
+"report.tables","direct","full numbers that do not match the shown text are ignored",1,1,0.1,TRUE
+"report.tables","direct","limits that two decimals would make equal keep three",1,1,0.1,TRUE
+"report.tables","direct","limits nobody described are not called a 95% interval",1,1,0.1,TRUE
+"report.tables","direct","a 90% interval is called one",1,1,0.1,TRUE
+"report.tables","direct","a credible interval is called one",1,1,0.1,TRUE
+"report.tables","direct","limits that follow another number get a column of their own",1,1,0.1,TRUE
+"report.tables","direct","NEJM characteristics table: mean ± SD, count (percent) without the sign",1,1,0.1,TRUE
+"report.tables","direct","empty cells get a dash, headings inside the table do not",1,1,0.1,TRUE
+"report.tables","direct","The International Journal of Epidemiology: no comma below 10 000",1,1,0.1,TRUE
+"report.tables","direct","very small numbers are written with a power of ten",1,1,0.1,TRUE
+"report.tables","direct","every style draws the example and names its source",1,1,0.1,TRUE
+"report.tables","direct","no two styles give the same table",1,1,0.1,TRUE
+"report.tables","direct","text in a table cannot become part of the page",1,1,0.1,TRUE
+"report.tables","direct","years have no thousands separator, person-years and counts do",1,1,0.1,TRUE
+"report.tables","direct","a span of years in words has none either",1,1,0.1,TRUE
+"report.tables","direct","title case reaches a word before a question mark and leaves the name of a variable",1,1,0.1,TRUE
+"report.tables","direct","limits headed lower 95% and upper 95% stand with their estimate",1,1,0.1,TRUE
+"report.tables","direct","without a style the file has no style in it and the report is the plain one",1,1,0.1,TRUE
+"report.tables","direct","a chosen style and a title of one's own are in the report",1,1,0.1,TRUE
+"report.tables","direct","the Word report has the same title and raised points",1,1,0.1,TRUE
+"report.tables","direct","choosing a style changes no result and no fingerprint",1,1,0.1,TRUE
+"report.tables","direct","the style and the title come back with the project",1,1,0.1,TRUE
+"report.tables","direct","the style survives a restart of the engine",1,1,0.1,TRUE
+"report.tables","direct","Inqerio gets the table with the style's name and a place for its number",1,1,0.1,TRUE
+"report.tables","direct","the Quarto file has the finished table for web and Word",1,1,0.1,TRUE
+"report.tables","direct","a style this version does not know opens as the plain one",1,1,0.1,TRUE
 "desc.onegroup","published","Modern Epidemiology, ch. 14, vinyl chloride: mid-P lower 90% limit 8.1",8.1,8.1,0.01,TRUE
 "desc.onegroup","published","Modern Epidemiology, ch. 14, vinyl chloride: mid-P upper 90% limit 29",29,28.856,0.5001,TRUE
 "desc.onegroup","cross","exact limit against stats::poisson.test",30.1562243175049,30.156,0.001,TRUE
@@ -512,7 +1233,7 @@
 "desc.trend","published","Szklo and Nieto, app. B, Mantel trend with scores 1 to 4: 9.65",9.65,9.65,0.005001,TRUE
 "desc.trend","published","Szklo and Nieto, app. B, Mantel trend with midpoints as scores: 10.08",10.08,10.079,0.005001,TRUE
 "desc.trend","published","Modern Epidemiology, ch. 17, vegetables and polyps: Pearson 9.1 with 3 df",9.1,9.099,0.05001,TRUE
-"desc.outcomes","analytic","odds ratio for one outcome against controls",3,3.002,0.01,TRUE
+"desc.outcomes","analytic","odds ratio for one outcome against controls",3,3,0.01,TRUE
 "desc.outcomes","cross","joint test against the likelihood ratio from stats::loglin",8.44196760563389,8.442,0.001,TRUE
 "desc.previnc","published","Szklo and Nieto, ch. 2: prevalence 56% and incidence 5% a year mean 25.5 years",25.5,25.455,0.05001,TRUE
 "desc.convert","published","Szklo and Nieto, ch. 3: odds ratio 2.5 at a baseline risk of 0.30 is a risk ratio of 1.72",1.72,1.724,0.005001,TRUE
@@ -521,7 +1242,7 @@
 "desc.stdcompare","published","Szklo and Nieto, ch. 7, younger standard: ratio 1.67",1.67,1.667,0.005001,TRUE
 "desc.direct","published","Szklo and Nieto, ch. 7, younger standard: 15 per 100 in group B",15,15,0.01,TRUE
 "desc.mortality","published","Gordis, ch. 4: 18 deaths among 20 sick is a case fatality of 90%",90,90,0.001,TRUE
-"burden.ypll","analytic","years lost before 75 worked out from the midpoints",9650,9650,0.06,TRUE
+"burden.ypll","analytic","years lost before 65 worked out from the midpoints",3930,3930,0.06,TRUE
 "occ.pmr","analytic","observed over expected deaths, times 100",200,200,0.01,TRUE
 "occ.pmr","cross","exact upper limit against stats::poisson.test",285.512435965384,285.512,0.01,TRUE
 "desc.incubation","analytic","median of the log-normal curve = geometric mean",4.97873413614642,4.979,0.001,TRUE
@@ -542,8 +1263,8 @@
 "surv.lifetablecalc","published","Gordis, ch. 6, AIDS: survival 0.006 after the third",0.006,0.006,0.0005001,TRUE
 "surv.km","published","Modern Epidemiology, ch. 16, leukaemia: risk difference 0.54 at 26 weeks",0.54,0.538,0.005001,TRUE
 "surv.km","published","Modern Epidemiology, ch. 16, leukaemia: risk ratio 2.75 at 26 weeks",2.75,2.74725274725275,0.005,TRUE
-"surv.lexis","analytic","person-years before the exposure starts: 4 + 5 + 2",11,11.003,0.02,TRUE
-"surv.lexis","analytic","person-years after it starts: 6",6,6.001,0.02,TRUE
+"surv.lexis","analytic","person-years before the exposure starts: 4 + 5 + 2",11,11,0.02,TRUE
+"surv.lexis","analytic","person-years after it starts: 6",6,6,0.02,TRUE
 "clin.sequential","published","Gordis, ch. 5, both positive needed: sensitivity 63%",63,63,0.051,TRUE
 "clin.sequential","published","Gordis, ch. 5, both positive needed: specificity 98%",98,98,0.051,TRUE
 "clin.sequential","analytic","either positive is enough: sensitivity 1 - 0.3 x 0.1",97,97,0.051,TRUE
@@ -618,3 +1339,13 @@
 "learn.ecologic","analytic","with equal background risk the regions give the individual effect",2,2,0.01,TRUE
 "learn.screening","analytic","average survival without screening is the one you set",4,4,0.1,TRUE
 "learn.immortal","analytic","counting the waiting time as untreated gives the true rate ratio",1,1.012,0.05,TRUE
+"reg.glm","direct","every number of the tables stands in the Word report and in the page for the PDF",0,0,0,TRUE
+"desc.2by2","direct","every number of the tables stands in the Word report and in the page for the PDF",0,0,0,TRUE
+"surv.km","direct","every number of the tables stands in the Word report and in the page for the PDF",0,0,0,TRUE
+"surv.cox","direct","every number of the tables stands in the Word report and in the page for the PDF",0,0,0,TRUE
+"meta.analysis","direct","every number of the tables stands in the Word report and in the page for the PDF",0,0,0,TRUE
+"causal.its","direct","every number of the tables stands in the Word report and in the page for the PDF",0,0,0,TRUE
+"spatial.scan","direct","every number of the tables stands in the Word report and in the page for the PDF",0,0,0,TRUE
+"desc.table1","direct","every number of the tables stands in the Word report and in the page for the PDF",0,0,0,TRUE
+"ts.forecast","direct","every number of the tables stands in the Word report and in the page for the PDF",0,0,0,TRUE
+"burden.daly","direct","every number of the tables stands in the Word report and in the page for the PDF",0,0,0,TRUE

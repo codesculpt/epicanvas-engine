@@ -16,10 +16,15 @@ options(warn = 1, stringsAsFactors = FALSE, digits = 7, width = 120)
 if (nzchar(Sys.getenv("EPICANVAS_R_LIB"))) .libPaths(c(Sys.getenv("EPICANVAS_R_LIB"), .libPaths()))
 source(file.path(.dir, "core.R"))
 .E$usable <- local({ source(file.path(.dir, "packages.R"), local = TRUE); usable })
+source(file.path(.dir, "conflicts.R"))
+source(file.path(.dir, "predictors.R"))
 source(file.path(.dir, "data.R"))
 source(file.path(.dir, "connect.R"))
 source(file.path(.dir, "explore.R"))
 for (.f in sort(list.files(file.path(.dir, "methods"), pattern = "\\.R$", full.names = TRUE))) source(.f)
+source(file.path(.dir, "table_styles.R"))
+source(file.path(.dir, "table_format.R"))
+source(file.path(.dir, "corrected.R"))
 source(file.path(.dir, "project.R"))
 source(file.path(.dir, "package_file.R"))
 source(file.path(.dir, "examples.R"))
@@ -82,9 +87,11 @@ fresh_search <- function(spec) {
   for (k in unlist(spec$pkgs)) suppressPackageStartupMessages(library(k, character.only = TRUE))
 }
 
+reads_dates <- function(spec) { if (is.null(.E$dates[[spec$id]])) .E$dates[[spec$id]] <- any(grepl("as\\.(Date|POSIXct)|explore_prepare|day_of", deparse(spec$fn))); .E$dates[[spec$id]] }
 run_method <- function(id, params, dataset = NULL, seed = NULL, save = TRUE, dry = FALSE) {
   spec <- .E$methods[[id]]
   if (is.null(spec)) fail("Unknown method: ", id)
+  .E$needs_now <- unlist(spec$needs)
   p <- clean_params(spec, params %||% list())
   for (n in intersect(c("new", "names_to", "values_to"), names(p))) if (isTRUE(spec$transform) && has(p[[n]])) { typed <- p[[n]]; p[[n]] <- safe_names(typed)
     if (p[[n]] != typed && p[[n]] %in% names(.E$data[[dataset]]$df)) fail("The name \"", typed, "\" would become ", p[[n]], ", which is already a variable in this dataset. Choose another name.") }
@@ -114,27 +121,34 @@ run_method <- function(id, params, dataset = NULL, seed = NULL, save = TRUE, dry
       }
     }
   }
-  seed <- as.integer(seed %||% 20261226L)
+  gaps <- vapply(unlist(p[.no_gaps[[id]]]), function(v) if (v %in% names(df)) sum(is.na(df[[v]])) else 0L, 1L); gaps <- gaps[gaps > 0]
+  if (length(gaps)) fail("Some values are missing: ", paste(sprintf("%s (%d)", unlist(p[.no_gaps[[id]]])[match(names(gaps), names(unlist(p[.no_gaps[[id]]])))], gaps), collapse = ", "), ". This method needs every value in these variables. Fill the gaps, or take those rows out in Data, Apply eligibility criteria, and say so in your report.")
+  # A method that works with dates refuses text that could be misread; a variable that only looks like a date elsewhere is left alone.
+  if (isTRUE(spec$data) && spec$studio != "Data" && reads_dates(spec)) for (ps in spec$params) if (identical(ps$type, "variable") && has(p[[ps$name]])) need_date(df[[p[[ps$name]]]], p[[ps$name]])
+  seed <- as.integer(seed %||% 20261226L); .E$code_warnings <- character()
   miss <- setdiff(unlist(spec$needs), installed_now())
-  if (length(miss)) fail("NEEDS_PACKAGES ", paste(miss, collapse = ","), "\nThis method needs R packages that are not installed yet: ", paste(miss, collapse = ", "), ".")
+  if (length(miss)) fail("NEEDS_PACKAGES ", paste(miss, collapse = ","), "\nThis method needs ", if (length(miss) == 1) "a free add-on" else "free add-ons", " for R that ", if (length(miss) == 1) "is" else "are", " not here yet: ", paste(miss, collapse = ", "), ".")
   fresh_search(spec)
   if (isTRUE(spec$stochastic)) set.seed(seed)
-  .E$labels_for <- df; on.exit(.E$labels_for <- NULL)
+  if (isTRUE(spec$data) && !isTRUE(spec$transform)) { ready <- prepare_predictors(spec, p, df); p <- ready$p; df <- ready$df; pre <- c(pre, ready$pre); pre_notes <- c(pre_notes, ready$notes) }
+  .E$stage <- "before"; .E$labels_for <- df; on.exit(.E$labels_for <- NULL)
   if (dry) {  # the code this form would run, taken at the moment the method hands it over
     on.exit(.E$dry <- NULL, add = TRUE); code <- callCC(function(k) { .E$dry <- k; spec$fn(p, df); "" }); .E$dry <- NULL
     return(list(code = paste(c(if (length(spec$pkgs)) paste0("library(", unlist(spec$pkgs), ")"), pre, if (isTRUE(spec$stochastic)) sprintf("set.seed(%d)", seed), code), collapse = "\n"), language = "R")) }
   warns <- character()
   r <- withCallingHandlers(tryCatch(spec$fn(p, df), packageNotFoundError = function(e)
-      fail("NEEDS_PACKAGES ", e$package, "\nThis method needs an R package that is not installed yet: ", e$package, "."),
+      fail("NEEDS_PACKAGES ", e$package, "\nThis method needs a free add-on for R that is not here yet: ", e$package, "."),
       error = function(e) if (inherits(e, "epi_fail")) stop(e) else explain_error(e, spec, p, df)),
     warning = function(w) { warns <<- c(warns, conditionMessage(w)); invokeRestart("muffleWarning") },
     message = function(m) invokeRestart("muffleMessage"))
   head <- c(if (length(spec$pkgs)) paste0("library(", unlist(spec$pkgs), ")"),
             if (isTRUE(spec$data)) sprintf("# df is the dataset %s as prepared in the Data workspace", q(dataset)),
             pre, if (isTRUE(spec$stochastic)) sprintf("set.seed(%d)", seed))
-  if (length(pre_notes)) r$review <- c(r$review, pre_notes)
+  if (any(vapply(r$review, function(f) grepl("^(Events per variable|Sample size)", f$finding %||% ""), TRUE))) pre_notes <- Filter(function(f) f$finding != "Too many predictors for the data", pre_notes)
+  if (length(pre_notes)) r$review <- c(pre_notes, r$review)
+  r$review <- c(r$review, warned_findings(.E$code_warnings, unlist(lapply(r$review, function(f) paste(f$finding, f$assessment)))))
   r$review <- review_all(spec, p, df, r)
-  r <- label_result(r, df)
+  r <- label_result(r, df, if (!is.null(df)) used_vars(spec, p, df))
   r$code <- paste(c(head, r$code), collapse = "\n")
   r$warnings <- as.list(unique(warns))
   r$method <- id; r$title <- spec$title; r$studio <- spec$studio; r$simulated <- if (isTRUE(spec$data) && is_simulated(dataset)) TRUE
@@ -152,8 +166,8 @@ run_method <- function(id, params, dataset = NULL, seed = NULL, save = TRUE, dry
     aid <- sprintf("a%04d", .E$counter)
     for (ps in spec$params) if (identical(ps$type, "secret")) params[[ps$name]] <- NULL  # never keep passwords or tokens
     .E$analyses[[aid]] <- list(id = aid, method = id, title = spec$title, studio = spec$studio, params = params,
-      dataset = dataset, data_version = if (isTRUE(spec$data)) .E$data[[dataset]]$version else NULL,
-      seed = seed, time = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), result = r, note = "")
+      dataset = dataset, data_version = if (isTRUE(spec$data)) .E$data[[dataset]]$version else NULL, others = other_versions(id, params),
+      seed = seed, time = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), result = r, note = "", made_with = ENGINE_VERSION)
     .E$analyses[[aid]] <- track_objects(.E$analyses[[aid]])
     r$analysis_id <- aid
   }
@@ -184,6 +198,7 @@ handle <- function(req) {
     "data.page" = data_page(p$name, p$offset %||% 0, p$limit %||% 200),
     "data.vars" = var_meta(get_df(p$name)),
     "data.steps" = data_steps(p$name),
+    "data.checked" = data_checked(p$name),
     "data.undo" = data_undo(p$name, p$index),
     "data.remove" = { .E$data[[p$name]] <- NULL; data_list() },
     "data.export" = data_export(p$name, p$path),
@@ -193,8 +208,8 @@ handle <- function(req) {
     "analyses.remove" = { .E$analyses[[p$id]] <- NULL; analyses_list() },
     "analyses.note" = { .E$analyses[[p$id]]$note <- p$note; TRUE },
     "analyses.rerun" = analyses_rerun(p$id),
-    "project.new" = { .E$data <- list(); .E$analyses <- list(); .E$counter <- 0L; .E$inqerio <- NULL; TRUE },
-    "project.keep" = project_keep(p$dir),
+    "project.new" = { .E$data <- list(); .E$analyses <- list(); .E$counter <- 0L; .E$inqerio <- NULL; .E$table_style <- NULL; TRUE },
+    "project.keep" = project_keep(p$dir, isTRUE(p$all)),
     "project.resume" = project_resume(p$dir),
     "project.size" = length(.E$data) + length(.E$analyses) + length(.E$inqerio$sent) + length(.E$inqerio$received),
     "project.save" = project_save(p$path, p$extra),
@@ -210,7 +225,11 @@ handle <- function(req) {
     "project.load" = project_load(p$path),
     "project.script" = list(script = project_script()),
     "project.export_repro" = project_export_repro(p$path, p$include),
-    "project.report" = project_report(p$path, p$ids, p$format %||% "html"),
+    "report.styles" = report_styles(),
+    "report.style" = table_style_set(p$id),
+    "report.tables" = report_tables(p$id),
+    "report.table_title" = table_title_set(p$id, p$table, p$title),
+    "project.report" = project_report(p$path, p$ids, p$format %||% "html", isTRUE(p$paper)),
     "console.eval" = console_eval(p$code, p$dataset),
     "session.info" = session_info(),
     "extensions.list" = extensions_list(),
@@ -235,8 +254,7 @@ serve <- function(port, token) {
     if (!nzchar(line)) next
     req <- tryCatch(fromJSON(line, simplifyVector = FALSE), error = function(e) NULL)
     if (is.null(req)) next
-    out <- tryCatch(list(id = req$id, ok = TRUE, result = handle(req)),
-                    error = function(e) list(id = req$id, ok = FALSE, error = conditionMessage(e)))
+    out <- answer(req)
     js <- tryCatch(toJSON(out, auto_unbox = TRUE, null = "null", na = "null", digits = NA, force = TRUE),
                    error = function(e) toJSON(list(id = req$id, ok = FALSE,
                      error = paste("Could not encode the result:", conditionMessage(e))), auto_unbox = TRUE))

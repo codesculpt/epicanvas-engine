@@ -16,28 +16,31 @@ register("design.ss_noninf", "Design", "Sample size: non-inferiority and equival
                 p_num("control", "Expected proportion with success, control", 0.85, min = 0.001, max = 0.999), p_num("delta", "Margin (absolute difference in proportions)", 0.10, min = 0.001, max = 0.9),
                 p_num("power", "Power", 0.80, min = 0.5, max = 0.999), p_num("alpha", "Alpha (one-sided for non-inferiority)", 0.025, min = 0.0001, max = 0.2), p_num("ratio", "Allocation ratio, new to control", 1, min = 0.1, max = 10)),
   fn = function(p, df) {
+    if (p$kind == "non-inferiority" && p$treat - p$control <= -p$delta + 1e-9) fail("With these proportions the new treatment is worse by the whole margin or more, so non-inferiority cannot be shown with any number of people. Use a wider margin, or other expected proportions.")
+    if (p$kind == "equivalence" && abs(p$treat - p$control) >= p$delta - 1e-9) fail("With these proportions the treatments differ by the whole margin or more, so equivalence cannot be shown with any number of people. Use a wider margin, or other expected proportions.")
     code <- if (p$kind == "non-inferiority") sprintf("n <- epi.ssninfb(treat = %s, control = %s, delta = %s, n = NA, power = %s, r = %s, nfractional = TRUE, alpha = %s)", p$treat, p$control, p$delta, p$power, p$ratio, p$alpha)
             else sprintf("n <- epi.ssequb(treat = %s, control = %s, delta = %s, n = NA, power = %s, r = %s, type = \"equivalence\", nfractional = TRUE, alpha = %s)", p$treat, p$control, p$delta, p$power, p$ratio, p$alpha)
     code <- paste0(code, "\nsizes <- ceiling(c(n$n.treat, n$n.control))   # each group is rounded up")
     e <- run_code(code)
-    res(tbl(data.frame(group = c("New treatment", "Control", "Total"), `needed for analysis` = c(e$sizes, sum(e$sizes)), check.names = FALSE), "Sample size"),
+    res(tbl(data.frame(group = c("New treatment", "Control", "Total"), `needed for analysis` = c(e$sizes, sum(e$sizes)), check.names = FALSE), "Sample size", if (p$kind == "equivalence" && p$treat != p$control) "The formula splits the risk of missing equivalence evenly between the two sides. That is exact when the proportions are equal; when they differ, as here, it asks for more people than the power you set needs."),
         code = code, review = list(finding("info", "The margin drives everything", "Halving the margin roughly quadruples the sample size. Justify the margin from the smallest difference that would change practice, not from the budget.")))
   })
 
-register("design.ss_diag", "Design", "Sample size: diagnostic accuracy study", group = "Sample size and power", pkgs = "epiR", data = FALSE,
+register("design.ss_diag", "Design", "Sample size: diagnostic accuracy study", group = "Sample size and power", data = FALSE,
   desc = "People needed to estimate sensitivity or specificity to within a chosen margin, allowing for how common the disease is among those tested.",
-  validated = "epiR::epi.ssdxsesp (Stevenson et al.), after Buderer (1996).",
-  formula = "diseased needed = z^2 Se (1 - Se) / d^2;  total = diseased needed / prevalence",
+  validated = "The formula of Buderer (1996), written out in the code.",
+  formula = "Sensitivity: people with the disease = z^2 Se (1 - Se) / d^2;  total = that / prevalence.  Specificity: people without it = z^2 Sp (1 - Sp) / d^2;  total = that / (1 - prevalence)",
   params = list(p_choice("target", "Estimate", c("sensitivity", "specificity")), p_num("value", "Expected value", 0.90, min = 0.01, max = 0.999), p_num("prev", "Prevalence of disease among those tested", 0.20, min = 0.001, max = 0.999),
                 p_num("eps", "Margin of error (absolute)", 0.05, min = 0.001, max = 0.5), p_num("conf", "Confidence level", 0.95, min = 0.5, max = 0.999)),
   fn = function(p, df) {
-    code <- sprintf("n <- epi.ssdxsesp(se = %s, sp = %s, Py = %s, epsilon = %s, error = \"absolute\", nfractional = FALSE, conf.level = %s)",
-                    if (p$target == "sensitivity") p$value else "NA", if (p$target == "specificity") p$value else "NA", p$prev, p$eps, p$conf)
-    e <- run_code(code)
-    res(tbl(data.frame(quantity = "People to recruit", value = e$n$total.n[1]), "Sample size", sprintf("To estimate %s of %s to within %s, at prevalence %s.", p$target, p$value, p$eps, p$prev)), code = code)
+    se <- p$target == "sensitivity"; who <- if (se) "with" else "without"
+    code <- sprintf("z <- qnorm(1 - (1 - %s) / 2)\nneeded <- z^2 * %s * (1 - %s) / %s^2   # people %s the disease\ntotal <- needed / %s                    # %s is known only from them", p$conf, p$value, p$value, p$eps, who, if (se) p$prev else sprintf("(1 - %s)", p$prev), p$target)
+    e <- run_code(code); up <- function(x) ceiling(x - 1e-9)
+    res(tbl(data.frame(quantity = c("People to recruit", sprintf("Of whom %s the disease", who)), value = up(c(e$total, e$needed))), "Sample size", sprintf("To estimate %s of %s to within %s, at prevalence %s.", p$target, p$value, p$eps, p$prev)), code = code)
   })
 
 # ---------- quantitative bias analysis ----------
+zero_cell <- function(p) if (any(c(p$a, p$b, p$c, p$d) == 0)) finding("warn", "A cell is 0", "One of the four counts is 0. Ratios then come out as 0, infinite (Inf) or empty, and their intervals cannot be used.")
 bias_tab <- function(p) sprintf("tab <- matrix(c(%s, %s, %s, %s), 2, byrow = TRUE, dimnames = list(c(\"cases\", \"non-cases\"), c(\"exposed\", \"unexposed\")))", p$a, p$b, p$c, p$d)
 bias_counts <- list(p_num("a", "Exposed cases", min = 0), p_num("b", "Unexposed cases", min = 0), p_num("c", "Exposed non-cases", min = 0), p_num("d", "Unexposed non-cases", min = 0))
 bias_out <- function(m, title, notes = NULL) { m <- as.matrix(m); d <- data.frame(measure = trimws(sub(":$", "", rownames(m))), m, check.names = FALSE); names(d)[2] <- "estimate"
@@ -52,9 +55,11 @@ register("bias.confounding", "Bias", "Unmeasured confounder", group = "Quantitat
   fn = function(p, df) {
     code <- sprintf("%s\nout <- confounders(tab, type = %s, bias_parms = c(%s, %s, %s))", bias_tab(p), q(p$measure), p$assoc, p$p1, p$p0)
     e <- run_code(code)
-    res(bias_out(e$out$obs_measures, "Observed"), bias_out(e$out$adj_measures[, 1, drop = FALSE], "Adjusted for the unmeasured confounder"),
-        tbl(data.frame(measure = trimws(sub(":$", "", rownames(e$out$adj_measures))), `ratio of observed to adjusted` = e$out$adj_measures[, 2], check.names = FALSE), "Size of the confounding"), code = code,
-        review = list(finding("info", "This is a what-if", "Report the bias parameters and where they came from. Try a range of values; if the conclusion changes within a plausible range, say so.")))
+    # The rows for people with and without the confounder are already adjusted.
+    ob <- e$out$obs_measures; ad <- e$out$adj_measures
+    res(bias_out(ob[1, , drop = FALSE], "Observed"), bias_out(rbind(ad[, 1, drop = FALSE], ob[-1, 1, drop = FALSE]), "Adjusted for the unmeasured confounder", "Confounder + and - are the people with and without the confounder."),
+        tbl(stats::setNames(data.frame(trimws(sub(":$", "", rownames(ad))), ad[, 2]), c("measure", if (p$measure == "RD") "observed minus adjusted" else "ratio of observed to adjusted")), "Size of the confounding"), code = code,
+        review = list(zero_cell(p), finding("info", "This is a what-if", "Report the bias parameters and where they came from. Try a range of values; if the conclusion changes within a plausible range, say so.")))
   })
 
 register("bias.misclass", "Bias", "Exposure or outcome misclassification", group = "Quantitative bias analysis", pkgs = "episensr", data = FALSE,
@@ -65,11 +70,11 @@ register("bias.misclass", "Bias", "Exposure or outcome misclassification", group
                                p_num("sp1", "Specificity, first group", 0.95, min = 0, max = 1), p_num("sp0", "Specificity, second group", 0.95, min = 0, max = 1))),
   fn = function(p, df) {
     code <- sprintf("%s\nout <- misclass(tab, type = %s, bias_parms = c(%s, %s, %s, %s))", bias_tab(p), q(p$what), p$se1, p$se0, p$sp1, p$sp0)
-    e <- run_code(code)
+    e <- tryCatch(run_code(code), error = function(err) if (grepl("negative cell", conditionMessage(err))) fail("With this sensitivity and specificity a corrected count would be negative, so they do not fit these data. Check the counts and the four values.") else stop(err))
     cd <- as.data.frame(round(e$out$corr_data, 1)); names(cd) <- c("exposed", "unexposed"); cd <- cbind(` ` = c("cases", "non-cases"), cd)
     res(txt(if (p$what == "exposure") "For exposure misclassification the two groups are cases (first) and non-cases (second)." else "For outcome misclassification the two groups are the exposed (first) and the unexposed (second)."),
         bias_out(e$out$obs_measures, "Observed"), tbl(cd, "Table corrected for misclassification"), bias_out(e$out$adj_measures, "Corrected"), code = code,
-        review = list(if (p$se1 == p$se0 && p$sp1 == p$sp0) finding("info", "Non-differential misclassification", "With equal accuracy in both groups and a two-level variable, the observed association is usually biased towards no effect.")
+        review = list(zero_cell(p), if (p$se1 == p$se0 && p$sp1 == p$sp0) finding("info", "Non-differential misclassification", "With equal accuracy in both groups and a two-level variable, the observed association is usually biased towards no effect.")
                       else finding("warn", "Differential misclassification", "Accuracy differs between the groups, so the bias can go in either direction.")))
   })
 
@@ -82,7 +87,7 @@ register("bias.selection", "Bias", "Selection bias", group = "Quantitative bias 
     code <- sprintf("%s\nout <- selection(tab, bias_parms = c(%s, %s, %s, %s))", bias_tab(p), p$s_a, p$s_b, p$s_c, p$s_d)
     e <- run_code(code)
     res(bias_out(e$out$obs_measures, "Observed"), bias_out(e$out$adj_measures, "Corrected for selection"),
-        tbl(data.frame(quantity = "Selection bias odds ratio", value = e$out$selbias_or), "Size of the bias", "Equal to 1 when selection does not depend jointly on exposure and outcome."), code = code)
+        tbl(data.frame(quantity = "Selection bias odds ratio", value = e$out$selbias_or), "Size of the bias", "Equal to 1 when selection does not depend jointly on exposure and outcome."), code = code, review = list(zero_cell(p)))
   })
 
 register("bias.probabilistic", "Bias", "Probabilistic bias analysis (misclassification)", group = "Quantitative bias analysis", pkgs = "episensr", data = FALSE, stochastic = TRUE,
@@ -93,11 +98,14 @@ register("bias.probabilistic", "Bias", "Probabilistic bias analysis (misclassifi
                                p_num("sp_lo", "Specificity, lowest plausible", 0.90, min = 0, max = 1), p_num("sp_hi", "Specificity, highest plausible", 1, min = 0, max = 1), p_num("reps", "Draws", 5000, min = 500, max = 100000))),
   fn = function(p, df) {
     if (p$se_lo > p$se_hi || p$sp_lo > p$sp_hi) fail("Each lowest value must not exceed its highest value.")
-    code <- sprintf("%s\nout <- probsens(tab, type = %s, reps = %d, seca = list(\"uniform\", c(%s, %s)), spca = list(\"uniform\", c(%s, %s)))", bias_tab(p), q(p$what), as.integer(p$reps), p$se_lo, p$se_hi, p$sp_lo, p$sp_hi)
-    e <- run_code(code); a <- as.matrix(e$out$adj_measures)
+    from <- function(lo, hi) if (lo == hi) sprintf("list(\"constant\", %s)", lo) else sprintf("list(\"uniform\", c(%s, %s))", lo, hi)
+    code <- sprintf("%s\nout <- probsens(tab, type = %s, reps = %d, seca = %s, spca = %s)", bias_tab(p), q(p$what), as.integer(p$reps), from(p$se_lo, p$se_hi), from(p$sp_lo, p$sp_hi))
+    none <- function() fail("No draw gave a possible table: with any sensitivity and specificity in these ranges, a corrected count would be negative. The ranges do not fit these data.")
+    e <- tryCatch(run_code(code), error = function(err) if (inherits(err, "epi_fail")) stop(err) else none()); kept <- NROW(e$out$sim_df); if (!kept || all(is.na(e$out$adj_measures[, 1]))) none()
+    lost <- 1 - kept / e$out$reps; a <- as.matrix(e$out$adj_measures)
     d <- data.frame(measure = trimws(sub(":$", "", rownames(a))), median = a[, 1], `2.5th percentile` = a[, 2], `97.5th percentile` = a[, 3], check.names = FALSE)
-    res(bias_out(e$out$obs_measures, "Observed"), tbl(d, "Corrected, over all draws", "Systematic error: uncertainty in the bias parameters only. Total error: that plus sampling variation."), code = code,
-        review = list(finding("info", "Draws that gave impossible tables are dropped", "Combinations of sensitivity and specificity that would need negative cell counts are discarded. If many are, the ranges do not fit these data.")))
+    res(bias_out(e$out$obs_measures, "Observed"), tbl(d, "Corrected, over all draws", sprintf("From %d of %d draws. Systematic error: uncertainty in the bias parameters only. Total error: that plus sampling variation.", kept, as.integer(e$out$reps))), code = code,
+        review = list(zero_cell(p), finding(if (lost > 0.1) "warn" else "info", "Draws that gave impossible tables are dropped", sprintf("%d of %d draws (%.1f%%) were discarded, because their sensitivity and specificity would need negative cell counts. %s", as.integer(e$out$reps) - kept, as.integer(e$out$reps), 100 * lost, if (lost > 0.1) "That is many: part of the ranges does not fit these data, and the result describes only the part that does." else "If many are, the ranges do not fit these data."))))
   })
 
 # ---------- regression discontinuity ----------
@@ -105,11 +113,12 @@ register("causal.rd", "Causal", "Regression discontinuity", group = "Quasi-exper
   desc = "Estimates the effect of a treatment given to everyone on one side of a cut-off in a continuous score, by comparing people just either side of it.",
   validated = "rdrobust (Calonico, Cattaneo, Farrell, Titiunik): local linear estimate, robust bias-corrected interval, data-driven bandwidth. rddensity for the manipulation test.",
   assumptions = "People cannot precisely manipulate their score around the cut-off, and nothing else changes at the cut-off. The effect applies to people near the cut-off only.",
-  params = list(p_var("outcome", "Outcome", kind = "numeric"), p_var("score", "Running variable (score)", kind = "numeric"), p_num("cutoff", "Cut-off", 0), p_var("fuzzy", "Treatment actually received (optional, for a fuzzy design)", required = FALSE)),
+  params = list(p_var("outcome", "Outcome", kind = "numeric"), p_var("score", "Running variable (score)", kind = "numeric"), p_num("cutoff", "Cut-off", 0), p_var("fuzzy", "Treatment actually received (optional, for a fuzzy design)", required = FALSE), p_level("fuzzy_level", "Category that means treated", of = "fuzzy")),
   fn = function(p, df) {
     vars <- c(p$outcome, p$score, p$fuzzy); cc <- cc_note(df, vars)
+    tr <- if (has(p$fuzzy)) { v <- df[[p$fuzzy]]; if (is.numeric(v) && !has(p$fuzzy_level) && !setequal(unique(stats::na.omit(v)), 1:2)) NULL else pick_level(v, p$fuzzy_level) }
     code <- sprintf("d <- df[complete.cases(df[, %s, drop = FALSE]), ]\nfit <- rdrobust(y = d$%s, x = d$%s, c = %s%s)\ndens <- rddensity(X = d$%s, c = %s)", qv(vars), bt(p$outcome), bt(p$score), p$cutoff,
-                    if (has(p$fuzzy)) sprintf(", fuzzy = as.numeric(d$%s)", bt(p$fuzzy)) else "", bt(p$score), p$cutoff)
+                    if (length(tr)) sprintf(", fuzzy = as.numeric(as.character(d$%s) == %s)", bt(p$fuzzy), q(tr)) else if (has(p$fuzzy)) sprintf(", fuzzy = d$%s", bt(p$fuzzy)) else "", bt(p$score), p$cutoff)
     e <- run_code(code, df); f <- e$fit; d <- e$d
     est <- data.frame(estimate = c("Conventional", "Bias-corrected", "Robust"), effect = f$coef[, 1], SE = f$se[, 1], lower = f$ci[, 1], upper = f$ci[, 2], p = f$pv[, 1])
     info <- data.frame(statistic = c("Bandwidth, left and right of the cut-off", "Observations used, left", "Observations used, right", "Manipulation test p (density of the score at the cut-off)"),
@@ -119,7 +128,7 @@ register("causal.rd", "Causal", "Regression discontinuity", group = "Quasi-exper
     pd$bin <- ave(pd$x, pd$side, FUN = function(v) cut(v, 20, labels = FALSE)); bn <- stats::aggregate(cbind(x, y) ~ bin + side, pd, mean)
     rev <- list(missing_finding(cc), if (!is.na(e$dens$test$p_jk) && e$dens$test$p_jk < 0.05) finding("warn", "Possible manipulation of the score", "The number of people changes abruptly at the cut-off. If people could push themselves over it, those on each side are no longer comparable."),
                 finding("info", "Local effect", "The estimate describes people with scores near the cut-off. It need not apply further away."))
-    res(txt(cc$note), tbl(est, "Effect at the cut-off", "Report the robust interval. The conventional interval ignores the bias of the local fit."), tbl(info, "Bandwidth and checks"),
+    res(txt(paste(c(if (length(tr)) sprintf("Treated: %s = %s.", p$fuzzy, tr), cc$note), collapse = " ")), tbl(est, "Effect at the cut-off", "Report the robust interval. The conventional interval ignores the bias of the local fit."), tbl(info, "Bandwidth and checks"),
         plt(ggplot2::ggplot(bn, ggplot2::aes(x, y, colour = side)) + ggplot2::geom_point() + ggplot2::geom_smooth(data = pd, method = "lm", formula = y ~ x, se = FALSE, linewidth = 0.8) + ggplot2::geom_vline(xintercept = p$cutoff, linetype = 2) +
               ggplot2::scale_colour_manual(values = PAL[1:2]) + ggplot2::labs(x = p$score, y = p$outcome, colour = "Side of the cut-off") + theme_epi(), "Binned means either side of the cut-off"), code = code, review = rev)
   })
@@ -132,6 +141,7 @@ register("surveil.rt", "Surveillance", "Time-varying reproduction number", group
   params = list(p_var("count", "New cases per day", kind = "numeric"), p_var("date", "Date (optional; rows are taken in order if empty)", required = FALSE), p_num("mean_si", "Mean serial interval (days)", 2.6, min = 0.1), p_num("sd_si", "Standard deviation of the serial interval (days)", 1.5, min = 0.1)),
   fn = function(p, df) {
     blank <- sum(is.na(df[[p$count]])); if (blank) fail(sprintf("%d %s no count in %s. A missing count is not zero cases: enter the real count, and 0 only for a day that had no cases.", blank, if (blank == 1) "row has" else "rows have", p$count))
+    if (has(p$date) && (k <- sum(is.na(df[[p$date]])))) fail(sprintf("%d %s no date in %s, so its cases cannot be put on a day. Fill in the dates, or remove those rows in Data if the cases do not belong here.", k, if (k == 1) "row has" else "rows have", p$date))
     code <- sprintf("%s\nfit <- estimate_R(incid = d$%s, method = \"parametric_si\", config = make_config(list(mean_si = %s, std_si = %s)))\nR <- fit$R", if (has(p$date)) sprintf("# one row per day: counts on the same date are added, days without a row count as zero\nd <- aggregate(list(.n = df$%s), list(.day = as.Date(df$%s)), sum)\nd <- merge(data.frame(.day = seq(min(d$.day), max(d$.day), by = \"day\")), d, all.x = TRUE)\nd$.n[is.na(d$.n)] <- 0", bt(p$count), bt(p$date)) else "d <- df", if (has(p$date)) ".n" else bt(p$count), p$mean_si, p$sd_si)
     e <- run_code(code, df); R <- e$R
     o <- data.frame(day = R$t_end, R = R$`Median(R)`, lower = R$`Quantile.0.025(R)`, upper = R$`Quantile.0.975(R)`)
@@ -153,20 +163,32 @@ register("surveil.ewma", "Surveillance", "EWMA control chart", group = "Outbreak
   params = list(p_var("count", "Count or rate per period", kind = "numeric"), p_var("date", "Period (optional, for ordering)", required = FALSE), p_num("baseline", "Number of first periods used as baseline", 24, min = 5),
                 p_num("lambda", "Smoothing weight (0 to 1)", 0.2, min = 0.01, max = 1), p_num("nsigmas", "Width of control limits (sigmas)", 3, min = 1, max = 6)),
   fn = function(p, df) {
+    blank <- sum(is.na(df[[p$count]])); if (blank) fail(sprintf("%d %s no value in %s. The chart needs a value for every period: enter it, and 0 only if there were none.", blank, if (blank == 1) "row has" else "rows have", p$count))
+    if (nrow(df) < 6) fail("This chart needs at least 6 periods: 5 for the baseline and 1 to watch. The data have ", nrow(df), ".")
+    if (has(p$date)) { v <- df[[p$date]]; need_date(v, p$date); if (anyNA(v)) fail(p$date, " is missing in some rows, so they cannot be put in order. Fill it in or remove those rows in Data.")
+      if (!sorts_well(v)) fail(p$date, " is text that does not sort by time, because it is put in the order of the alphabet. Turn it into a date or a number in Data, or leave the field empty if the rows are in order already.") }
     nb <- as.integer(min(p$baseline, nrow(df) - 1))
     code <- sprintf("d <- df%s\nx <- d$%s\nbase <- x[1:%d]\nch <- ewma(base, lambda = %s, nsigmas = %s, newdata = x[-(1:%d)], plot = FALSE)", if (has(p$date)) sprintf("[order(df$%s), ]", bt(p$date)) else "", bt(p$count), nb, p$lambda, p$nsigmas, nb)
     e <- run_code(code, df); ch <- e$ch
-    o <- data.frame(period = seq_along(ch$y), ewma = as.numeric(ch$y), lower = ch$limits[, 1], upper = ch$limits[, 2], observed = c(ch$statistics, ch$newstats)); o$signal <- o$ewma > o$upper | o$ewma < o$lower
+    o <- data.frame(period = seq_along(ch$y), ewma = as.numeric(ch$y), lower = ch$limits[, 1], upper = ch$limits[, 2], observed = c(ch$statistics, ch$newstats)); o$signal <- o$ewma > o$upper | o$ewma < o$lower; o$side <- ifelse(o$ewma > o$upper, "above", "below")
     if (has(p$date)) o$date <- as.character(e$d[[p$date]])
     sig <- o[o$signal & o$period > nb, ]
-    res(txt(sprintf("%d of the %d monitored periods are outside the control limits.", nrow(sig), nrow(o) - nb)),
+    res(txt(sprintf("%d of the %d monitored periods %s outside the control limits.%s", nrow(sig), nrow(o) - nb, if (nrow(sig) == 1) "is" else "are", if (nb < p$baseline) sprintf(" The baseline is the first %d periods, not %s, because the series is short.", nb, fmt_n(p$baseline)) else "")),
         plt(ggplot2::ggplot(o, ggplot2::aes(period)) + ggplot2::geom_point(ggplot2::aes(y = observed), colour = "#9aa3ad", size = 1) + ggplot2::geom_line(ggplot2::aes(y = ewma), colour = PAL[1], linewidth = 0.8) +
               ggplot2::geom_line(ggplot2::aes(y = upper), linetype = 2) + ggplot2::geom_line(ggplot2::aes(y = lower), linetype = 2) + ggplot2::geom_point(data = sig, ggplot2::aes(y = ewma), colour = PAL[2], shape = 17, size = 2.5) +
               ggplot2::geom_vline(xintercept = nb + 0.5, colour = "#9aa3ad") + ggplot2::labs(x = "Period", y = "Value") + theme_epi(), "Smoothed series (line), observations (grey), control limits (dashed), signals (triangles)", w = 8),
-        if (nrow(sig)) tbl(sig[, intersect(c("date", "period", "observed", "ewma", "upper"), names(sig))], "Signals"), code = code)
+        if (nrow(sig)) tbl(sig[, intersect(c("date", "period", "observed", "ewma", "lower", "upper", "side"), names(sig))], "Signals", "Side says whether the smoothed value lies above the upper limit or below the lower one."), code = code)
   })
 
 # ---------- environmental epidemiology ----------
+# A lag in days needs one row for each day. Returns how many days between the first and the last have no row.
+daily <- function(df, date) {
+  v <- tryCatch(as.Date(as.character(df[[date]])), error = function(e) fail(date, " could not be read as dates. Set it as a date in Data first.")); v <- v[!is.na(v)]; if (!length(v)) fail(date, " holds no dates.")
+  if (anyDuplicated(v)) fail(sprintf("%s has more than one row for the same day, for example %s. This method needs one row a day: add up the counts for each day, or keep one place or group with a filter in Data.", date, format(v[duplicated(v)][1])))
+  as.integer(diff(range(v))) + 1L - length(v)
+}
+no_history <- function(cc, used) if (used < cc$used) sprintf(" %d of these days could not be analysed, because the exposure on the earlier days is not known.", cc$used - used) else ""
+days_missing <- function(gaps, what) if (gaps > 0) finding("warn", "Days without a row", sprintf("%d %s between the first and the last date %s no row. %s", gaps, if (gaps == 1) "day" else "days", if (gaps == 1) "has" else "have", what))
 register("ts.dlnm", "Forecast", "Distributed lag non-linear model", group = "Environmental epidemiology", pkgs = c("dlnm", "splines"),
   desc = "Relates daily counts of a health outcome to an exposure such as temperature or air pollution, allowing the effect to be curved and to be spread over the following days.",
   validated = "dlnm (Gasparrini 2011): crossbasis and crosspred, fitted with quasi-Poisson regression.",
@@ -175,20 +197,20 @@ register("ts.dlnm", "Forecast", "Distributed lag non-linear model", group = "Env
                 p_num("maxlag", "Longest lag (days)", 21, min = 1, max = 60), p_num("dfyear", "Flexibility of the time trend (degrees of freedom per year)", 7, min = 1, max = 14),
                 p_var("adj", "Other daily variables to adjust for", multiple = TRUE, required = FALSE), p_num("ref", "Reference exposure value (empty = value with the lowest risk)", required = FALSE)),
   fn = function(p, df) {
-    vars <- c(p$count, p$exposure, p$date, unlist(p$adj)); cc <- cc_note(df, vars)
-    code <- sprintf("d <- df[order(df$%s), ]\nd$.date <- as.Date(as.character(d$%s))\nd$.time <- as.numeric(d$.date - min(d$.date))\nyears <- max(1, round(diff(range(d$.time)) / 365.25))\ncb <- crossbasis(d$%s, lag = %d, argvar = list(fun = \"ns\", df = 4), arglag = list(fun = \"ns\", knots = logknots(%d, 3)))\nfit <- glm(%s ~ cb + ns(.time, %s * years) + factor(weekdays(.date))%s, family = quasipoisson(), data = d)\nfirst <- crosspred(cb, fit, cumul = TRUE)\ncentre <- %s\npred <- crosspred(cb, fit, cen = centre, cumul = TRUE)",
-                    bt(p$date), bt(p$date), bt(p$exposure), as.integer(p$maxlag), as.integer(p$maxlag), bt(p$count), p$dfyear, if (length(p$adj)) paste0(" + ", rhs(p$adj)) else "",
+    vars <- c(p$count, p$exposure, p$date, unlist(p$adj)); cc <- cc_note(df, vars); gaps <- daily(df, p$date); lag <- as.integer(p$maxlag)
+    code <- sprintf("d <- df[!is.na(df$%s), ]; d$.date <- as.Date(as.character(d$%s))\n# one row for every day, empty where the data have none, so that a lag counts days and not rows\nd <- merge(data.frame(.date = seq(min(d$.date), max(d$.date), by = \"day\")), d, by = \".date\", all.x = TRUE)\nd$.time <- as.numeric(d$.date - min(d$.date))\n.years <- max(1, round(diff(range(d$.time)) / 365.25))\n.cb <- crossbasis(d$%s, lag = %d, argvar = list(fun = \"ns\", df = 4), arglag = %s)\nfit <- glm(%s ~ .cb + ns(.time, %s * .years) + factor(weekdays(.date))%s, family = quasipoisson(), data = d)\nfirst <- crosspred(.cb, fit, cumul = TRUE)\ncentre <- %s\npred <- crosspred(.cb, fit, cen = centre, cumul = TRUE)",
+                    bt(p$date), bt(p$date), bt(p$exposure), lag, if (lag < 4) "list(fun = \"integer\")" else sprintf("list(fun = \"ns\", knots = logknots(%d, 3))", lag), bt(p$count), p$dfyear, if (length(p$adj)) paste0(" + ", rhs(p$adj)) else "",
                     if (has(p$ref)) p$ref else "{ inner <- first$predvar >= quantile(d$%s, 0.01, na.rm = TRUE) & first$predvar <= quantile(d$%s, 0.99, na.rm = TRUE); first$predvar[inner][which.min(first$allfit[inner])] }" |> sprintf(bt(p$exposure), bt(p$exposure)))
     e <- run_code(code, df); pr <- e$pred
     o <- data.frame(exposure = pr$predvar, RR = pr$allRRfit, lower = pr$allRRlow, upper = pr$allRRhigh)
     qs <- stats::quantile(e$d[[p$exposure]], c(0.01, 0.10, 0.90, 0.99), na.rm = TRUE); at <- vapply(qs, function(v) which.min(abs(o$exposure - v)), 1L)
     t <- data.frame(`exposure at` = c("1st percentile", "10th percentile", "90th percentile", "99th percentile"), value = o$exposure[at], `cumulative RR` = o$RR[at], lower = o$lower[at], upper = o$upper[at], check.names = FALSE)
     disp <- summary(e$fit)$dispersion
-    res(txt(c(cc$note, sprintf("Risk is compared with an exposure of %s, cumulated over lags 0 to %d days.", fmt_n(e$centre, 1), as.integer(p$maxlag)))), tbl(t, "Cumulative relative risk at selected exposure values"),
+    res(txt(c(paste0(cc$note, no_history(cc, stats::nobs(e$fit))), sprintf("Risk is compared with an exposure of %s, cumulated over lags 0 to %d days.", fmt_n(e$centre, 1), as.integer(p$maxlag)))), tbl(t, "Cumulative relative risk at selected exposure values"),
         plt(ggplot2::ggplot(o, ggplot2::aes(exposure, RR)) + ggplot2::geom_ribbon(ggplot2::aes(ymin = lower, ymax = upper), fill = PAL[1], alpha = 0.2) + ggplot2::geom_line(colour = PAL[1], linewidth = 0.8) + ggplot2::geom_hline(yintercept = 1, linetype = 2) +
               ggplot2::labs(x = p$exposure, y = "Cumulative relative risk") + theme_epi(), "Overall exposure-response curve"),
         tbl(data.frame(statistic = c("Days analysed", "Dispersion (1 = Poisson)"), value = c(stats::nobs(e$fit), disp)), "Model"), code = code,
-        review = list(missing_finding(cc), finding("info", "Choices that matter", "The curve can change with the longest lag, the flexibility of the time trend and the knots. Re-run with other values and report whether the conclusion holds.")))
+        review = list(missing_finding(cc), days_missing(gaps, "The days up to the longest lag after each of them are left out too, because their earlier exposure is not known."), finding("info", "Choices that matter", "The curve can change with the longest lag, the flexibility of the time trend and the knots. Re-run with other values and report whether the conclusion holds.")))
   })
 
 register("env.casecrossover", "Forecast", "Case-crossover (time-stratified and others)", group = "Environmental epidemiology", pkgs = c("gnm", "survival"),
@@ -198,24 +220,24 @@ register("env.casecrossover", "Forecast", "Case-crossover (time-stratified and o
   params = list(p_var("count", "Daily count of events", kind = "numeric"), p_var("exposure", "Exposure", kind = "numeric"), p_var("date", "Date"), p_num("lag", "Lag of exposure (days)", 0, min = 0, max = 30),
                 p_num("per", "Report the effect per ... units of exposure", 10, min = 0.0001), p_var("adj", "Other daily variables to adjust for", multiple = TRUE, required = FALSE), p_choice("scheme", "Compare the day with", c("same weekday, same month (time-stratified)", "one to four weeks before", "one week before and after", "one and two weeks before and after"), help = "The first is preferred. The others show how much the choice matters.")),
   fn = function(p, df) {
-    vars <- c(p$count, p$exposure, p$date, unlist(p$adj)); cc <- cc_note(df, vars); sch <- p$scheme %||% "same weekday, same month (time-stratified)"
+    vars <- c(p$count, p$exposure, p$date, unlist(p$adj)); cc <- cc_note(df, vars); gone <- days_missing(daily(df, p$date), "Days whose exposure or comparison days fall on them are left out."); sch <- p$scheme %||% "same weekday, same month (time-stratified)"
     if (!startsWith(sch, "same")) {
       back <- if (startsWith(sch, "one to four")) "c(-7, -14, -21, -28)" else if (startsWith(sch, "one week")) "c(-7, 7)" else "c(-14, -7, 7, 14)"
       code <- fill(r"---(
-d <- df[order(df${{d}}), ]; d$.date <- as.Date(as.character(d${{d}})); d$.x <- d${{x}}[match(d$.date - {{lag}}, d$.date)]; d$.n <- d${{n}}
+d <- df[!is.na(df${{d}}), ]; d$.date <- as.Date(as.character(d${{d}})); d$.x <- d${{x}}[match(d$.date - {{lag}}, d$.date)]; d$.n <- d${{n}}
 day <- which(d$.n > 0); away <- c(0, {{back}})                                          # the day itself, then the days it is compared with
-long <- do.call(rbind, lapply(away, function(k) { i <- match(d$.date[day] + k, d$.date); data.frame(set = day, is_case = as.integer(k == 0), n = d$.n[day], d[i, c(".x"{{adj}}), drop = FALSE]) })); long <- long[complete.cases(long), ]
-long <- long[long$set %in% long$set[long$is_case == 1], ]
-fit <- clogit(is_case ~ .x{{rhs}} + strata(set), data = long, weights = n, method = "breslow"); b <- coef(fit)[".x"]; se <- sqrt(vcov(fit)[".x", ".x"])
+long <- do.call(rbind, lapply(away, function(k) { i <- match(d$.date[day] + k, d$.date); data.frame(.set = day, .case = as.integer(k == 0), .n = d$.n[day], d[i, c(".x"{{adj}}), drop = FALSE], check.names = FALSE) })); long <- long[complete.cases(long), ]
+long <- long[long$.set %in% long$.set[long$.case == 1], ]
+fit <- clogit(.case ~ .x{{rhs}} + strata(.set), data = long, weights = .n, method = "breslow"); b <- coef(fit)[".x"]; se <- sqrt(vcov(fit)[".x", ".x"])
 )---", d = bt(p$date), x = bt(p$exposure), n = bt(p$count), lag = as.integer(p$lag), back = back, adj = if (length(p$adj)) paste0(", ", paste(q(unlist(p$adj)), collapse = ", ")) else "", rhs = if (length(p$adj)) paste0(" + ", rhs(p$adj)) else "")
-      e <- run_code(code, df); b <- unname(e$b) * p$per; se <- unname(e$se) * p$per; case <- e$long[e$long$is_case == 1, ]; ref <- e$long[e$long$is_case == 0, ]
-      return(res(txt(cc$note), tbl(data.frame(effect = sprintf("Odds ratio per %s units of %s, lag %d", fmt_n(p$per), p$exposure, as.integer(p$lag)), estimate = exp(b), lower = exp(b - 1.96 * se), upper = exp(b + 1.96 * se), p = 2 * stats::pnorm(-abs(b / se))), "Effect", "Conditional logistic regression, one set for each day with events."), tbl(data.frame(statistic = c("Days with events", "Comparison days", "Mean exposure on days with events", "Mean exposure on comparison days"), value = c(nrow(case), nrow(ref), stats::weighted.mean(case$.x, case$n), stats::weighted.mean(ref$.x, ref$n))), "Design"), code = code,
-        review = list(missing_finding(cc), if (startsWith(sch, "one to four")) finding("warn", "A trend in exposure biases this", "Comparison days all lie before the event. If exposure rises or falls over the months, or with the season, the result is off."), finding("warn", "Overlap bias", "The comparison days depend on the day of the event, and conditional logistic regression is then slightly biased. The time-stratified choice avoids this, so use it for the main result.")))) }
-    code <- sprintf("d <- df[order(df$%s), ]\nd$.date <- as.Date(as.character(d$%s))\nd$.x <- c(rep(NA, %d), head(d$%s, nrow(d) - %d))\nd$.stratum <- factor(paste(format(d$.date, \"%%Y-%%m\"), weekdays(d$.date)))\nd <- d[complete.cases(d[, c(%s, \".x\")]), ]\nfit <- gnm(%s ~ .x%s, family = quasipoisson(), eliminate = .stratum, data = d)\nb <- coef(fit)[\".x\"]; se <- sqrt(diag(vcov(fit)))[\".x\"]",
-                    bt(p$date), bt(p$date), as.integer(p$lag), bt(p$exposure), as.integer(p$lag), paste(q(c(p$count, unlist(p$adj))), collapse = ", "), bt(p$count), if (length(p$adj)) paste0(" + ", rhs(p$adj)) else "")
+      e <- run_code(code, df); b <- unname(e$b) * p$per; se <- unname(e$se) * p$per; case <- e$long[e$long$.case == 1, ]; ref <- e$long[e$long$.case == 0, ]
+      return(res(txt(cc$note), tbl(data.frame(effect = sprintf("Odds ratio per %s units of %s, lag %d", fmt_n(p$per), p$exposure, as.integer(p$lag)), estimate = exp(b), lower = exp(b - 1.96 * se), upper = exp(b + 1.96 * se), p = 2 * stats::pnorm(-abs(b / se))), "Effect", "Conditional logistic regression, one set for each day with events."), tbl(data.frame(statistic = c("Days with events", "Comparison days", "Mean exposure on days with events", "Mean exposure on comparison days"), value = c(nrow(case), nrow(ref), stats::weighted.mean(case$.x, case$.n), stats::weighted.mean(ref$.x, ref$.n))), "Design"), code = code,
+        review = list(missing_finding(cc), gone, if (startsWith(sch, "one to four")) finding("warn", "A trend in exposure biases this", "Comparison days all lie before the event. If exposure rises or falls over the months, or with the season, the result is off."), finding("warn", "Overlap bias", "The comparison days depend on the day of the event, and conditional logistic regression is then slightly biased. The time-stratified choice avoids this, so use it for the main result.")))) }
+    code <- sprintf("d <- df[!is.na(df$%s), ]; d$.date <- as.Date(as.character(d$%s))\nd$.x <- d$%s[match(d$.date - %d, d$.date)]   # the exposure that many days before, found by its date\nd$.stratum <- factor(paste(format(d$.date, \"%%Y-%%m\"), weekdays(d$.date)))\nd <- droplevels(d[complete.cases(d[, c(%s, \".x\")]), ])\nfit <- gnm(%s ~ .x%s, family = quasipoisson(), eliminate = .stratum, data = d)\nb <- coef(fit)[\".x\"]; se <- sqrt(diag(vcov(fit)))[\".x\"]",
+                    bt(p$date), bt(p$date), bt(p$exposure), as.integer(p$lag), paste(q(c(p$count, unlist(p$adj))), collapse = ", "), bt(p$count), if (length(p$adj)) paste0(" + ", rhs(p$adj)) else "")
     e <- run_code(code, df); b <- unname(e$b) * p$per; se <- unname(e$se) * p$per
-    res(txt(cc$note), tbl(data.frame(effect = sprintf("Rate ratio per %s units of %s, lag %d", fmt_n(p$per), p$exposure, as.integer(p$lag)), estimate = exp(b), lower = exp(b - 1.96 * se), upper = exp(b + 1.96 * se), p = 2 * stats::pnorm(-abs(b / se))), "Effect"),
-        tbl(data.frame(statistic = c("Days analysed", "Strata (month by weekday)"), value = c(nrow(e$d), nlevels(droplevels(e$d$.stratum)))), "Design"), code = code, review = list(missing_finding(cc)))
+    res(txt(paste0(cc$note, no_history(cc, nrow(e$d)))), tbl(data.frame(effect = sprintf("Rate ratio per %s units of %s, lag %d", fmt_n(p$per), p$exposure, as.integer(p$lag)), estimate = exp(b), lower = exp(b - 1.96 * se), upper = exp(b + 1.96 * se), p = 2 * stats::pnorm(-abs(b / se))), "Effect"),
+        tbl(data.frame(statistic = c("Days analysed", "Strata (month by weekday)"), value = c(nrow(e$d), nlevels(droplevels(e$d$.stratum)))), "Design"), code = code, review = list(missing_finding(cc), gone))
   })
 
 # ---------- health equity ----------
@@ -224,17 +246,24 @@ register("equity.ci", "Burden", "Concentration index and inequality gradient", g
   validated = "Concentration index: rineq::ci (Schlotheuber and others; O'Donnell et al. 2008). Slope and relative index of inequality: regression of the outcome on the fractional rank.",
   assumptions = "The ranking variable orders people from worst off to best off. The slope index assumes the outcome changes linearly across the ranking.",
   params = list(p_var("outcome", "Health outcome", kind = "numeric"), p_var("rank", "Socioeconomic position (higher = better off)", kind = "numeric"), p_var("weights", "Sampling weights (optional)", kind = "numeric", required = FALSE),
-                p_choice("type", "Index", c("CI", "CIg", "CIc", "CIw"), help = "CI standard; CIg generalised; CIc Erreygers' corrected (bounded outcomes); CIw Wagstaff's")),
+                p_choice("type", "Index", c("CI", "CIg", "CIc", "CIw"), help = "CI standard; CIg generalised; CIc Erreygers' corrected (bounded outcomes); CIw Wagstaff's"),
+                only_if(p_num("lowest", "Lowest value the outcome can take", 0, required = FALSE, help = "The corrected indices need the ends of the scale: 0 and 1 for a yes/no outcome or a proportion, 0 and 100 for a score from 0 to 100."), "type", "CIc", "CIw"), only_if(p_num("highest", "Highest value the outcome can take", 1, required = FALSE), "type", "CIc", "CIw")),
   fn = function(p, df) {
     vars <- c(p$outcome, p$rank, p$weights); cc <- cc_note(df, vars)
-    code <- sprintf("d <- df[complete.cases(df[, %s, drop = FALSE]), ]\nw <- %s\nidx <- ci(ineqvar = d$%s, outcome = d$%s, weights = w, type = %s)\n# fractional rank: share of the weighted population worse off, taken at the midpoint; people with equal rank share one value\ntot <- tapply(w, d$%s, sum); ridit <- unname(((cumsum(tot) - tot / 2) / sum(w))[as.character(d$%s)])\nsii_fit <- lm(d$%s ~ ridit, weights = w)\nsii <- coef(sii_fit)[2]; sii_ci <- confint(sii_fit)[2, ]\nrii <- sum(coef(sii_fit)) / coef(sii_fit)[1]",
-                    qv(vars), if (has(p$weights)) sprintf("d$%s", bt(p$weights)) else "rep(1, nrow(d))", bt(p$rank), bt(p$outcome), q(p$type), bt(p$rank), bt(p$rank), bt(p$outcome))
-    e <- run_code(code, df); ix <- e$idx; ci95 <- tryCatch(stats::confint(ix), error = function(x) c(NA, NA))
+    fixed <- p$type %in% c("CIc", "CIw"); lo <- p$lowest %||% 0; hi <- p$highest %||% 1; y <- df[[p$outcome]][stats::complete.cases(df[, vars])]
+    if (fixed && lo >= hi) fail("The highest value the outcome can take must be above the lowest.")
+    if (fixed && any(y < lo | y > hi)) fail(sprintf("%s runs from %s to %s in these data, outside the ends of the scale you gave (%s and %s). Enter the lowest and highest value it can take, or choose the standard index (CI).", p$outcome, fmt_n(min(y)), fmt_n(max(y)), fmt_n(lo), fmt_n(hi)))
+    if (has(p$weights) && any(df[[p$weights]] < 0, na.rm = TRUE)) fail("Sampling weights cannot be negative.")
+    code <- sprintf("d <- df[complete.cases(df[, %s, drop = FALSE]), ]\nw <- %s\n# fractional rank: share of the weighted population worse off, taken at the midpoint; people with equal rank share one value\nmid <- function(x, wt) { tot <- tapply(wt, x, sum); unname(((cumsum(tot) - tot / 2) / sum(wt))[as.character(x)]) }\n%s\nridit <- as.numeric(mid(d$%s, w))\nsii_fit <- lm(d$%s ~ ridit, weights = w)\nsii <- coef(sii_fit)[2]; sii_ci <- confint(sii_fit)[2, ]\nends <- coef(sii_fit)[1] + c(0, sii)   # fitted outcome of the worst off and the best off\nrii <- if (all(ends > 0)) ends[2] / ends[1] else NA",
+                    qv(vars), if (has(p$weights)) sprintf("d$%s", bt(p$weights)) else "rep(1, nrow(d))",
+                    if (fixed) sprintf("h <- (d$%s - %s) / (%s - %s)   # the outcome as a share of its scale\nidx <- ci(ineqvar = d$%s, outcome = h, weights = w, type = \"CI\", rank_function = mid)\nk <- %s\nindex <- k * idx$concentration_index; index_ci <- k * confint(idx)", bt(p$outcome), lo, hi, lo, bt(p$rank), if (p$type == "CIc") "4 * weighted.mean(h, w)       # Erreygers" else "1 / (1 - weighted.mean(h, w))   # Wagstaff")
+                    else sprintf("idx <- ci(ineqvar = d$%s, outcome = d$%s, weights = w, type = %s, rank_function = mid)\nindex <- idx$concentration_index; index_ci <- confint(idx)", bt(p$rank), bt(p$outcome), q(p$type)), bt(p$rank), bt(p$outcome))
+    e <- run_code(code, df); ci95 <- e$index_ci
     t <- data.frame(measure = c(sprintf("Concentration index (%s)", p$type), "Slope index of inequality (best off minus worst off)", "Relative index of inequality (best off / worst off)"),
-                    estimate = c(ix$concentration_index, unname(e$sii), unname(e$rii)), lower = c(ci95[1], e$sii_ci[1], NA), upper = c(ci95[2], e$sii_ci[2], NA))
-    lz <- e$d[order(e$d[[p$rank]]), ]; lw <- if (has(p$weights)) lz[[p$weights]] else rep(1, nrow(lz))
-    cv <- data.frame(pop = c(0, cumsum(lw) / sum(lw)), share = c(0, cumsum(lw * lz[[p$outcome]]) / sum(lw * lz[[p$outcome]])))
-    res(txt(cc$note), tbl(t, "Inequality measures", "A negative concentration index means the outcome is concentrated among the worse off."),
+                    estimate = c(e$index, unname(e$sii), unname(e$rii)), lower = c(ci95[1], e$sii_ci[1], NA), upper = c(ci95[2], e$sii_ci[2], NA))
+    # People who share a rank are one step of the curve, so the order of the rows does not matter.
+    lw <- tapply(e$w, e$d[[p$rank]], sum); ly <- tapply(e$w * e$d[[p$outcome]], e$d[[p$rank]], sum); cv <- data.frame(pop = c(0, cumsum(lw) / sum(lw)), share = c(0, cumsum(ly) / sum(ly)))
+    res(txt(cc$note), tbl(t, "Inequality measures", trimws(paste("A negative concentration index means the outcome is concentrated among the worse off.", if (fixed) sprintf("The outcome is taken to run from %s to %s.", fmt_n(lo), fmt_n(hi)) else "", if (is.na(e$rii)) "The relative index is left empty: the fitted line falls to 0 or below at one end, so a ratio of the ends has no meaning." else ""))),
         plt(ggplot2::ggplot(cv, ggplot2::aes(pop, share)) + ggplot2::geom_abline(linetype = 2) + ggplot2::geom_line(colour = PAL[1], linewidth = 0.8) + ggplot2::labs(x = "Cumulative share of people, worst off first", y = "Cumulative share of the outcome") + theme_epi(), "Concentration curve"),
         code = code, review = list(missing_finding(cc), if (var_kind(df[[p$outcome]]) == "binary" && p$type == "CI") finding("warn", "Bounded outcome", "For a yes/no outcome the standard index depends on how common the outcome is. Erreygers' corrected index (CIc) is preferred.")))
   })
@@ -289,7 +318,7 @@ register("cancer.apc", "Burden", "Age-period-cohort model", group = "Cancer epid
     mk <- function(m, what, x) data.frame(component = what, x = m[, 1], value = m[, 2], lower = m[, 3], upper = m[, 4])
     cv <- rbind(mk(f$Age, "Age: rate in the reference cohort", 1), mk(f$Per, "Period: rate ratio", 1), mk(f$Coh, "Cohort: rate ratio", 1))
     an <- as.data.frame(f$Anova); an <- stats::setNames(an[, 1:7], c("model", "AIC", "residual df", "residual deviance", "df", "deviance", "p"))
-    res(tbl(an, "Sequence of models (analysis of deviance)", "Compare each row with the one above: a small p value means the added term improves the fit."),
+    res(tbl(an, "Sequence of models (analysis of deviance)", "Each row is compared with the one above. Down to age-period-cohort a term is added, and a small p value means that it improves the fit. After that a term is taken out, and a small p value means that it was needed."),
         plt(ggplot2::ggplot(cv, ggplot2::aes(x, value)) + ggplot2::geom_ribbon(ggplot2::aes(ymin = lower, ymax = upper), fill = PAL[1], alpha = 0.2) + ggplot2::geom_line(colour = PAL[1], linewidth = 0.8) + ggplot2::facet_wrap(~component, scales = "free") + ggplot2::scale_y_log10() +
               ggplot2::labs(x = NULL, y = NULL) + theme_epi(), "Age, period and cohort effects", w = 9, h = 4),
         tbl(data.frame(quantity = c("Drift (annual change in rates, %)", "Reference cohort"), value = c(fmt_n(100 * (f$Drift[nrow(f$Drift), 1] - 1), 2), fmt_n(f$Ref[2], 0))), "Summary"), code = code,
@@ -305,16 +334,16 @@ register("pred.external", "Predict", "External validation of a prediction model"
   fn = function(p, df) {
     ev <- pick_level(df[[p$outcome]], p$event); cc <- cc_note(df, c(p$outcome, p$pred))
     if (any(df[[p$pred]] < 0 | df[[p$pred]] > 1, na.rm = TRUE)) fail("Predicted probabilities must lie between 0 and 1.")
-    code <- sprintf("d <- df[complete.cases(df[, %s]), ]\ny <- as.integer(as.character(d$%s) == %s)\nprob <- pmin(pmax(d$%s, 1e-6), 1 - 1e-6)\nv <- val.prob(prob, y, pl = FALSE)", qv(c(p$outcome, p$pred)), bt(p$outcome), q(ev), bt(p$pred))
+    code <- sprintf("d <- df[complete.cases(df[, %s]), ]\ny <- as.integer(as.character(d$%s) == %s)\nprob <- pmin(pmax(d$%s, 1e-6), 1 - 1e-6)\nv <- val.prob(prob, y, pl = FALSE)\nlarge <- unname(coef(glm(y ~ offset(qlogis(prob)), family = binomial)))   # calibration in the large: the slope is held at 1", qv(c(p$outcome, p$pred)), bt(p$outcome), q(ev), bt(p$pred))
     e <- run_code(code, df); v <- e$v
-    t <- data.frame(statistic = c("Observations", "Events", "C statistic (area under the ROC curve)", "Calibration intercept (0 is ideal)", "Calibration slope (1 is ideal)", "Brier score", "Largest calibration error (Emax)"),
-                    value = c(length(e$y), sum(e$y), v["C (ROC)"], round(v["Intercept"], 6) + 0, v["Slope"], v["Brier"], v["Emax"]))
+    t <- data.frame(statistic = c("Observations", "Events", "C statistic (area under the ROC curve)", "Mean predicted probability", "Observed proportion", "Calibration in the large (0 is ideal)", "Calibration slope (1 is ideal)", "Intercept fitted together with the slope (0 is ideal)", "Brier score", "Largest calibration error (Emax)"),
+                    value = c(length(e$y), sum(e$y), v["C (ROC)"], mean(e$prob), mean(e$y), round(e$large, 4) + 0, v["Slope"], round(v["Intercept"], 6) + 0, v["Brier"], v["Emax"]))
     g <- cut(e$prob, unique(stats::quantile(e$prob, 0:10 / 10)), include.lowest = TRUE); cal <- data.frame(predicted = tapply(e$prob, g, mean), observed = tapply(e$y, g, mean))
-    res(txt(sprintf("Event: %s = %s. %s", p$outcome, ev, cc$note)), tbl(t, "Performance in these data"),
+    res(txt(sprintf("Event: %s = %s. %s", p$outcome, ev, cc$note)), tbl(t, "Performance in these data", "Calibration in the large says whether risk is too high (below 0) or too low (above 0) on average. The intercept fitted together with the slope says that only when the slope is 1."),
         plt(ggplot2::ggplot(cal, ggplot2::aes(predicted, observed)) + ggplot2::geom_abline(linetype = 2) + ggplot2::geom_point(colour = PAL[1], size = 2.5) + ggplot2::geom_line(colour = PAL[1]) + ggplot2::coord_equal(xlim = c(0, 1), ylim = c(0, 1)) +
               ggplot2::labs(x = "Predicted probability (tenths of the data)", y = "Observed proportion") + theme_epi(), "Calibration", w = 5.2, h = 5), code = code,
         review = list(missing_finding(cc), if (v["Slope"] < 0.8) finding("warn", "Predictions too extreme", "A calibration slope well below 1 means high predictions are too high and low ones too low, the usual sign of an overfitted model."),
-                      if (abs(v["Intercept"]) > 0.3) finding("warn", "Predictions off on average", "The calibration intercept is far from 0: the model over- or under-estimates risk overall in this population. Updating the intercept may be enough."),
+                      if (abs(e$large) > 0.3) finding("warn", "Predictions off on average", sprintf("The model %s risk overall in this population: the mean prediction is %.3f and the observed proportion %.3f. Updating the intercept may be enough.", if (e$large < 0) "overestimates" else "underestimates", mean(e$prob), mean(e$y))),
                       if (sum(e$y) < 100 || sum(1 - e$y) < 100) finding("info", "Small validation sample", "Fewer than 100 events or non-events gives imprecise calibration estimates.")))
   })
 
@@ -348,13 +377,13 @@ register("desc.sar", "Describe", "Secondary attack rate", group = "Outbreaks", p
   assumptions = "All later cases among contacts were infected by the first case and not from outside. Intervals treat contacts as independent; clustering within households makes them too narrow.",
   params = list(p_var("contacts", "Susceptible contacts (not counting the first case)", kind = "numeric"), p_var("cases", "Secondary cases among them", kind = "numeric"), p_var("group", "Compare groups (optional)", kind = "categorical", required = FALSE)),
   fn = function(p, df) {
-    vars <- c(p$contacts, p$cases, p$group)
+    vars <- c(p$contacts, p$cases, p$group); if (any(unlist(df[c(p$contacts, p$cases)]) < 0, na.rm = TRUE)) fail("Contacts and secondary cases cannot be negative. Correct those rows in Data.")
     code <- sprintf("d <- df[complete.cases(df[, %s, drop = FALSE]), ]\ng <- %s\nsar <- do.call(rbind, lapply(split(d, g), function(x) binom.confint(sum(x$%s), sum(x$%s), methods = \"exact\")))\nall <- binom.confint(sum(d$%s), sum(d$%s), methods = \"exact\")",
                     qv(vars), if (has(p$group)) sprintf("d$%s", bt(p$group)) else "rep(\"All\", nrow(d))", bt(p$cases), bt(p$contacts), bt(p$cases), bt(p$contacts))
     e <- run_code(code, df); if (any(e$d[[p$cases]] > e$d[[p$contacts]])) fail("A row has more secondary cases than contacts.")
     mk <- function(x, lab) data.frame(group = lab, `secondary cases` = x$x, contacts = x$n, `secondary attack rate (%)` = 100 * x$mean, lower = 100 * x$lower, upper = 100 * x$upper, check.names = FALSE)
-    t <- if (has(p$group)) rbind(mk(e$sar, rownames(e$sar)), mk(e$all, "All")) else mk(e$all, "All")
-    res(tbl(t, "Secondary attack rate", digits = 1), code = code, review = list(finding("info", "Clustering", "Contacts in the same household share exposure, so these intervals are narrower than they should be. For a formal comparison use a model with a household effect (GEE or mixed model in Regress).")))
+    t <- if (has(p$group)) rbind(mk(e$sar, rownames(e$sar)), mk(e$all, "All")) else mk(e$all, "All"); empty <- t$contacts == 0; t[empty, 4:6] <- NA
+    res(tbl(t, "Secondary attack rate", if (any(empty)) "Empty where nobody was a contact, so there is no rate to estimate.", digits = 1), code = code, review = list(finding("info", "Clustering", "Contacts in the same household share exposure, so these intervals are narrower than they should be. For a formal comparison use a model with a household effect (GEE or mixed model in Regress).")))
   })
 
 # ---------- genetic epidemiology ----------
@@ -367,13 +396,14 @@ register("gen.assoc", "Genetic", "Genetic association (single variant)", group =
     ev <- pick_level(df[[p$trait]], p$event); vars <- c(p$trait, p$snp, unlist(p$covs)); cc <- cc_note(df, vars)
     if (!all(stats::na.omit(df[[p$snp]]) %in% 0:2)) fail("The genotype must be coded 0, 1 or 2.")
     adj <- if (length(p$covs)) paste0(" + ", rhs(p$covs)) else ""
-    code <- sprintf("d <- df[complete.cases(df[, %s, drop = FALSE]), ]\nd$.y <- as.integer(as.character(d$%s) == %s); g <- d$%s\nadditive <- glm(.y ~ g%s, binomial, d)\ndominant <- glm(.y ~ I(g > 0)%s, binomial, d)\nrecessive <- glm(.y ~ I(g == 2)%s, binomial, d)\ncounts <- table(factor(g, 0:2), d$.y)\ntrend <- prop.trend.test(counts[, 2], rowSums(counts))",
+    code <- sprintf("d <- droplevels(df[complete.cases(df[, %s, drop = FALSE]), ])\nd$.y <- as.integer(as.character(d$%s) == %s); d$.g <- d$%s\nadditive <- glm(.y ~ .g%s, binomial, d)\ndominant <- glm(.y ~ I(.g > 0)%s, binomial, d)\nrecessive <- glm(.y ~ I(.g == 2)%s, binomial, d)\ncounts <- table(factor(d$.g, 0:2), d$.y); has <- rowSums(counts) > 0\ntrend <- prop.trend.test(counts[has, 2], rowSums(counts)[has], score = (0:2)[has])",
                     qv(vars), bt(p$trait), q(ev), bt(p$snp), adj, adj, adj)
     e <- run_code(code, df)
-    one <- function(f, lab) { s <- summary(f)$coefficients[2, ]; data.frame(model = lab, `odds ratio` = exp(s[1]), lower = exp(s[1] - 1.96 * s[2]), upper = exp(s[1] + 1.96 * s[2]), p = s[4], check.names = FALSE) }
-    ct <- e$counts; maf <- sum(ct[2, ]) / (2 * sum(ct)) + sum(ct[3, ]) / sum(ct)
+    # A model whose genotype groups are empty has no estimate; the next row of its table would be a covariate.
+    one <- function(f, lab) { b <- stats::coef(f)[2]; s <- if (is.na(b)) rep(NA_real_, 4) else summary(f)$coefficients[names(b), ]; data.frame(model = lab, `odds ratio` = exp(s[1]), lower = exp(s[1] - 1.96 * s[2]), upper = exp(s[1] + 1.96 * s[2]), p = s[4], check.names = FALSE) }
+    ct <- e$counts; none <- c(if (!sum(ct[1, ])) "nobody has 0 copies, so the dominant model has nobody to compare with.", if (!sum(ct[3, ])) "nobody has 2 copies, so the recessive model cannot be fitted."); maf <- sum(ct[2, ]) / (2 * sum(ct)) + sum(ct[3, ]) / sum(ct)
     res(txt(sprintf("Affected: %s = %s. %s", p$trait, ev, cc$note)), tbl(data.frame(copies = 0:2, unaffected = ct[, 1], affected = ct[, 2]), "Genotype counts"),
-        tbl(rbind(one(e$additive, "Additive (per copy)"), one(e$dominant, "Dominant (1 or 2 copies against 0)"), one(e$recessive, "Recessive (2 copies against 0 or 1)")), "Association"),
+        tbl(rbind(one(e$additive, "Additive (per copy)"), one(e$dominant, "Dominant (1 or 2 copies against 0)"), one(e$recessive, "Recessive (2 copies against 0 or 1)")), "Association", if (length(none)) paste("Empty rows have no estimate:", paste(none, collapse = " "))),
         tbl(data.frame(statistic = c("Cochran-Armitage trend chi-square", "Trend p", "Frequency of the counted allele"), value = c(fmt_n(unname(e$trend$statistic)), fmt_p(e$trend$p.value), fmt_n(maf))), "Trend test"), code = code,
         review = list(missing_finding(cc), if (min(ct) < 5) finding("warn", "Sparse genotype group", "A genotype group has fewer than 5 people in one trait category. The recessive model in particular is unstable."),
                       finding("info", "Many variants", "If this variant is one of many tested, the p value needs a correction for multiple testing (5e-8 is the convention genome-wide).")))
@@ -387,8 +417,8 @@ register("spatial.reg", "Spatial", "Spatial regression", group = "Spatial models
   params = list(p_var("outcome", "Outcome", kind = "numeric"), p_var("preds", "Predictors", multiple = TRUE), p_var("x", "Longitude or x coordinate", kind = "numeric"), p_var("y", "Latitude or y coordinate", kind = "numeric"),
                 p_num("k", "Neighbours per location", 5, min = 1, max = 30), p_bool("lonlat", "Coordinates are longitude and latitude", TRUE)),
   fn = function(p, df) {
-    vars <- c(p$outcome, unlist(p$preds), p$x, p$y); cc <- cc_note(df, vars); fm <- sprintf("%s ~ %s", bt(p$outcome), rhs(p$preds))
-    code <- sprintf("d <- df[complete.cases(df[, %s]), ]\nw <- nb2listw(knn2nb(knearneigh(as.matrix(d[, %s]), k = %d, longlat = %s)), style = \"W\")\nols <- lm(%s, data = d)\nmoran <- lm.morantest(ols, w)\nlag <- lagsarlm(%s, data = d, listw = w)\nerr <- errorsarlm(%s, data = d, listw = w)",
+    vars <- c(p$outcome, unlist(p$preds), p$x, p$y); cc <- cc_note(df, vars); fm <- sprintf("%s ~ %s", bt(p$outcome), rhs(p$preds)); if (isTRUE(p$lonlat)) need_lonlat(df, p$x, p$y)
+    code <- sprintf("d <- droplevels(df[complete.cases(df[, %s]), ])\nw <- nb2listw(knn2nb(knearneigh(as.matrix(d[, %s]), k = %d, longlat = %s)), style = \"W\")\nols <- lm(%s, data = d)\nmoran <- lm.morantest(ols, w)\nlag <- lagsarlm(%s, data = d, listw = w)\nerr <- errorsarlm(%s, data = d, listw = w)",
                     qv(vars), qv(c(p$x, p$y)), as.integer(p$k), if (isTRUE(p$lonlat)) "TRUE" else "FALSE", fm, fm, fm)
     e <- run_code(code, df)
     co <- function(m, lab) { s <- summary(m)$Coef; data.frame(model = lab, term = rownames(s), coefficient = s[, 1], SE = s[, 2], p = s[, ncol(s)]) }

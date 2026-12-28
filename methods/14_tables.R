@@ -19,7 +19,7 @@ conf_param <- function() p_num("conf", "Confidence level (%)", 95, min = 50, max
 p_table <- function(name, label, columns, required = TRUE) p_text(name, label, required = required, long = TRUE, help = paste0("One row per line, values separated by commas: ", columns, "."))
 # Reads rows typed into a form. `cols` names the numeric columns; with `label` the first value of each row is a name.
 # `optional` is how many columns at the end may be left out.
-typed <- function(text, cols, label = "row", optional = 0, min_rows = 1, what = "table", name = "d") {
+typed <- function(text, cols, label = "row", optional = 0, min_rows = 1, what = "table", name = "d", blank = character()) {
   l <- trimws(strsplit(text %||% "", "\n", fixed = TRUE)[[1]]); l <- l[nzchar(l)]
   if (length(l) < min_rows) fail(sprintf("Enter at least %d %s in the %s, one per line.", min_rows, if (min_rows == 1) "row" else "rows", what))
   parts <- lapply(strsplit(l, "[,;\t]"), trimws); first <- if (is.null(label)) 0L else 1L
@@ -27,6 +27,7 @@ typed <- function(text, cols, label = "row", optional = 0, min_rows = 1, what = 
     x <- parts[[i]]; v <- x[seq_along(x) > first]; k <- length(v)
     if (k > length(cols) || k < length(cols) - optional) fail(sprintf("Row %d of the %s has %d numbers, and it needs %s: %s.", i, what, k, if (optional) sprintf("%d to %d", length(cols) - optional, length(cols)) else length(cols), paste(cols, collapse = ", ")))
     n <- num(v); if (anyNA(n[nzchar(v)])) fail(sprintf("Row %d of the %s has something that is not a number: %s.", i, what, v[is.na(n) & nzchar(v)][1]))
+    if (anyNA(n[setdiff(seq_len(length(cols) - optional), match(blank, cols))])) fail(sprintf("Row %d of the %s has an empty place. Type 0 if the number is zero.", i, what))
     c(n, rep(NA_real_, length(cols) - k)) })
   m <- do.call(rbind, out); colnames(m) <- cols; d <- as.data.frame(m)
   code <- paste0(name, " <- data.frame(", paste(c(if (first) sprintf("%s = %s", label, qv(vapply(parts, function(x) x[1], ""))), sprintf("%s = %s", cols, vapply(d, lit, ""))), collapse = ", "), ")")
@@ -56,7 +57,7 @@ register("desc.onegroup", "Describe", "One group: exact interval for a count, ra
                 only_if(p_num("ref", "Rate or risk to compare with (optional)", min = 0, required = FALSE, help = "Per person, or per unit of person-time."), "kind", c("person-time (rate)", "people at risk (proportion)")),
                 only_if(p_num("units", "Report per", 1000, min = 1), "kind", c("person-time (rate)", "people at risk (proportion)")), conf_param()),
   fn = function(p, df) {
-    whole(p$cases); prop <- p$kind == "people at risk (proportion)"; smr <- p$kind == "an expected number (SMR)"
+    prop <- p$kind == "people at risk (proportion)"; whole(p$cases, if (prop) p$n); smr <- p$kind == "an expected number (SMR)"
     den <- if (prop) p$n else if (smr) p$expected else p$pt
     if (!has(den) || den <= 0) fail("Enter the ", if (prop) "number of people at risk." else if (smr) "expected number of cases." else "person-time.")
     if (prop && p$cases > p$n) fail("There cannot be more cases than people at risk.")
@@ -101,7 +102,7 @@ p_values <- c(exact = min(1, 2 * min(above(ref * D, 1), below(ref * D, 1))), mid
     ex <- if (is.na(ref)) NA else ref * den
     res(tbl(t, "Estimate and intervals", paste0("The mid-P row shows the median-unbiased estimate, the value the data put as often too high as too low.", if (!is.na(ref)) sprintf(" p tests the observed count against %s expected; the last row uses the score test.", fmt_n(ex, 2)) else "")), rt, code = code,
       review = list(if (p$cases < 5) finding("warn", "Few cases", "Use the exact or mid-P interval. The large-sample one is a poor approximation with fewer than 5 cases."), if (!is.na(ex) && ex < 5) finding("info", "Small expected number", "The score test needs an expected number of 5 or more. Read the exact or mid-P value.")),
-      interpretation = sprintf("The %s is %s (%s%% mid-P interval %s to %s).", nm, fmt_n(t[1, 2], 2), format(p$conf %||% 95), fmt_n(t[2, 3], 2), fmt_n(t[2, 4], 2)))
+      interpretation = sprintf("The %s is %s (%s%% mid-P interval %s to %s).", nm, fmt_n(t[1, 2]), format(p$conf %||% 95), fmt_n(t[2, 3]), fmt_n(t[2, 4])))
   })
 
 # ---------- two rates ----------
@@ -134,12 +135,12 @@ p_values <- c(exact = min(1, 2 * min(above(s0, 1), below(s0, 1))), midp = min(1,
     dd <- data.frame(measure = c(paste("Rate difference per", fmt_n(k)), if (e$ratio > 1 && is.finite(e$ratio)) "Share of the exposed rate due to exposure (%)"), est = c(k * e$difference, if (e$ratio > 1 && is.finite(e$ratio)) 100 * (e$ratio - 1) / e$ratio), lower = c(k * e$difference_ci[1], if (e$ratio > 1 && is.finite(e$ratio)) 100 * (1 - 1 / e$exact[1])), upper = c(k * e$difference_ci[2], if (e$ratio > 1 && is.finite(e$ratio)) 100 * (1 - 1 / e$exact[2]))); names(dd)[3:4] <- ci_names(p)
     res(tbl(r, "Rates"), tbl(t, "Rate ratio", "The mid-P row shows the median-unbiased estimate. The last p value is the score test."), tbl(dd, "Difference and attributable share"), code = code,
       review = list(if (min(p$a1, p$a0) < 5) finding("warn", "Few cases", "At least one group has fewer than 5 cases. Report the exact or mid-P interval. The interval for the rate difference has no exact version here and is rough.")),
-      interpretation = sprintf("The rate in the exposed is %s times the rate in the unexposed (%s%% mid-P interval %s to %s).", inf(e$ratio), format(p$conf %||% 95), fmt_n(e$midp[1], 2), inf(e$midp[2])))
+      interpretation = if (is.finite(e$ratio)) sprintf("The rate in the exposed is %s times the rate in the unexposed (%s%% mid-P interval %s to %s).", fmt_n(e$ratio), format(p$conf %||% 95), fmt_n(e$midp[1]), inf(e$midp[2])) else sprintf("Nobody among the unexposed became a case, so the rate ratio has no upper limit. Its lower limit is %s (%s%% mid-P interval).", fmt_n(e$midp[1]), format(p$conf %||% 95)))
   })
 
 # ---------- stratified tables ----------
 .strata_cols <- list("cohort: cases and people" = c("a1", "n1", "a0", "n0"), "cohort: cases and person-time" = c("a1", "n1", "a0", "n0"), "case control" = c("a1", "a0", "b1", "b0"), "case-cohort" = c("a11", "a01", "a10", "a00", "b1", "b0"))
-register("desc.strata", "Describe", "Stratified tables: Mantel-Haenszel and standardised estimates (from counts)", group = "Association", pkgs = "survival", data = FALSE,
+register("desc.strata", "Describe", "Stratified tables: Mantel-Haenszel and standardised estimates (from counts)", group = "Association", data = FALSE,
   desc = "Type one line of counts per stratum. Gives stratum estimates, the crude estimate, Mantel-Haenszel, maximum likelihood and standardised summaries, and a test of whether the strata agree. For people, person-time, case-control and case-cohort data.",
   validated = "Modern Epidemiology, ch. 15: British doctors and smoking (rate ratio 1.42, difference 11.44), tolbutamide trial (risk ratio 1.33), spermicides and Down syndrome (odds ratio 3.78). Szklo and Nieto, ch. 7: malaria, oral contraceptives.",
   params = list(p_choice("kind", "Study", names(.strata_cols)),
@@ -153,6 +154,7 @@ register("desc.strata", "Describe", "Stratified tables: Mantel-Haenszel and stan
     whole(d[setdiff(cols, if (k == "cohort: cases and person-time") c("n1", "n0"))])
     if (k == "cohort: cases and people" && any(d$a1 > d$n1 | d$a0 > d$n0)) fail("A stratum has more cases than people. The second and fourth numbers are everyone at risk, cases included.")
     if (sum(d[intersect(c("a1", "a0", "a11", "a01", "a10", "a00"), cols)]) == 0) fail("The table has no cases."); if (k == "case control" && min(sum(d$a1 + d$b1), sum(d$a0 + d$b0), sum(d$b1 + d$b0)) == 0) fail("The table needs exposed and unexposed people, and controls.")
+    size <- rowSums(d[if (startsWith(k, "cohort")) c("n1", "n0") else cols]); if (any(size == 0)) fail(sprintf("The stratum %s is empty. Leave its line out.", d$stratum[size == 0][1]))
     head <- paste0(x$code, "\nz <- qnorm(1 - ", format(1 - ci_pct(p)), " / 2); U <- ", p$units, "\n")
     ratio_name <- c("cohort: cases and people" = "risk ratio", "cohort: cases and person-time" = "rate ratio", "case control" = "odds ratio", "case-cohort" = "risk ratio")[[k]]
     code <- paste0(head, if (k == "cohort: cases and people") r"---(
@@ -165,10 +167,10 @@ crude_diff <- s[["a1"]] / s[["n1"]] - s[["a0"]] / s[["n0"]]
 P <- with(d, sum(a1 * n0 / n)); Q <- with(d, sum(a0 * n1 / n))
 mh <- c(est = P / Q, se = sqrt(with(d, sum(m1 * n1 * n0 / n^2 - a1 * a0 / n)) / (P * Q)))
 w <- with(d, n1 * n0 / n)
-mh_diff <- c(est = sum(w * stratum$diff) / sum(w), se = sqrt(sum((w * stratum$dse)^2) / sum(w)^2))
+u <- w > 0; mh_diff <- c(est = sum((w * stratum$diff)[u]) / sum(w), se = sqrt(sum((w * stratum$dse)[u]^2)) / sum(w))     # a stratum with only one of the groups has no difference
 G <- with(d, a1 * b0 / n); H <- with(d, a0 * b1 / n); PP <- with(d, (a1 + b0) / n); QQ <- with(d, (a0 + b1) / n)
 mh_or <- c(est = sum(G) / sum(H), se = sqrt(sum(G * PP) / (2 * sum(G)^2) + sum(G * QQ + H * PP) / (2 * sum(G) * sum(H)) + sum(H * QQ) / (2 * sum(H)^2)))
-score <- with(d, (sum(a1) - sum(m1 * n1 / n)) / sqrt(sum(m1 * (n - m1) * n1 * n0 / (n^2 * (n - 1)))))
+score <- with(d, (sum(a1) - sum(m1 * n1 / n)) / sqrt(sum(m1 * (n - m1) * n1 * n0 / (n^2 * pmax(n - 1, 1)))))
 # Standardised risks: the same weights for both groups
 v1 <- with(d, a1 * b1 / (n1^2 * pmax(n1 - 1, 1))); v0 <- with(d, a0 * b0 / (n0^2 * pmax(n0 - 1, 1)))
 )---" else if (k == "cohort: cases and person-time") r"---(
@@ -181,11 +183,12 @@ crude_diff <- s[["a1"]] / s[["n1"]] - s[["a0"]] / s[["n0"]]
 P <- with(d, sum(a1 * n0 / n)); Q <- with(d, sum(a0 * n1 / n))
 mh <- c(est = P / Q, se = sqrt(with(d, sum(m1 * n1 * n0 / n^2)) / (P * Q)))
 w <- with(d, n1 * n0 / n)
-mh_diff <- c(est = sum(w * stratum$diff) / sum(w), se = sqrt(sum((w * stratum$dse)^2) / sum(w)^2))
+u <- w > 0; mh_diff <- c(est = sum((w * stratum$diff)[u]) / sum(w), se = sqrt(sum((w * stratum$dse)[u]^2)) / sum(w))     # a stratum with only one of the groups has no difference
 score <- with(d, (sum(a1) - sum(m1 * n1 / n)) / sqrt(sum(m1 * n1 * n0 / n^2)))
-# Maximum likelihood: one rate ratio for every stratum
+# Maximum likelihood: one rate ratio for every stratum. Strata without cases, or with one group only, say nothing about it
+keep <- with(d, m1 > 0 & n1 > 0 & n0 > 0)
 long <- with(d, data.frame(stratum = factor(rep(seq_along(stratum), 2)), exposed = rep(1:0, each = nrow(d)), cases = c(a1, a0), pt = c(n1, n0)))
-ml <- glm(if (nrow(d) > 1) cases ~ exposed + stratum else cases ~ exposed, family = poisson, offset = log(pt), data = long)
+ml <- glm(if (sum(keep) > 1) cases ~ exposed + stratum else cases ~ exposed, family = poisson, offset = log(pt), data = long[rep(keep, 2), ])
 fit <- ml; ml <- c(est = exp(coef(fit)[["exposed"]]), se = summary(fit)$coefficients["exposed", 2])
 # Standardised rates: the same weights for both groups
 v1 <- with(d, a1 / n1^2); v0 <- with(d, a0 / n0^2)
@@ -196,18 +199,25 @@ s <- colSums(d[c("a1", "a0", "b1", "b0")]); crude <- c(est = s[["a1"]] * s[["b0"
 G <- with(d, a1 * b0 / n); H <- with(d, a0 * b1 / n); PP <- with(d, (a1 + b0) / n); QQ <- with(d, (a0 + b1) / n)
 mh <- c(est = sum(G) / sum(H), se = sqrt(sum(G * PP) / (2 * sum(G)^2) + sum(G * QQ + H * PP) / (2 * sum(G) * sum(H)) + sum(H * QQ) / (2 * sum(H)^2)))
 score <- with(d, (sum(a1) - sum(m1 * n1 / n)) / sqrt(sum(m1 * (n - m1) * n1 * n0 / (n^2 * pmax(n - 1, 1)))))
-# Maximum likelihood: one odds ratio for every stratum. Conditional likelihood also holds when strata are small
+# Maximum likelihood: one odds ratio for every stratum. Strata without cases, without controls or with one group only say nothing about it
+keep <- with(d, m1 > 0 & m1 < n & n1 > 0 & n0 > 0)
 long <- with(d, data.frame(stratum = factor(rep(seq_along(stratum), 4)), exposed = rep(c(1, 0, 1, 0), each = nrow(d)), case = rep(c(1, 1, 0, 0), each = nrow(d)), count = c(a1, a0, b1, b0)))
-fit <- glm(if (nrow(d) > 1) case ~ exposed + stratum else case ~ exposed, family = binomial, weights = count, data = long[long$count > 0, ])
+fit <- glm(if (sum(keep) > 1) case ~ exposed + stratum else case ~ exposed, family = binomial, weights = count, data = long[rep(keep, 4) & long$count > 0, ])
 ml <- c(est = exp(coef(fit)[["exposed"]]), se = summary(fit)$coefficients["exposed", 2])
-cond <- survival::clogit(case ~ exposed + strata(stratum), data = long[rep(seq_len(nrow(long)), long$count), ], method = if (sum(long$count) < 3000) "exact" else "efron")
-cond <- c(est = exp(coef(cond)[["exposed"]]), se = sqrt(vcov(cond)[1, 1]))
+# Conditional likelihood also holds when strata are small: given the totals of its table, the exposed cases of a stratum follow a
+# noncentral hypergeometric distribution. The estimate makes the expected number of exposed cases equal to the observed one
+expected <- function(b) rowSums(sapply(seq_len(nrow(d)), function(i) { v <- max(0, d$m1[i] - d$n0[i]):min(d$m1[i], d$n1[i])
+  l <- lchoose(d$n1[i], v) + lchoose(d$n0[i], d$m1[i] - v) + v * b; w <- exp(l - max(l)); w <- w / sum(w); m <- sum(w * v); c(mean = m, var = sum(w * (v - m)^2)) }))
+cond <- tryCatch({ b <- uniroot(function(b) expected(b)[["mean"]] - sum(d$a1), c(-20, 20), tol = 1e-10)$root; c(est = exp(b), se = 1 / sqrt(expected(b)[["var"]])) }, error = function(e) c(est = NA, se = NA))
 # Standardised to the exposed (SMR), to the unexposed, and to everyone
 E1 <- with(d, b1 * a0 / b0); E0 <- with(d, a1 * b0 / b1)
 var1 <- with(d, sum(E1^2 * (1 / a0 + 1 / b1 + 1 / b0))); var0 <- with(d, sum(E0^2 * (1 / a1 + 1 / b1 + 1 / b0)))
+# For everyone, the two standardised numbers of cases share the same controls, so their errors go together (delta method)
+S1 <- d$a1 + E0; S0 <- d$a0 + E1; v_all <- with(d, sum(S1^2 / a1) / sum(S1)^2 + sum(S0^2 / a0) / sum(S0)^2 + sum((E0 / sum(S1) + E1 / sum(S0))^2 * (1 / b1 + 1 / b0)))
 std <- data.frame(standard = c("the exposed (SMR)", "the unexposed", "everyone"),
   est = c(s[["a1"]] / sum(E1), sum(E0) / s[["a0"]], (s[["a1"]] + sum(E0)) / (sum(E1) + s[["a0"]])),
-  se = sqrt(c(1 / s[["a1"]] + var1 / sum(E1)^2, var0 / sum(E0)^2 + 1 / s[["a0"]], (s[["a1"]] + var0) / (s[["a1"]] + sum(E0))^2 + (var1 + s[["a0"]]) / (sum(E1) + s[["a0"]])^2)))
+  se = sqrt(c(1 / s[["a1"]] + var1 / sum(E1)^2, var0 / sum(E0)^2 + 1 / s[["a0"]], v_all)))
+std$est[c(!all(is.finite(E1)), !all(is.finite(E0)), !all(is.finite(c(E1, E0))))] <- NA     # a stratum without controls in one of the groups
 )---" else r"---(
 # The subcohort stands for the whole cohort: controls are its cases and its non-cases together
 d <- within(d, { a1 <- a11 + a10; a0 <- a01 + a00; c1 <- a10 + b1; c0 <- a00 + b0; n <- a11 + a01 + a10 + a00 + b1 + b0 })
@@ -224,24 +234,32 @@ std <- do.call(rbind, lapply(names(standard), function(k) { w <- standard[[k]] /
 # Do the strata agree? Each stratum's distance from the summary, in standard errors
 ok <- is.finite(log(stratum$est)) & is.finite(stratum$se)
 homogeneity <- c(chisq = sum((log(stratum$est[ok]) - log(mh[["est"]]))^2 / stratum$se[ok]^2), df = sum(ok) - 1)
-)---", if (startsWith(k, "cohort")) "homogeneity_diff <- c(chisq = sum((stratum$diff - mh_diff[[\"est\"]])^2 / stratum$dse^2), df = nrow(d) - 1)")
-    e <- run_code(code); z <- e$z; ci <- function(x) if (is.null(x)) NULL else c(x[["est"]], x[["est"]] * exp(c(-1, 1) * z * x[["se"]])); U <- p$units; nm <- ci_names(p)
-    st <- data.frame(stratum = e$stratum$stratum, est = e$stratum$est, lower = e$stratum$est * exp(-z * e$stratum$se), upper = e$stratum$est * exp(z * e$stratum$se)); st[!is.finite(st$lower) | !is.finite(st$upper), 3:4] <- NA; sf <- st; names(st) <- c("stratum", ratio_name, nm)
+)---", if (startsWith(k, "cohort")) "ok <- is.finite(stratum$dse) & stratum$dse > 0          # a stratum without any cases has no standard error\nhomogeneity_diff <- c(chisq = sum((stratum$diff[ok] - mh_diff[[\"est\"]])^2 / stratum$dse[ok]^2), df = sum(ok) - 1)\n", r"---(
+# Limits: on the log scale for ratios
+limits <- function(x) c(x[["est"]], x[["est"]] * exp(c(-1, 1) * z * x[["se"]]))
+stratum$lower <- stratum$est * exp(-z * stratum$se); stratum$upper <- stratum$est * exp(z * stratum$se)
+)---", if (k != "case-cohort") "std$lower <- std$est * exp(-z * std$se); std$upper <- std$est * exp(z * std$se)\n", if (startsWith(k, "cohort")) "std$diff_lower <- std$diff - z * std$dse; std$diff_upper <- std$diff + z * std$dse; mh_diff <- c(mh_diff, lower = mh_diff[[1]] - z * mh_diff[[2]], upper = mh_diff[[1]] + z * mh_diff[[2]])\n",
+      "rbind(crude = limits(crude), mantel_haenszel = limits(mh)", if (k == "case control") ", maximum_likelihood = limits(ml), conditional = limits(cond)", if (k == "cohort: cases and person-time") ", maximum_likelihood = limits(ml)", if (k == "cohort: cases and people") ", odds_ratio = limits(mh_or)", ")")
+    e <- run_code(code); if (!isTRUE(is.finite(log(e$mh[["est"]])) && is.finite(e$mh[["se"]]))) fail("The stratified ", ratio_name, " cannot be estimated. In the strata that hold both groups, one side has no cases", if (k == "case control") ", or no controls, to compare with." else ".")
+    ci <- function(x) if (is.null(x)) NULL else e$limits(x); U <- p$units; nm <- ci_names(p)
+    st <- data.frame(stratum = e$stratum$stratum, est = e$stratum$est, lower = e$stratum$lower, upper = e$stratum$upper); st[!is.finite(st$lower) | !is.finite(st$upper), 3:4] <- NA; st$est[!is.finite(st$est)] <- NA; sf <- st; names(st) <- c("stratum", ratio_name, nm)
     if (!is.null(e$stratum$diff)) { dd <- cbind(e$d$r1, e$d$r0, e$stratum$diff) * U; st <- cbind(st[1], stats::setNames(as.data.frame(dd), paste(c("exposed", "unexposed", "difference"), "per", fmt_n(U))), st[-1]) }
     pr <- function(x) 2 * stats::pnorm(-abs(log(x[["est"]]) / x[["se"]]))
     rows <- list(Crude = e$crude, `Mantel-Haenszel` = e$mh, `Maximum likelihood` = e$ml, `Conditional maximum likelihood` = e$cond); rows <- rows[!vapply(rows, is.null, TRUE)]
     su <- as.data.frame(do.call(rbind, lapply(rows, ci))); su <- cbind(summary = names(rows), su, p = vapply(rows, pr, 1)); names(su)[2:4] <- c(ratio_name, nm)
     if (!is.null(e$mh_or)) { o <- ci(e$mh_or); su <- rbind(su, stats::setNames(data.frame("Mantel-Haenszel odds ratio", o[1], o[2], o[3], pr(e$mh_or)), names(su))) }
-    sd <- if (!is.null(e$std)) { q0 <- e$std; o <- data.frame(standard = q0$standard, est = q0$est, lower = q0$est * exp(-z * q0$se), upper = q0$est * exp(z * q0$se)); names(o)[2:4] <- c(ratio_name, nm)
-      if (!is.null(q0$diff)) o <- cbind(o, stats::setNames(data.frame(U * q0$r1, U * q0$r0, U * q0$diff, U * (q0$diff - z * q0$dse), U * (q0$diff + z * q0$dse)), c("exposed", "unexposed", "difference", paste("difference,", nm)))); o }
-    md <- if (!is.null(e$mh_diff)) { o <- data.frame(measure = c("Crude difference", "Mantel-Haenszel difference"), est = U * c(e$crude_diff, e$mh_diff[["est"]]), lower = c(NA, U * (e$mh_diff[["est"]] - z * e$mh_diff[["se"]])), upper = c(NA, U * (e$mh_diff[["est"]] + z * e$mh_diff[["se"]]))); names(o)[2:4] <- c(paste("per", fmt_n(U)), nm); o }
+    sd <- if (!is.null(e$std)) { q0 <- e$std; o <- data.frame(standard = q0$standard, est = q0$est, lower = q0$lower, upper = q0$upper); o[!is.finite(o$est) | !is.finite(o$upper), 3:4] <- NA; o$est[!is.finite(o$est)] <- NA; names(o)[2:4] <- c(ratio_name, nm)
+      if (!is.null(q0$diff)) o <- cbind(o, stats::setNames(data.frame(U * q0$r1, U * q0$r0, U * q0$diff, U * q0$diff_lower, U * q0$diff_upper), c("exposed", "unexposed", "difference", paste("difference,", nm)))); o }
+    md <- if (!is.null(e$mh_diff)) { o <- data.frame(measure = c("Crude difference", "Mantel-Haenszel difference"), est = U * c(e$crude_diff, e$mh_diff[["est"]]), lower = c(NA, U * e$mh_diff[["lower"]]), upper = c(NA, U * e$mh_diff[["upper"]])); names(o)[2:4] <- c(paste("per", fmt_n(U)), nm); o }
     h <- e$homogeneity; hp <- if (h[["df"]] > 0) stats::pchisq(h[["chisq"]], h[["df"]], lower.tail = FALSE) else NA
-    te <- data.frame(test = c("Score (Mantel-Haenszel) test of no association", if (h[["df"]] > 0) paste("Same", ratio_name, "in every stratum")), statistic = c(e$score^2, if (h[["df"]] > 0) h[["chisq"]]), df = c(1, if (h[["df"]] > 0) h[["df"]]), p = c(2 * stats::pnorm(-abs(e$score)), if (h[["df"]] > 0) hp))
-    if (!is.null(e$homogeneity_diff) && h[["df"]] > 0) te <- rbind(te, data.frame(test = "Same difference in every stratum", statistic = e$homogeneity_diff[["chisq"]], df = e$homogeneity_diff[["df"]], p = stats::pchisq(e$homogeneity_diff[["chisq"]], e$homogeneity_diff[["df"]], lower.tail = FALSE)))
+    te <- data.frame(test = c(if (k == "case-cohort") "Wald test of no association (from the Mantel-Haenszel risk ratio)" else "Score (Mantel-Haenszel) test of no association", if (h[["df"]] > 0) paste("Same", ratio_name, "in every stratum")), statistic = c(e$score^2, if (h[["df"]] > 0) h[["chisq"]]), df = c(1, if (h[["df"]] > 0) h[["df"]]), p = c(2 * stats::pnorm(-abs(e$score)), if (h[["df"]] > 0) hp))
+    if (!is.null(e$homogeneity_diff) && e$homogeneity_diff[["df"]] > 0) te <- rbind(te, data.frame(test = "Same difference in every stratum", statistic = e$homogeneity_diff[["chisq"]], df = e$homogeneity_diff[["df"]], p = stats::pchisq(e$homogeneity_diff[["chisq"]], e$homogeneity_diff[["df"]], lower.tail = FALSE)))
     ch <- 100 * (e$crude[["est"]] / e$mh[["est"]] - 1); mm <- ci(e$mh)
+    one <- if (startsWith(k, "cohort")) d$n1 == 0 | d$n0 == 0 else if (k == "case control") d$a1 + d$b1 == 0 | d$a0 + d$b0 == 0 else d$a11 + d$a10 + d$b1 == 0 | d$a01 + d$a00 + d$b0 == 0; blank <- !is.null(sd) && anyNA(sd[[2]])
     fp <- rbind(data.frame(label = sf$stratum, est = sf$est, lower = sf$lower, upper = sf$upper), data.frame(label = c("Crude", "Mantel-Haenszel"), rbind(stats::setNames(ci(e$crude), c("est", "lower", "upper")), stats::setNames(mm, c("est", "lower", "upper")))))
-    res(tbl(st, "Stratum estimates"), tbl(su, "Summary estimates"), plt(forest_plot(fp, xlab = ratio_name, highlight = "Mantel-Haenszel"), "Strata and summary"), if (!is.null(md)) tbl(md, "Difference"), if (!is.null(sd)) tbl(sd, "Standardised estimates", "Both groups are given the same mix of strata. These do not assume that the effect is the same in every stratum."), tbl(te, "Tests"), code = code,
-      review = list(if (abs(ch) > 10) finding("warn", "The crude estimate is confounded", sprintf("It is %.0f%% %s than the stratified one. Report the stratified estimate.", abs(ch), if (ch > 0) "higher" else "lower")) else finding("info", "Little confounding by these strata", sprintf("The crude and stratified estimates differ by %.0f%%.", abs(ch))),
+    res(tbl(st, "Stratum estimates", if (anyNA(st[[ratio_name]])) "An empty box is a ratio with nothing to divide by."), tbl(su, "Summary estimates"), plt(forest_plot(fp, xlab = ratio_name, highlight = "Mantel-Haenszel"), "Strata and summary"), if (!is.null(md)) tbl(md, "Difference"), if (!is.null(sd)) tbl(sd, "Standardised estimates", paste0("Both groups are given the same mix of strata. These do not assume that the effect is the same in every stratum.", if (blank) " An empty row cannot be worked out, because a stratum lacks one of the groups or its controls.")), tbl(te, "Tests"), code = code,
+      review = list(if (any(one)) finding("warn", "Strata with only one of the groups", sprintf("%s: nothing can be compared there, so the stratified estimates leave %s out. The crude estimate still counts these people, which is part of its distance from the stratified one.", paste(d$stratum[one], collapse = ", "), if (sum(one) == 1) "this stratum" else "these strata")),
+        if (abs(ch) > 10) finding("warn", "The crude estimate is confounded", sprintf("It is %.0f%% %s than the stratified one. Report the stratified estimate.", abs(ch), if (ch > 0) "higher" else "lower")) else finding("info", "Little confounding by these strata", sprintf("The crude and stratified estimates differ by %.0f%%.", abs(ch))),
         if (!is.na(hp) && hp < 0.1) finding("warn", "The effect may differ between strata", sprintf("The test gives p = %s. One summary hides that. Report the strata, or a standardised estimate and say which standard you used.", fmt_p(hp))) else if (h[["df"]] > 0) finding("info", "No clear difference between strata", "This test has little power. Look at the estimates themselves before you call them the same."),
         if (any(d[intersect(cols, c("a1", "a0", "b1", "b0"))] < 5)) finding("info", "Small counts", "Some strata are thin. Mantel-Haenszel and conditional estimates hold up; standardised estimates and unconditional maximum likelihood do not.")),
       interpretation = sprintf("After stratifying, the %s is %.2f (%s%% CI %.2f to %.2f); before, it was %.2f.", ratio_name, mm[1], format(p$conf %||% 95), mm[2], mm[3], e$crude[["est"]]))
@@ -260,7 +278,7 @@ register("desc.matched", "Describe", "Matched pairs and sets", group = "Associat
     two <- length(unique(stats::na.omit(df[[p$exposure]]))) == 2 || has(p$exposed); if (!cc_study && !two) fail("For a matched cohort the exposure must have two categories.")
     xl <- if (two) pick_level(df[[p$exposure]], p$exposed)
     code <- fill(r"---(
-d <- df[complete.cases(df[, {{vars}}, drop = FALSE]), ]
+d <- droplevels(df[complete.cases(df[, {{vars}}, drop = FALSE]), ])
 d$.case <- as.integer(as.character(d${{y}}) == {{ev}}); d$.set <- d${{set}}
 {{x}}
 # Sets that say something about the association have both {{both}}
@@ -284,21 +302,26 @@ pairs <- all(n == 2) && all(k$a + k$c <= 2)
     covs <- unlist(p$covs)
     if (cc_study) code <- paste0(code, sprintf("\nfit <- clogit(.case ~ .exposed%s + strata(.set), data = d)", if (length(covs)) paste0(" + ", rhs(covs)) else ""))
     else if (length(covs)) code <- paste0(code, sprintf("\n# Risk ratio with adjustment, and standard errors that allow for the matched sets\nfit <- glm(.case ~ .exposed + %s, family = poisson, data = d)\nV <- sandwich::vcovCL(fit, cluster = d$.set)", rhs(covs)))
+    code <- paste0(code, if (two) "\n# 95% limits\nlimits <- function(x) c(x[[\"est\"]], x[[\"est\"]] * exp(c(-1, 1) * 1.96 * x[[\"se\"]]))\nrbind(matched = limits(mh), crude = limits(crude))", if (cc_study || length(covs)) paste0("\nb <- coef(fit); s <- sqrt(diag(", if (cc_study) "vcov(fit)" else "V", ")); adjusted <- data.frame(est = exp(b), lower = exp(b - 1.96 * s), upper = exp(b + 1.96 * s))"))
     e <- run_code(code, df); mn <- if (cc_study) "odds ratio" else "risk ratio"
-    if (two && !(is.finite(log(e$mh[["est"]])) && is.finite(e$mh[["se"]]))) fail("One side of the comparison has no cases among the sets that differ, so the matched ", mn, " cannot be estimated.")
-    ci <- function(x) c(x[["est"]], x[["est"]] * exp(c(-1, 1) * 1.96 * x[["se"]]), 2 * stats::pnorm(-abs(log(x[["est"]]) / x[["se"]])))
+    if (two && !(is.finite(log(e$mh[["est"]])) && is.finite(e$mh[["se"]]))) fail(if (cc_study) "Among the sets that differ in exposure, every case or no case is the exposed one" else "One side of the comparison has no cases", ", so the matched ", mn, " has no finite estimate. For pairs, the Matched pair calculator still gives the exact test", if (cc_study) " and exact limits" else "", ": count the pairs of each kind and type them there.")
+    ci <- function(x) c(e$limits(x), 2 * stats::pnorm(-abs(log(x[["est"]]) / x[["se"]])))
     row <- function(l, v) stats::setNames(data.frame(l, v[1], v[2], v[3], v[4]), c("estimate", mn, "lower", "upper", "p")); t1 <- NULL
     if (two) t1 <- rbind(row("Matched (Mantel-Haenszel)", ci(e$mh)), row("Ignoring the matching", ci(e$crude)))
-    mt <- NULL; if (!is.null(e$fit)) { V <- if (is.null(e$V)) stats::vcov(e$fit) else e$V; b <- stats::coef(e$fit); s <- sqrt(diag(V)); i <- names(b) != "(Intercept)"; mt <- data.frame(term = sub("^\\.exposed", if (two) paste0(p$exposure, ": ", xl) else p$exposure, names(b)[i]), est = exp(b[i]), lower = exp(b[i] - 1.96 * s[i]), upper = exp(b[i] + 1.96 * s[i]), p = 2 * stats::pnorm(-abs(b[i] / s[i]))); names(mt)[2] <- mn }
+    mt <- NULL; if (!is.null(e$fit)) { b <- e$b; s <- e$s; i <- names(b) != "(Intercept)"; mt <- data.frame(term = sub("^\\.exposed", if (two) paste0(p$exposure, ": ", xl) else p$exposure, names(b)[i]), e$adjusted[i, ], p = 2 * stats::pnorm(-abs(b[i] / s[i]))); names(mt)[2] <- mn }
     prs <- two && isTRUE(e$pairs); disc <- if (prs) c(e$tab[1, 2], e$tab[2, 1])
-    m <- if (two) ci(e$mh) else unlist(mt[1, 2:4]); ns <- length(unique(e$d$.set)); lost <- length(unique(stats::na.omit(df[[p$set]]))) - ns
+    say <- function(v) sprintf("%.2f (95%% CI %.2f to %.2f)", v[[1]], v[[2]], v[[3]]); own <- if (!is.null(mt)) which(startsWith(names(e$b)[names(e$b) != "(Intercept)"], ".exposed")); x0 <- e$d$.exposed
+    told <- if (two) paste0("The matched ", mn, " is ", say(ci(e$mh)), if (length(covs)) paste0(" before adjustment and ", say(mt[own[1], 2:4]), " after adjustment for ", paste(covs, collapse = ", ")), ".")
+      else if (is.numeric(x0)) sprintf("The matched odds ratio for one unit more of %s is %s%s.", p$exposure, say(mt[own[1], 2:4]), if (length(covs)) paste(", adjusted for", paste(covs, collapse = ", ")) else "")
+      else sprintf("Matched odds ratios against %s = %s%s: %s.", p$exposure, levels(factor(x0))[1], if (length(covs)) paste(", adjusted for", paste(covs, collapse = ", ")) else "", paste(vapply(own, function(j) paste(sub(p$exposure, "", mt$term[j], fixed = TRUE), say(mt[j, 2:4])), ""), collapse = "; "))
+    ns <- length(unique(e$d$.set)); lost <- length(unique(stats::na.omit(df[[p$set]]))) - ns
     res(txt(sprintf("%d matched sets used. %s", ns, cc$note)), if (prs) { u <- as.data.frame.matrix(e$tab); tbl(cbind(` ` = rownames(u), u), "Pairs", "Only the pairs where the two people differ carry information about the association.") },
         if (!is.null(t1)) tbl(t1, "Estimates"), if (prs && sum(disc)) tbl(data.frame(test = c("McNemar", "McNemar, continuity corrected", "Exact (binomial)"), `chi-square` = c((disc[1] - disc[2])^2, (max(abs(disc[1] - disc[2]) - 1, 0))^2, NA) / sum(disc), p = c(stats::pchisq((disc[1] - disc[2])^2 / sum(disc), 1, lower.tail = FALSE), stats::pchisq(max(abs(disc[1] - disc[2]) - 1, 0)^2 / sum(disc), 1, lower.tail = FALSE), e$exact), check.names = FALSE), "Tests for pairs"),
         if (!is.null(mt)) tbl(mt, if (cc_study) "Conditional logistic regression" else "Adjusted model (Poisson with errors by matched set)"), code = code,
         review = list(missing_finding(cc), if (lost > 0) finding("warn", "Sets that could not be used", sprintf("%d %s lack one of the two sides of the comparison and were dropped.", lost, if (lost == 1) "set" else "sets")),
           if (prs && sum(disc) < 25) finding("warn", "Few informative pairs", sprintf("Only %d pairs differ. Report the exact p value.", sum(disc))), if (two && cc_study && abs(e$crude[["est"]] / e$mh[["est"]] - 1) > 0.1) finding("info", "The matching mattered", "The estimate that ignores the sets differs by more than 10%. Matching a case-control study builds in a bias that only a matched or stratified analysis takes out."),
           finding("info", "Matching variables have no estimate", "Their effect was fixed by the design. They can still enter as an interaction with the exposure.")),
-        interpretation = sprintf("The matched %s is %.2f (95%% CI %.2f to %.2f).", mn, m[1], m[2], m[3]))
+        interpretation = told)
   })
 
 register("desc.paircalc", "Describe", "Matched pair calculator (from counts)", group = "Association", data = FALSE,
@@ -312,6 +335,7 @@ register("desc.paircalc", "Describe", "Matched pair calculator (from counts)", g
     z <- "z <- qnorm(1 - %s / 2)\n"; al <- format(1 - ci_pct(p))
     if (p$kind == "cases with several controls") {
       x <- typed(p$sets, c("case", "exposed", "controls", "sets"), NULL, what = "table of sets"); whole(x$d); if (any(!x$d$case %in% 0:1)) fail("The first number of each row is 1 if the case was exposed and 0 if not."); if (any(x$d$exposed > x$d$controls)) fail("A row has more exposed controls than controls.")
+      dif <- x$d[with(x$d, sets > 0 & case + exposed > 0 & case + exposed < controls + 1), ]; if (!any(dif$case == 1) || !any(dif$case == 0)) fail(if (nrow(dif)) "Among the sets that differ in exposure, every case or no case is exposed, so the odds ratio has no finite estimate." else "No set differs in exposure, so these sets say nothing about the association.")
       code <- paste0(x$code, "\n", sprintf(z, al), r"---(
 d <- within(d, { n <- controls + 1; m <- case + exposed })              # m of the n people in the set are exposed
 G <- with(d, sets * case * (controls - exposed) / n); H <- with(d, sets * (1 - case) * exposed / n)
@@ -321,8 +345,10 @@ mh <- c(est = sum(G) / sum(H), se = sqrt(sum(G * P) / (2 * sum(G)^2) + sum(G * Q
 s <- d[d$m > 0 & d$m < d$n, ]
 fit <- glm(case ~ 1, offset = log(m / (n - m)), family = binomial, weights = sets, data = s)
 ml <- c(est = exp(coef(fit)[[1]]), se = summary(fit)$coefficients[1, 2])
+limits <- function(x) c(x[["est"]], x[["est"]] * exp(c(-1, 1) * z * x[["se"]]))
+rbind(mantel_haenszel = limits(mh), conditional = limits(ml))
 )---")
-      e <- run_code(code); f <- function(x) c(x[["est"]], x[["est"]] * exp(c(-1, 1) * e$z * x[["se"]])); t <- data.frame(estimate = c("Mantel-Haenszel", "Conditional maximum likelihood"), rbind(f(e$mh), f(e$ml)), p = 2 * stats::pnorm(-abs(log(c(e$mh[["est"]], e$ml[["est"]])) / c(e$mh[["se"]], e$ml[["se"]])))); names(t)[2:4] <- c("odds ratio", ci_names(p))
+      e <- run_code(code); f <- e$limits; t <- data.frame(estimate = c("Mantel-Haenszel", "Conditional maximum likelihood"), rbind(f(e$mh), f(e$ml)), p = 2 * stats::pnorm(-abs(log(c(e$mh[["est"]], e$ml[["est"]])) / c(e$mh[["se"]], e$ml[["se"]])))); names(t)[2:4] <- c("odds ratio", ci_names(p))
       return(res(tbl(t, "Matched odds ratio"), tbl(data.frame(sets = sum(x$d$sets), `sets that differ in exposure` = sum(e$s$sets), check.names = FALSE), "Information"), code = code, review = list(if (sum(e$s$sets) < 25) finding("warn", "Few informative sets", "Sets in which everyone, or no one, is exposed say nothing about the association.")),
         interpretation = sprintf("The matched odds ratio is %.2f (%s%% CI %.2f to %.2f).", t[1, 2], format(p$conf), t[1, 3], t[1, 4])))
     }
@@ -337,11 +363,13 @@ pairs <- T + U + V + W; difference <- (U - V) / pairs + c(0, -1, 1) * z * sqrt(U
 crude <- c(est = (T + U) / (T + V), se = sqrt(1 / (T + U) + 1 / (T + V) - 2 / pairs))
 b <- binom.test(U, U + V)
 )---", "mcnemar <- c(plain = (U - V)^2, corrected = max(abs(U - V) - 1, 0)^2) / (U + V)")
-    e <- run_code(code); f <- function(x) c(x[["est"]], x[["est"]] * exp(c(-1, 1) * e$z * x[["se"]])); t <- data.frame(estimate = c("Matched", if (ccs) "Matched, exact limits", "Ignoring the matching"), rbind(f(e$matched), if (ccs) c(n[2] / n[3], e$exact), f(e$crude))); names(t)[2:4] <- c(if (ccs) "odds ratio" else "risk ratio", ci_names(p))
-    if (ccs && (n[2] == 0 || n[3] == 0)) t[1, 3:4] <- NA
-    res(tbl(t, "Estimates"), if (!ccs) { dd <- data.frame(measure = "Risk difference (per 100)", t(100 * e$difference)); names(dd)[2:4] <- c("estimate", ci_names(p)); tbl(dd, "Difference") },
+    code <- paste0(code, "\nlimits <- function(x) c(x[[\"est\"]], x[[\"est\"]] * exp(c(-1, 1) * z * x[[\"se\"]]))\nrbind(matched = limits(matched), crude = limits(crude))")
+    e <- run_code(code); f <- function(x) { v <- e$limits(x); if (is.finite(x[["se"]])) v else c(v[1], NA, NA) }; t <- data.frame(estimate = c("Matched", if (ccs) "Matched, exact limits", "Ignoring the matching"), rbind(f(e$matched), if (ccs) c(n[2] / n[3], e$exact), f(e$crude))); names(t)[2:4] <- c(if (ccs) "odds ratio" else "risk ratio", ci_names(p))
+    open <- any(is.infinite(t[[4]]) | is.infinite(t[[2]])); part <- !ccs && !is.finite(e$matched[["se"]]); t[2:4] <- lapply(t[2:4], function(v) ifelse(is.finite(v), v, NA)); lim <- t[if (ccs && is.na(t[1, 3])) 2 else 1, ]
+    res(tbl(t, "Estimates", if (open || part) "An empty box is a ratio or a limit that has no finite value, because one of the counts is 0."), if (!ccs) { dd <- data.frame(measure = "Risk difference (per 100)", t(100 * e$difference)); names(dd)[2:4] <- c("estimate", ci_names(p)); tbl(dd, "Difference") },
         tbl(data.frame(test = c("McNemar", "McNemar, continuity corrected", "Exact (binomial)"), `chi-square` = c(e$mcnemar, NA), p = c(stats::pchisq(e$mcnemar, 1, lower.tail = FALSE), e$b$p.value), check.names = FALSE), "Tests"), code = code,
-        review = list(if (n[2] + n[3] < 25) finding("warn", "Few informative pairs", "Fewer than 25 pairs differ. Report the exact limits and p value.")), interpretation = sprintf("The matched %s is %.2f (%s%% CI %.2f to %.2f).", names(t)[2], t[1, 2], format(p$conf), t[if (ccs && is.na(t[1, 3])) 2 else 1, 3], t[if (ccs && is.na(t[1, 3])) 2 else 1, 4]))
+        review = list(if (n[2] + n[3] < 25) finding("warn", "Few informative pairs", "Fewer than 25 pairs differ. Report the exact limits and p value.")), interpretation = if (part) sprintf("One side of the pairs has no cases, so the risk ratio has no interval. The risk difference is %.1f per 100 (%s%% CI %.1f to %.1f), exact p %s.", 100 * e$difference[1], format(p$conf), 100 * e$difference[2], 100 * e$difference[3], sub("^([0-9])", "= \\1", fmt_p(e$b$p.value)))
+          else if (is.na(lim[[4]])) sprintf("In every pair that differs, the case is the exposed one, so the matched odds ratio has no upper limit. Its exact %s%% lower limit is %.2f.", format(p$conf), lim[[3]]) else sprintf("The matched %s is %.2f (%s%% CI %.2f to %.2f).", names(t)[2], t[1, 2], format(p$conf), lim[[3]], lim[[4]]))
   })
 
 # ---------- interaction on both scales ----------
@@ -353,15 +381,18 @@ ap <- reri / rr[3]; g <- c(-rr[1] / rr[3], -rr[2] / rr[3], (rr[1] + rr[2] - 1) /
 synergy <- (rr[3] - 1) / (rr[1] + rr[2] - 2)
 g <- c(-rr[1] / (rr[1] + rr[2] - 2), -rr[2] / (rr[1] + rr[2] - 2), rr[3] / (rr[3] - 1)); synergy_se <- sqrt(drop(t(g) %*% V %*% g))
 mult <- exp(b[3] - b[1] - b[2]); g <- c(-1, -1, 1); mult_se <- sqrt(drop(t(g) %*% V %*% g))
+# estimates and limits
+groups <- exp(cbind(b, b - z * sqrt(diag(V)), b + z * sqrt(diag(V))))
+measures <- rbind(RERI = reri + c(0, -1, 1) * z * reri_se, AP = ap + c(0, -1, 1) * z * ap_se, S = synergy * exp(c(0, -1, 1) * z * synergy_se), ratio_of_ratios = mult * exp(c(0, -1, 1) * z * mult_se))
 )---"
-interaction_blocks <- function(e, p, nx, nz, mn, z = 1.96, nm = c("lower", "upper")) {
-  rr <- unname(e$rr); s <- if (is.null(e$V)) rep(NA, 3) else sqrt(diag(e$V)); g <- c("Neither", paste(nx, "only"), paste(nz, "only"), "Both")
-  t0 <- data.frame(group = g, est = c(1, rr), lower = c(NA, rr * exp(-z * s)), upper = c(NA, rr * exp(z * s))); names(t0)[2:4] <- c(mn, nm)
+interaction_blocks <- function(e, p, nx, nz, mn, nm = c("lower", "upper")) {
+  rr <- unname(e$rr); g <- c("Neither", paste(nx, "only"), paste(nz, "only"), "Both")
+  t0 <- data.frame(group = g, est = c(1, rr), lower = c(NA, e$groups[, 2]), upper = c(NA, e$groups[, 3])); names(t0)[2:4] <- c(mn, nm)
   exp_add <- rr[1] + rr[2] - 1; exp_mult <- rr[1] * rr[2]
   t1 <- data.frame(`if the two` = c("add up (no interaction on the additive scale)", "multiply (no interaction on the multiplicative scale)"), `expected for both` = c(exp_add, exp_mult), observed = rr[3], check.names = FALSE)
   synergy_ok <- is.finite(e$synergy) && e$synergy > 0 && rr[1] + rr[2] - 2 > 0
-  m <- data.frame(measure = c("Relative excess risk due to interaction (RERI)", "Attributable proportion due to interaction (AP)", "Synergy index (S)", "Ratio of ratios (multiplicative)"), est = c(e$reri, e$ap, if (synergy_ok) e$synergy else NA, e$mult),
-    lower = c(e$reri - z * e$reri_se, e$ap - z * e$ap_se, if (synergy_ok) e$synergy * exp(-z * e$synergy_se) else NA, e$mult * exp(-z * e$mult_se)), upper = c(e$reri + z * e$reri_se, e$ap + z * e$ap_se, if (synergy_ok) e$synergy * exp(z * e$synergy_se) else NA, e$mult * exp(z * e$mult_se)), `no interaction` = c(0, 0, 1, 1), check.names = FALSE); names(m)[2:4] <- c("estimate", nm)
+  lim <- e$measures; if (is.na(e$reri_se)) lim[, 1] <- c(e$reri, e$ap, e$synergy, e$mult); if (!synergy_ok) lim[3, ] <- NA
+  m <- data.frame(measure = c("Relative excess risk due to interaction (RERI)", "Attributable proportion due to interaction (AP)", "Synergy index (S)", "Ratio of ratios (multiplicative)"), unname(as.data.frame(lim)), `no interaction` = c(0, 0, 1, 1), check.names = FALSE); names(m)[2:4] <- c("estimate", nm)
   parts <- data.frame(bar = factor(c(rep("Expected if they add up", 3), rep("Observed", 4)), c("Observed", "Expected if they add up")), part = factor(c("baseline", nx, nz, "baseline", nx, nz, "interaction"), c("interaction", nz, nx, "baseline")), y = c(1, rr[1] - 1, rr[2] - 1, 1, rr[1] - 1, rr[2] - 1, e$reri))
   draw <- all(parts$y >= 0)
   list(blocks = list(tbl(t0, paste("Each combination:", mn), "Compared with people who have neither."), tbl(t1, "Joint effect: observed against expected"),
@@ -381,7 +412,7 @@ register("desc.interaction", "Describe", "Interaction between two exposures (add
   fn = function(p, df) {
     if (p$x == p$z) fail("Choose two different exposures."); vars <- c(p$outcome, p$x, p$z, p$covs); if (anyDuplicated(vars)) fail("A variable cannot play two parts. Untick it under \"Adjust for\"."); cc <- cc_note(df, vars); ev <- pick_level(df[[p$outcome]], p$event); xl <- pick_level(df[[p$x]], p$xl); zl <- pick_level(df[[p$z]], p$zl); rrs <- startsWith(p$measure, "risk")
     code <- paste0(fill(r"---(
-d <- df[complete.cases(df[, {{vars}}, drop = FALSE]), ]
+d <- droplevels(df[complete.cases(df[, {{vars}}, drop = FALSE]), ])
 d$.y <- as.integer(as.character(d${{y}}) == {{ev}}); d$.x1 <- as.character(d${{x}}) == {{xl}}; d$.z1 <- as.character(d${{z}}) == {{zl}}
 d$.combo <- factor(1 + d$.x1 + 2 * d$.z1, 1:4, c("neither", "first", "second", "both"))
 counts <- table(d$.combo, d$.y)
@@ -389,7 +420,7 @@ counts <- table(d$.combo, d$.y)
 b <- unname(coef(fit)[2:4]); V <- unname({{V}}[2:4, 2:4])
 )---", vars = qv(vars), y = bt(p$outcome), ev = q(ev), x = bt(p$x), xl = q(xl), z = bt(p$z), zl = q(zl), V = if (rrs) "sandwich::vcovHC(fit, type = \"HC0\")" else "vcov(fit)",
       model = sprintf(if (rrs) "# Poisson regression with robust errors estimates risk ratios\nfit <- glm(.y ~ .combo%s, family = poisson, data = d)" else "fit <- glm(.y ~ .combo%s, family = binomial, data = d)", if (length(unlist(p$covs))) paste0(" + ", rhs(p$covs)) else "")),
-      .interaction_code, if (rrs) r"---(
+      "\nz <- 1.96\n", .interaction_code, if (rrs) r"---(
 # Interaction as a difference of risk differences (no adjustment)
 r <- counts[, 2] / rowSums(counts); contrast <- r[4] - r[2] - r[3] + r[1]
 contrast_se <- sqrt(sum(r * (1 - r) / rowSums(counts)))
@@ -409,14 +440,15 @@ register("desc.interactioncalc", "Describe", "Interaction calculator (from count
                 only_if(p_table("counts", "The four groups", "In this order: neither, first only, second only, both. cases, then controls, people or person-time"), "kind", c("cases and controls", "cases and people at risk", "cases and person-time")),
                 only_if(p_num("r10", "Relative risk, first only", min = 0), "kind", "relative risks only"), only_if(p_num("r01", "Relative risk, second only", min = 0), "kind", "relative risks only"), only_if(p_num("r11", "Relative risk, both", min = 0), "kind", "relative risks only"), conf_param()),
   fn = function(p, df) {
-    if (p$kind == "relative risks only") { if (min(p$r10, p$r01, p$r11) <= 0) fail("Relative risks must be above zero."); code <- paste0(sprintf("b <- log(c(%s, %s, %s)); V <- matrix(NA_real_, 3, 3)   # no intervals without counts", p$r10, p$r01, p$r11), .interaction_code); mn <- "relative risk" }
+    z <- sprintf("\nz <- qnorm(1 - %s / 2)\n", format(1 - ci_pct(p)))
+    if (p$kind == "relative risks only") { if (min(p$r10, p$r01, p$r11) <= 0) fail("Relative risks must be above zero."); code <- paste0(sprintf("b <- log(c(%s, %s, %s)); V <- matrix(NA_real_, 3, 3)   # no intervals without counts", p$r10, p$r01, p$r11), z, .interaction_code); mn <- "relative risk" }
     else {
       x <- typed(p$counts, c("cases", "others"), NULL, min_rows = 4, what = "table"); if (nrow(x$d) != 4) fail("Enter four rows: neither, first only, second only, both."); whole(x$d$cases); if (any(x$d <= 0)) fail("Every group needs at least one case and one non-case for these measures.")
       if (p$kind == "cases and people at risk" && any(x$d$cases >= x$d$others)) fail("The second number is everyone at risk in the group, so it must be larger than the number of cases.")
       mn <- c("cases and controls" = "odds ratio", "cases and people at risk" = "risk ratio", "cases and person-time" = "rate ratio")[[p$kind]]
-      code <- paste0(x$code, "\nlevel <- log(d$cases / d$others)\nv <- ", c("odds ratio" = "1 / d$cases + 1 / d$others", "risk ratio" = "1 / d$cases - 1 / d$others", "rate ratio" = "1 / d$cases")[[mn]], "\nb <- level[2:4] - level[1]; V <- diag(v[2:4]) + v[1]   # the three share one reference group", .interaction_code)
+      code <- paste0(x$code, "\nlevel <- log(d$cases / d$others)\nv <- ", c("odds ratio" = "1 / d$cases + 1 / d$others", "risk ratio" = "1 / d$cases - 1 / d$others", "rate ratio" = "1 / d$cases")[[mn]], "\nb <- level[2:4] - level[1]; V <- diag(v[2:4]) + v[1]   # the three share one reference group", z, .interaction_code)
     }
-    e <- run_code(code); z <- stats::qnorm(1 - (1 - ci_pct(p)) / 2); o <- interaction_blocks(e, p, p$nx, p$nz, mn, z, ci_names(p))
+    e <- run_code(code); o <- interaction_blocks(e, p, p$nx, p$nz, mn, ci_names(p))
     rt <- if (mn %in% c("risk ratio", "rate ratio")) { r <- e$d$cases / e$d$others; u <- 1000; tbl(data.frame(group = c("Neither", paste(p$nx, "only"), paste(p$nz, "only"), "Both"), value = u * r, `excess over neither` = u * (r - r[1]), check.names = FALSE), "Rates or risks per 1,000", sprintf("If the two only added up, both together would give %s per 1,000. The observed value is %s.", fmt_n(u * (r[2] + r[3] - r[1]), 2), fmt_n(u * r[4], 2))) }
     res(rt, o$blocks, code = code, review = o$review, interpretation = o$interpretation)
   })
@@ -473,8 +505,11 @@ exact95 <- interval(0.95, 1)
     e <- run_code(code); a <- data.frame(`effect size` = e$ask, p = e$p_value(e$ask), `bits of information against it` = -log2(e$p_value(e$ask)), `relative support` = e$likelihood(e$ask), check.names = FALSE)
     iv <- data.frame(interval = c(paste0(100 * e$levels, "%", if (!is.null(e$exact95)) " (mid-P)" else ""), if (!is.null(e$exact95)) "95% (exact)", "Likelihood (at least 1/7 of the best support)"), lower = c(e$intervals[, 1], e$exact95[1], e$support[1]), upper = c(e$intervals[, 2], e$exact95[2], e$support[2]))
     g <- function(y, lab, col, h) { q1 <- ggplot2::ggplot(e$curve, ggplot2::aes(.data$effect, .data[[y]])) + ggplot2::geom_vline(xintercept = null, linetype = 2, colour = "grey55") + ggplot2::geom_hline(yintercept = h, linetype = 3, colour = "grey55") + ggplot2::geom_line(colour = col, linewidth = 1) + ggplot2::labs(x = if (ratio) "Ratio" else "Difference", y = lab) + theme_epi(); if (ratio) q1 + ggplot2::scale_x_log10() else q1 }
-    p0 <- a$p[1]
+    p0 <- a$p[1]; typed_ci <- is.null(e$exact95); off <- if (typed_ci) abs(e$est - (e$tr(p$lower) + e$tr(p$upper)) / 2) / e$se else 0
+    # The effect on the other side of the estimate that has the same p value as no effect
+    twin <- if (p0 > 0.99 || p0 <= 0.05) NA else if (typed_ci) e$back(2 * e$est - e$tr(null)) else { far <- log(e$interval(0.999)[if (e$centre > 1) 2 else 1]); exp(stats::uniroot(function(l) e$p_value(exp(l)) - p0, sort(c(log(e$centre), far)))$root) }
     res(tbl(a, "How compatible are the data with each effect size?", "The bits of information are the surprise value: 1 bit is one head in one coin toss, 4 bits four heads in a row."), tbl(iv, "Nested intervals", sprintf("Best supported value: %s.", fmt_n(e$centre))), plt(g("p", "p value", PAL[1], 0.05), "P-value function"), plt(g("likelihood", "Relative likelihood", PAL[2], 1 / 7), "Likelihood function"), code = code,
-      review = list(if (p0 > 0.05) finding("warn", "A large p value is not evidence of no effect", sprintf("No effect has p = %s, and so has an effect of about %s, on the other side of the estimate.", fmt_p(p0), fmt_n(if (ratio) e$centre^2 else 2 * e$centre, 2))) else finding("info", "Read the width, not only the null", "A narrow curve around a small effect can have a tiny p value and still rule out any effect that matters.")),
+      review = list(if (off > 0.1) finding("warn", "The estimate is not in the middle of its interval", sprintf("The curve assumes that it is%s, and uses only the width of the interval you typed. Its limits therefore differ from yours. Check the numbers for a typing error. If they are right, as with exact limits, start from the counts instead.", if (ratio) ", on the log scale" else "")),
+        if (p0 > 0.05) finding("warn", "A large p value is not evidence of no effect", if (is.na(twin)) sprintf("No effect has p = %s, but so have small effects in either direction. The intervals show how large an effect the data still allow.", fmt_p(p0)) else sprintf("No effect has p = %s, and so has an effect of about %s, on the other side of the estimate.", fmt_p(p0), fmt_n(twin, 2))) else finding("info", "Read the width, not only the null", "A narrow curve around a small effect can have a tiny p value and still rule out any effect that matters.")),
       interpretation = sprintf("The data fit best with %s, and fit reasonably (p above 0.05) with anything from %s to %s.", fmt_n(e$centre, 2), fmt_n(e$intervals[4, 1], 2), fmt_n(e$intervals[4, 2], 2)))
   })

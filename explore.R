@@ -41,9 +41,9 @@ explore_cases <- function(p, df, places = FALSE) {
     each = sprintf("  add(seq_len(nrow(df)), %s, %s)", q(s$group), text(col)),
     yes = sprintf("  add(which(tolower(%s) %%in%% c(\"yes\", \"y\", \"true\", \"1\")), %s, %s)", text(col), q(s$group), q(trimws(gsub("[._]+", " ", col)))),
     list = sprintf("  local({ parts <- strsplit(as.character(df$%s), %s, fixed = TRUE); add(rep(seq_along(parts), lengths(parts)), %s, trimws(unlist(parts))) })", bt(col), q(s$arg), q(s$group)),
-    bands = sprintf("  add(seq_len(nrow(df)), %s, as.character(cut(as.numeric(df$%s), c(-Inf, %s, Inf), right = FALSE, labels = %s)))", q(s$group), bt(col), paste(s$arg, collapse = ", "), qv(band_labels(col, s$arg)))), "")))
+    bands = sprintf("  add(seq_len(nrow(df)), %s, as.character(cut(as.numeric(as.character(df$%s)), c(-Inf, %s, Inf), right = FALSE, labels = %s)))", q(s$group), bt(col), paste(s$arg, collapse = ", "), qv(band_labels(col, s$arg)))), "")))
   id <- if (has(p$id)) sprintf("id <- %s\nfirst <- ifelse(is.na(id) | id == \"\", seq_len(nrow(df)), match(id, id))   # rows with the same ID are one case", text(p$id)) else "first <- seq_len(nrow(df))"
-  area <- if (places) sprintf("local({ xy <- data.frame(lon = as.numeric(df$%s), lat = as.numeric(df$%s)); ok <- which(is.finite(xy$lon) & is.finite(xy$lat) & abs(xy$lat) <= 90 & abs(xy$lon) <= 180)\n  hit <- sf::st_intersects(sf::st_as_sf(xy[ok, ], coords = c(\"lon\", \"lat\"), crs = 4326), shape); a <- rep(NA_character_, nrow(df)); a[ok] <- shape$area[vapply(hit, function(i) if (length(i)) i[1] else NA_integer_, 1L)]; a })", bt(p$lon), bt(p$lat))
+  area <- if (places) sprintf("local({ xy <- data.frame(lon = as.numeric(as.character(df$%s)), lat = as.numeric(as.character(df$%s))); ok <- which(is.finite(xy$lon) & is.finite(xy$lat) & abs(xy$lat) <= 90 & abs(xy$lon) <= 180)\n  hit <- sf::st_intersects(sf::st_as_sf(xy[ok, ], coords = c(\"lon\", \"lat\"), crs = 4326), shape); a <- rep(NA_character_, nrow(df)); a[ok] <- shape$area[vapply(hit, function(i) if (length(i)) i[1] else NA_integer_, 1L)]; a })", bt(p$lon), bt(p$lat))
     else if (has(p$area)) text(p$area) else "NA_character_"
   paste0(id, sprintf("\ncases <- data.frame(case = seq_len(nrow(df)), date = as.Date(df$%s), area = %s)\ncases$area[which(cases$area == \"\")] <- NA", bt(p$date), area),
     if (has(p$id)) "\ncases$date <- as.Date(ave(as.numeric(cases$date), first, FUN = function(d) if (all(is.na(d))) NA else min(d, na.rm = TRUE)))   # the earliest date\ncases$area <- ave(cases$area, first, FUN = function(a) a[!is.na(a)][1])\ncases <- cases[first == cases$case, ]" else "",
@@ -53,7 +53,7 @@ explore_cases <- function(p, df, places = FALSE) {
 explore_shape <- function(p, map) {
   need <- c(p$map_name, if (has(p$map_pop)) p$map_pop, "geometry");  # many maps come without a population
   bad <- setdiff(need, names(map)); if (length(bad)) fail("Variable not in the map ", p$map, ": ", paste(bad, collapse = ", "))
-  sprintf("m <- datasets[[%s]]\nm <- m[!is.na(m$geometry), ]\nshape <- sf::st_sf(area = trimws(as.character(m$%s)), population = %s, geometry = sf::st_as_sfc(as.character(m$geometry), crs = 4326))", q(p$map), bt(p$map_name), if (has(p$map_pop)) sprintf("as.numeric(m$%s)", bt(p$map_pop)) else "NA_real_")
+  sprintf("m <- datasets[[%s]]\nm <- m[!is.na(m$geometry), ]\nshape <- sf::st_sf(area = trimws(as.character(m$%s)), population = %s, geometry = sf::st_as_sfc(as.character(m$geometry), crs = 4326))", q(p$map), bt(p$map_name), if (has(p$map_pop)) sprintf("as.numeric(as.character(m$%s))", bt(p$map_pop)) else "NA_real_")
 }
 # Names are compared without capitals, punctuation and leading zeros, so "01234" meets 1234 and "St. Mary" meets "st mary".
 SAME_AREA <- "same <- function(x) sub(\"^0+(?=.)\", \"\", tolower(trimws(gsub(\"[^[:alnum:]]+\", \" \", x))), perl = TRUE)"

@@ -21,15 +21,20 @@ register("data.validate", "Data", "Data validation rules", group = "Quality", pk
   fn = function(p, df) {
     rl <- trimws(strsplit(p$rules, "\n")[[1]]); rl <- rl[nzchar(rl)]; if (!length(rl)) fail("Write at least one rule.")
     for (r in rl) { ex <- tryCatch(parse(text = r), error = function(e) fail("This rule is not valid: ", r)); bad <- setdiff(all.vars(ex), names(df)); if (length(bad)) fail("Rule uses a variable that is not in the dataset: ", paste(bad, collapse = ", "))
-      if (any(c("system", "eval", "parse", "file", "unlink", "source", "library", "assign", "<-", "<<-", "::", ":::") %in% all.names(ex))) fail("This rule uses something that is not allowed: ", r) }
+      if (any(c("system", "eval", "parse", "file", "unlink", "source", "library", "assign", "<-", "<<-", "::", ":::") %in% all.names(ex))) fail("This rule uses something that is not allowed: ", r)
+      # The validate package drops what it does not take for a rule, and the results would then stand beside the wrong rules.
+      if (!length(suppressWarnings(validate::validator(.data = data.frame(name = "r", rule = r))))) fail("This is not a rule, because it does not compare anything: ", r, ". Write a comparison, such as age >= 18.")
+      no <- setdiff(all.names(ex, functions = TRUE), c(all.vars(ex), names(df))); no <- no[!vapply(no, exists, TRUE, envir = asNamespace("validate"), mode = "function")]; if (length(no)) fail("This rule uses a function that R does not know, ", no[1], "(): ", r) }
     code <- sprintf("rules <- validator(.data = data.frame(name = %s, rule = %s))\nchecked <- confront(df, rules)\nsummary_table <- summary(checked)\noutcome <- values(checked)", qv(paste0("rule", seq_along(rl))), qv(rl))
     e <- run_code(code, df); s <- e$summary_table
-    t <- data.frame(rule = rl, rows = s$items, pass = s$passes, fail = s$fails, `cannot tell (missing)` = s$nNA, `fail (%)` = 100 * s$fails / pmax(s$items, 1), check.names = FALSE)
-    out <- list(tbl(t, "Rules", digits = 1)); o <- e$outcome
+    t <- data.frame(rule = rl, rows = s$items, pass = s$passes, fail = s$fails, `cannot tell (missing)` = s$nNA, `fail (% of rows checked)` = ifelse(s$passes + s$fails > 0, 100 * s$fails / (s$passes + s$fails), NA), check.names = FALSE)
+    out <- list(tbl(t, "Rules", digits = 1)); judged <- s$passes + s$fails > 0; o <- e$outcome
     if (is.matrix(o) && nrow(o) == nrow(df) && p$show > 0) { bad <- which(rowSums(!o, na.rm = TRUE) > 0); if (length(bad)) { k <- utils::head(bad, as.integer(p$show)); used <- unique(unlist(lapply(rl, function(r) all.vars(parse(text = r)))))
       out[[2]] <- tbl(cbind(row = k, `rules failed` = apply(!o[k, , drop = FALSE], 1, function(z) paste(which(z %in% TRUE), collapse = ", ")), df[k, used, drop = FALSE]), sprintf("Rows that fail a rule (%d in all)", length(bad))) } }
-    res(out, code = code, review = list(if (any(s$fails > 0)) finding("warn", "Some rows break a rule", "Check failing rows against the source records before analysis. If a value is impossible, set it to missing with a recorded step; do not delete the row silently.")
-                                         else finding("info", "All rules pass", "No row breaks any rule. That shows the data are consistent with these rules, not that they are correct.")))
+    res(out, code = code, review = list(if (any(!judged)) finding("issue", "A rule could not be checked", sprintf("%s: this could not be judged for any row. Its variables may be empty, or be text or categories where the rule expects numbers.", paste(rl[!judged], collapse = "; "))),
+                                         if (any(judged & s$nNA > 0)) finding("warn", "Rows that could not be judged", sprintf("Number of rows by rule: %s. A value that the rule needs is missing there, so these rows neither pass nor fail.", paste(sprintf("%s (%d)", rl[judged & s$nNA > 0], as.integer(s$nNA[judged & s$nNA > 0])), collapse = "; "))),
+                                         if (any(s$fails > 0)) finding("warn", "Some rows break a rule", "Check failing rows against the source records before analysis. If a value is impossible, set it to missing with a recorded step; do not delete the row silently.")
+                                         else if (all(judged)) finding("info", "No row breaks a rule", "No row that could be checked breaks any rule. That shows the data are consistent with these rules, not that they are correct.")))
   })
 
 register("data.linkage", "Data", "Probabilistic record linkage", group = "Quality", pkgs = "reclin2",
@@ -41,14 +46,15 @@ register("data.linkage", "Data", "Probabilistic record linkage", group = "Qualit
   fn = function(p, df) {
     if (is.null(.E$data[[p$other]])) fail("Choose the second dataset."); y <- .E$data[[p$other]]$df; fl <- trimws(strsplit(p$fields, ",")[[1]]); bl <- if (has(p$block)) trimws(strsplit(p$block, ",")[[1]]) else NULL
     miss <- c(setdiff(c(fl, bl), names(df)), setdiff(c(fl, bl), names(y))); if (length(miss)) fail("Not present in both datasets: ", paste(unique(miss), collapse = ", "))
-    code <- sprintf("a <- as.data.frame(df); b <- as.data.frame(other)\nfor (v in %s) { a[[v]] <- as.character(a[[v]]); b[[v]] <- as.character(b[[v]]) }\npairs <- %s\npairs <- compare_pairs(pairs, on = %s, default_comparator = cmp_jarowinkler(0.9), inplace = TRUE)\nmodel <- problink_em(reformulate(%s), data = pairs)\npairs <- predict(model, pairs = pairs, add = TRUE, type = \"all\")\npairs <- select_n_to_m(pairs, \"weight\", variable = \"selected\", threshold = 0)\npairs$accepted <- pairs$selected & pairs$mpost >= %s\nlinked <- link(pairs, selection = \"accepted\")",
+    code <- sprintf("a <- as.data.frame(df); b <- as.data.frame(other)\nfor (v in %s) { a[[v]] <- as.character(a[[v]]); b[[v]] <- as.character(b[[v]]) }\npairs <- %s\npairs <- compare_pairs(pairs, on = %s, default_comparator = cmp_jarowinkler(0.9), inplace = TRUE)\nmodel <- problink_em(reformulate(%s), data = pairs)\npairs <- predict(model, pairs = pairs, add = TRUE, type = \"all\")\npairs <- select_n_to_m(pairs, \"weight\", variable = \"selected\", threshold = 0)\npairs$accepted <- (pairs$selected & pairs$mpost >= %s) %%in%% TRUE   # a pair with a missing field has no probability and is not accepted\nlinked <- link(pairs, selection = \"accepted\")",
                     qv(fl), if (length(bl)) sprintf("pair_blocking(a, b, on = %s)", qv(bl)) else "pair(a, b)", qv(fl), qv(fl), p$threshold)
-    e <- run_code(code, df, extra = list(other = y)); pr <- as.data.frame(e$pairs); acc <- pr[pr$accepted, ]
+    e <- run_code(code, df, extra = list(other = y)); pr <- as.data.frame(e$pairs); acc <- pr[pr$accepted, ]; gap <- c(sum(!stats::complete.cases(e$a[, fl, drop = FALSE])), sum(!stats::complete.cases(e$b[, fl, drop = FALSE])))
     r <- new_dataset(p$name, as.data.frame(e$linked), sprintf("Linked with %s", p$other))
     t <- data.frame(quantity = c("Records in the active dataset", "Records in the second dataset", "Pairs compared", "Pairs accepted as the same person", "Expected false matches among them", "Lowest match probability accepted"),
                     value = c(nrow(df), nrow(y), nrow(pr), nrow(acc), if (nrow(acc)) sum(1 - acc$mpost) else 0, if (nrow(acc)) min(acc$mpost) else NA))
     res(tbl(t, "Linkage", digits = 3), r, plt(ggplot2::ggplot(pr, ggplot2::aes(weight)) + ggplot2::geom_histogram(bins = 40, fill = PAL[1], colour = "white") + ggplot2::scale_y_continuous(trans = "log1p") + ggplot2::labs(x = "Match weight", y = "Pairs (log scale)") + theme_epi(), "Match weights: true matches form the right-hand group"),
-        code = code, review = list(finding("info", "Check a sample by hand", "Review a sample of accepted pairs near the threshold and of rejected pairs just below it. Report the estimated share of false matches."),
+        code = code, review = list(if (any(gap > 0)) finding("warn", "Records with an empty field", sprintf("Records without a value in at least one of the fields that are compared: %d in this dataset and %d in %s. They were not linked with anyone, so true matches may be lost. Compare on fields that are complete, or fill the gaps first.", gap[1], gap[2], p$other)),
+                                    finding("info", "Check a sample by hand", "Review a sample of accepted pairs near the threshold and of rejected pairs just below it. Report the estimated share of false matches."),
                                     if (!length(bl) && nrow(pr) > 2e6) finding("warn", "Many pairs", "Every record was compared with every other. Blocking on a reliable field, such as year of birth, is faster and usually more accurate.")))
   })
 
@@ -66,7 +72,7 @@ register("surv.timeline", "Survival", "Set up follow-up time from dates", group 
     r <- xform(code, df, sprintf("Follow-up time (%s) and event from dates", p$unit), c(p$time_name, p$status_name)); d <- r$df; tm <- d[[p$time_name]]; st <- d[[p$status_name]]
     k <- utils::head(which(!is.na(tm)), 40); pd <- data.frame(person = factor(seq_along(k), rev(seq_along(k))), time = tm[k], what = ifelse(st[k] == 1, "Event", "Censored"))
     chk <- data.frame(check = c("People", "Events", "Censored", sprintf("Total follow-up (%s)", p$unit), "Time could not be computed (a date is missing)", "Negative time (end before start)", "Zero time", "Event dated after last contact (treated as censored)"),
-                      value = c(nrow(d), sum(st == 1, na.rm = TRUE), sum(st == 0 & !is.na(tm)), sum(tm, na.rm = TRUE), sum(is.na(tm)), sum(tm < 0, na.rm = TRUE), sum(tm == 0, na.rm = TRUE), sum(!is.na(as.Date(as.character(df[[p$event_date]]))) & st == 0)))
+                      value = c(nrow(d), sum(st == 1 & !is.na(tm)), sum(st == 0 & !is.na(tm)), sum(tm, na.rm = TRUE), sum(is.na(tm)), sum(tm < 0, na.rm = TRUE), sum(tm == 0, na.rm = TRUE), sum(!is.na(as.Date(as.character(df[[p$event_date]]))) & st == 0)))
     r$blocks <- c(list(tbl(chk, "Follow-up", digits = 1), plt(ggplot2::ggplot(pd, ggplot2::aes(time, person)) + ggplot2::geom_segment(ggplot2::aes(x = 0, xend = time, yend = person), colour = "#9aa3ad", linewidth = 0.6) + ggplot2::geom_point(ggplot2::aes(shape = what, colour = what), size = 2.4) + ggplot2::scale_shape_manual(values = c(Event = 16, Censored = 1)) + ggplot2::scale_colour_manual(values = c(Event = PAL[2], Censored = "#5b6672")) +
                         ggplot2::labs(x = sprintf("Time since start (%s)", p$unit), y = "Person (first 40)", shape = NULL, colour = NULL) + theme_epi() + ggplot2::theme(axis.text.y = ggplot2::element_blank()), "Each line is one person's follow-up", h = 6)), r$blocks)
     r$review <- c(r$review, list(if (any(tm < 0, na.rm = TRUE)) finding("issue", "Negative follow-up times", "Some people end before they start. Check those dates before any survival analysis."),
@@ -84,7 +90,7 @@ register("reg.bayes_hier", "Regress", "Bayesian multilevel (hierarchical) model"
   fn = function(p, df) {
     vars <- c(p$outcome, unlist(p$preds), p$group); cc <- cc_note(df, vars); bin <- p$family == "yes/no"; ev <- if (bin) pick_level(df[[p$outcome]], p$event)
     fam <- c(continuous = "gaussian()", `yes/no` = "binomial()", count = "poisson()")[[p$family]]
-    code <- sprintf("d <- df[complete.cases(df[, %s, drop = FALSE]), ]\nd$.y <- %s\nfit <- stan_glmer(.y ~ %s + (1 | %s), data = d, family = %s, chains = 4, iter = %d, refresh = 0)\ndraws <- as.matrix(fit)\ndiag <- summary(fit)[, c(\"Rhat\", \"n_eff\")]",
+    code <- sprintf("d <- droplevels(df[complete.cases(df[, %s, drop = FALSE]), ])\nd$.y <- %s\nfit <- stan_glmer(.y ~ %s + (1 | %s), data = d, family = %s, chains = 4, iter = %d, refresh = 0)\ndraws <- as.matrix(fit)\ndiag <- summary(fit)[, c(\"Rhat\", \"n_eff\")]",
                     qv(vars), if (bin) sprintf("as.integer(as.character(d$%s) == %s)", bt(p$outcome), q(ev)) else sprintf("d$%s", bt(p$outcome)), if (length(p$preds)) rhs(p$preds) else "1", bt(p$group), fam, as.integer(p$iter))
     e <- run_code(code, df); dg <- e$diag; rh <- max(dg[, "Rhat"], na.rm = TRUE); ne <- min(dg[, "n_eff"], na.rm = TRUE); ok <- rh < 1.01 && ne > 400
     if (!ok && !isTRUE(p$force)) return(res(txt(c("The chains have not converged, so the estimates are withheld.", sprintf("Largest R-hat %.3f (should be below 1.01); smallest effective sample size %.0f (should be above 400).", rh, ne), "Increase the iterations or simplify the model.")), code = code, review = list(finding("issue", "Convergence", "The sampler has not settled on one answer."))))

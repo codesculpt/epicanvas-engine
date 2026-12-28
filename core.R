@@ -78,13 +78,19 @@ has <- function(x) !is.null(x) && length(x) > 0 && !(length(x) == 1 && is.charac
 num <- function(x) suppressWarnings(as.numeric(x))
 rhs <- function(vars) if (length(vars)) paste(bt(unlist(vars)), collapse = " + ") else "1"
 
-fmt_p <- function(p) ifelse(is.na(p), "", ifelse(p < 0.001, "<0.001", formatC(p, format = "f", digits = 3)))
+fmt_p <- function(p) { out <- ifelse(is.na(p), "", ifelse(p < 0.001, "<0.001", formatC(p, format = "f", digits = 3)))
+  # 0.0496 and 0.0504 would both read 0.050. Show on which side of 0.05 the value lies.
+  for (i in which(out == "0.050" & abs(p - 0.05) > 1e-9)) for (d in 4:8) { out[i] <- formatC(p[i], format = "f", digits = d); if (as.numeric(out[i]) != 0.05) break }
+  out }
 fmt_n <- function(x, d = 3) {
   if (!is.numeric(x)) return(as.character(x))
+  x[!is.na(x) & abs(x) < 1e-11] <- 0   # rounding noise of the arithmetic, not a result
   out <- ifelse(is.na(x), "", ifelse(abs(x) >= 1e12 | (abs(x) < 1e-4 & x != 0), formatC(x, format = "e", digits = 2),
                 ifelse(abs(x) >= 1e5, formatC(x, format = "f", digits = 0), formatC(x, format = "f", digits = d))))
-  int <- !is.na(x) & abs(x - round(x)) < 1e-9 & abs(x) < 1e9
+  int <- !is.na(x) & abs(x - round(x)) < 1e-9 & abs(x) < 1e9 & (x == 0 | abs(x) >= 0.5)
   out[int] <- formatC(x[int], format = "f", digits = 0)
+  # A number that is not zero must not read as zero.
+  low <- which(is.finite(x) & x != 0 & grepl("^-?0(\\.0*)?$", out)); out[low] <- formatC(x[low], format = "g", digits = 2)
   out
 }
 
@@ -93,6 +99,8 @@ tbl <- function(df, title = NULL, notes = NULL, digits = 3) {
   df <- as.data.frame(df, stringsAsFactors = FALSE, check.names = FALSE)
   rownames(df) <- NULL
   cols <- names(df)
+  # The numbers before rounding, for table styles that show fewer or more decimals. Not part of what is compared or fingerprinted.
+  exact <- if (nrow(df) && nrow(df) <= 500 && any(vapply(df, is.numeric, TRUE))) unname(lapply(df, function(v) if (is.numeric(v)) as.list(ifelse(is.na(v), "", sprintf("%.9g", as.numeric(v))))))
   for (j in seq_along(df)) {
     v <- df[[j]]
     if (is.factor(v)) v <- as.character(v)
@@ -105,7 +113,7 @@ tbl <- function(df, title = NULL, notes = NULL, digits = 3) {
   }
   list(type = "table", title = title, columns = as.list(cols),
        rows = lapply(seq_len(nrow(df)), function(i) as.list(unname(unlist(df[i, , drop = TRUE])))),
-       notes = notes)
+       notes = notes, exact = exact)
 }
 plt <- function(expr, title = NULL, w = 7, h = 4.6) {
   s <- svglite::svgstring(width = w, height = h, standalone = TRUE)
@@ -136,16 +144,29 @@ theme_epi <- function() ggplot2::theme_minimal(base_size = 11) +
                  plot.title = ggplot2::element_text(face = "bold", size = 11))
 PAL <- c("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647")  # validated categorical order, never cycled
 
+# ---------- dates and places ----------
+# as.Date() reads "05/01/2025" as the year 5 without a word. Text is used as a date only when it is written year first.
+is_text <- function(v) is.character(v) || is.factor(v)
+odd_dates <- function(v) { if (!is_text(v)) return(character()); u <- unique(trimws(as.character(v))); u <- u[!is.na(u) & nzchar(u)]
+  iso <- grepl("^[12][0-9]{3}[-/][0-9]{1,2}[-/][0-9]{1,2}([ T].*)?$", u); like <- grepl("^[0-9]{1,4}[-/. ][0-9A-Za-z]{1,9}[-/. ][0-9]{1,4}([ T].*)?$", u)
+  if (any(like)) u[!iso] else character() }
+need_date <- function(v, name) { bad <- odd_dates(v); if (length(bad)) fail(name, " holds dates in a form that can be misread, such as \"", bad[1], "\". Turn it into a date first: Data, Change variable type, date, and say whether the day or the month comes first."); invisible(TRUE) }
+# Metres or kilometres taken for degrees give wrong neighbours without an error.
+need_lonlat <- function(df, x, y) if (any(abs(num(df[[x]])) > 180, na.rm = TRUE) || any(abs(num(df[[y]])) > 90, na.rm = TRUE)) fail(x, " and ", y, " are not longitude and latitude in degrees: longitude runs from -180 to 180 and latitude from -90 to 90. Untick that option if they are map coordinates in metres or kilometres.")
+
 # ---------- readable term names ----------
 # Model packages glue a variable and its category together ("raceblack", "smoke[T.yes]", "smoke_yes").
 # Tables show "race: black" instead, whichever engine produced them, and a note names the reference category.
-term_labels <- function(terms, df) {
+# `rows` says which rows the model used, so that the reference is a category that was there.
+term_labels <- function(terms, df, rows = TRUE) {
   map <- c("(Intercept)" = "Intercept"); cats <- list()
   for (v in names(df)) { x <- df[[v]]; if (is.numeric(x) && length(unique(x)) > 30) next
     lv <- if (is.factor(x)) levels(x) else sort(unique(as.character(stats::na.omit(x)))); if (!length(lv) || length(lv) > 200) next
     lv <- as.character(lv); nm <- unique(c(v, bt(v))); if (!is.numeric(x)) cats[[v]] <- lv
     for (n in nm) { keys <- c(paste0("factor(", n, ")", lv), paste0("as.factor(", n, ")", lv), if (!is.numeric(x)) c(paste0(n, lv), paste0(n, "[T.", lv, "]"), paste0(n, "_", lv), paste0(n, "=", lv)))
-      add <- stats::setNames(rep(paste0(v, ": ", lv), length.out = length(keys)), keys); map <- c(map, add[!names(add) %in% c(names(map), names(df))]) }
+      add <- stats::setNames(rep(paste0(v, ": ", lv), length.out = length(keys)), keys); add <- add[!names(add) %in% names(df)]
+      # Two variables can make the same name: a with category b1, and ab with category 1. Such a name stays as it is.
+      two <- intersect(names(add), names(map)); two <- two[map[two] != add[two]]; map[two] <- two; map <- c(map, add[!names(add) %in% names(map)]) }
     if (is.ordered(x)) for (n in nm) map <- c(map, stats::setNames(paste0(v, c(", linear trend", ", quadratic trend", ", cubic trend")), paste0(n, c(".L", ".Q", ".C"))))
     if (bt(v) != v) map <- c(map, stats::setNames(v, bt(v))) }
   for (v in names(df)) if (bt(v) != v && !bt(v) %in% names(map)) map <- c(map, stats::setNames(v, bt(v)))
@@ -154,15 +175,17 @@ term_labels <- function(terms, df) {
     a <- one(t); if (!is.na(a)) return(a)
     if (grepl(":", t, fixed = TRUE)) { parts <- strsplit(t, ":", fixed = TRUE)[[1]]; b <- vapply(parts, one, ""); if (any(!is.na(b)) && all(!is.na(b) | parts %in% names(df))) return(paste(ifelse(is.na(b), parts, b), collapse = " and ")) }
     t }, "", USE.NAMES = FALSE)
-  ref <- unlist(lapply(names(cats), function(v) { l <- cats[[v]]; on <- paste0(v, ": ", l) %in% unlist(strsplit(out, " and ", fixed = TRUE)); if (sum(!on) == 1 && length(l) > 1) paste0(v, " = ", l[!on]) }))
+  ref <- unlist(lapply(names(cats), function(v) { l <- cats[[v]]; on <- paste0(v, ": ", l) %in% unlist(strsplit(out, " and ", fixed = TRUE)); if (sum(!on) > 1 && any(on)) { l <- l[on | l %in% as.character(df[[v]][rows])]; on <- paste0(v, ": ", l) %in% unlist(strsplit(out, " and ", fixed = TRUE)) }
+    if (sum(!on) == 1 && length(l) > 1) paste0(v, " = ", l[!on]) }))
   list(terms = out, reference = ref)
 }
-label_result <- function(r, df) {
+label_result <- function(r, df, used = NULL) {
   if (is.null(df) || !length(r$blocks)) return(r)
+  rows <- if (length(used)) stats::complete.cases(df[, used, drop = FALSE]) else TRUE
   r$blocks <- lapply(r$blocks, function(b) {
     if (!identical(b$type, "table") || !length(b$rows)) return(b)
     cols <- unlist(b$columns); j <- which(cols %in% c("term", "predictor", "covariate")); if (!length(j)) return(b); j <- j[1]
-    was <- vapply(b$rows, function(x) as.character(x[[j]] %||% ""), ""); lab <- term_labels(was, df)
+    was <- vapply(b$rows, function(x) as.character(x[[j]] %||% ""), ""); lab <- term_labels(was, df, rows)
     b$rows <- Map(function(x, t) { x[[j]] <- t; x }, b$rows, lab$terms)
     if (length(lab$reference) && any(lab$terms != was)) b$notes <- trimws(paste(b$notes %||% "", sprintf("Compared with: %s.", paste(lab$reference, collapse = ", "))))
     b })
@@ -177,6 +200,7 @@ run_code <- function(code, df = NULL, extra = list()) {
   # The code sees attached packages but not the engine's own functions, as it would in a fresh R session.
   env <- new.env(parent = parent.env(globalenv()))
   if (!is.null(df)) env$df <- df
+  .E$stage <- "running"
   for (n in names(extra)) env[[n]] <- extra[[n]]
   warns <- character()
   withCallingHandlers(
@@ -186,7 +210,7 @@ run_code <- function(code, df = NULL, extra = list()) {
   # A differential equation solver that gives up returns the part it managed: never show that as the whole run.
   for (n in ls(env)) { x <- env[[n]]; if (inherits(x, "deSolve") && isTRUE(attr(x, "istate")[1] < 0)) fail("The model could not be solved to the end: its rates change too fast for the solver. Check the parameter values and units.") }
   if (any(grepl("an excessive amount of work|Returning early", warns))) fail("The model could not be solved to the end: its rates change too fast for the solver. Check the parameter values and units.")
-  env$.warnings <- unique(warns)
+  env$.warnings <- unique(warns); .E$stage <- "done"; .E$code_warnings <- unique(c(.E$code_warnings, warns, if (predicts_perfectly(env)) "fitted probabilities numerically 0 or 1"))
   env
 }
 
@@ -197,33 +221,69 @@ get_df <- function(name) {
   d$df
 }
 
-# An error from inside an R package, with what in the chosen variables may have caused it.
+# An error from inside an R package, in words for people who do not write R. Something is given as the cause only when the
+# error itself says so. What the data merely suggest is offered as a thing to check, and R's own words come last.
+.known_errors <- c(
+  "y values must be 0 <= y <= 1" = "This model needs an outcome with two values, 0 and 1, with 1 for having it. Recode the outcome first (Data, Recode a variable), or choose the model for a measurement.",
+  "outcome values must be counts" = "This model needs an outcome that is a count: 0, 1, 2 and so on. Choose the model for a measurement, or another outcome.",
+  "requires exactly 2 unique categor" = "This model needs items with two answers each, such as yes and no. Choose a model for items with more answers, or recode the items first.",
+  "negative cell\\(s\\) in adjusted" = "With these values the confounder would explain more people than the table holds, so they cannot all be true. Try a weaker link with the outcome, or prevalences closer to each other.",
+  "contrasts can be applied only to factors with 2 or more levels" = "One of the variables has a single category in the rows that are used, so there is nothing to compare.",
+  "cannot allocate (vector|memory)|vector memory (exhausted|limit)" = "The computer ran out of memory. Close other programs, or use fewer rows or variables.",
+  "resolve host|cannot open URL|internet connection|Timeout was reached" = "This needs the internet, which could not be reached. Check the connection and try again.",
+  "rank.?deficient|exactly singular|computationally singular|singular (design )?matrix|matrix is singular|singular fit" = "The calculation could not separate the effects of the variables from each other. This happens when variables overlap, or when there are too many categories for the number of rows. Try fewer variables, or join small categories.",
+  "(not|n't|failed to|did not|without) conver|no convergence|iteration limit|maximum (number of )?iterations" = "The calculation did not settle on an answer. This is more likely with many variables or very small categories, so try fewer variables or join small categories.")
 explain_error <- function(e, spec, p, df) {
-  said <- gsub("\\s+", " ", conditionMessage(e)); vars <- if (is.null(df)) character() else intersect(unique(unlist(lapply(spec$params, function(ps) if (ps$type %in% c("variable", "variables")) p[[ps$name]]))), names(df))
-  why <- character(); vals <- function(v) length(unique(stats::na.omit(v)))
+  said <- trimws(gsub("\\s+", " ", conditionMessage(e))); vars <- if (is.null(df)) character() else used_vars(spec, p, df)
+  known <- .known_errors[vapply(names(.known_errors), function(k) grepl(k, said, ignore.case = TRUE), TRUE)]
+  if (length(vars) && !nrow(df)) known <- "The dataset has no rows."
+  if (length(known)) fail("This analysis could not be run. ", known[[1]], " Technical detail: ", said)
+  # The code shown to the user ran to its end, so the fault lies in how the result was put together.
+  if (identical(.E$stage, "done")) fail("The calculation ran, but Epicanvas could not put the result together. This is most likely a fault in Epicanvas, or in an R package it uses, and not in your data. Technical detail: ", said)
+  check <- character(); vals <- function(v) length(unique(stats::na.omit(v)))
   if (length(vars)) {
     d <- df[, vars, drop = FALSE]; full <- d[stats::complete.cases(d), , drop = FALSE]; some <- function(x) paste(utils::head(x, 4), collapse = ", ")
-    gaps <- vapply(d, function(v) sum(is.na(v)), 1L); empty <- vars[gaps == nrow(d)]; const <- setdiff(vars[vapply(full, vals, 1L) < 2], empty)
-    if (!nrow(d)) why <- "The dataset has no rows."
-    else if (length(empty)) why <- sprintf("%s: no values at all. Leave it out.", some(empty))
-    else if (!nrow(full)) why <- "No row has a value for every variable you chose. Leave out the variables with the most missing values."
-    else {
-      if (length(const)) why <- c(why, sprintf("%s: only one value among the %d complete rows, so there is nothing to compare. Leave it out.", some(const), nrow(full)))
-      if (any(gaps > 0)) why <- c(why, sprintf("Missing values in %s. This method may need complete data: fill the gaps, or remove those rows in Data, Filter rows.", some(vars[gaps > 0])))
-      few <- vars[vapply(full, function(v) is.numeric(v) && vals(v) < 5, TRUE)]; if (!length(why) && length(few)) why <- c(why, sprintf("%s: only a few different values, which may be too few for this method.", some(few)))
-    }
+    empty <- vars[colSums(is.na(d)) == nrow(d)]; const <- if (nrow(full)) setdiff(vars[vapply(full, vals, 1L) < 2], empty)
+    if (length(empty)) check <- c(check, sprintf("%s: no values at all", some(empty)))
+    else if (!nrow(full)) check <- c(check, "no row has a value for every variable you chose")
+    else if (nrow(full) < 20 && nrow(full) < nrow(d)) check <- c(check, sprintf("only %d of %d rows have a value for every variable you chose", nrow(full), nrow(d)))
+    if (length(const)) check <- c(check, sprintf("%s: the same value in all %d complete rows", some(const), nrow(full)))
+    word <- vars[vapply(vars, function(v) (is.character(d[[v]]) || is.factor(d[[v]])) && any(vapply(spec$params, function(ps) identical(ps$kind, "numeric") && v %in% unlist(p[[ps$name]]), TRUE)), TRUE)]
+    if (length(word)) check <- c(check, sprintf("%s: holds text, and this field expects numbers", some(word)))
+    wide <- vars[vapply(full, function(v) !is.numeric(v) && vals(v) > 15, TRUE)]; if (length(wide)) check <- c(check, sprintf("%s: many different categories", some(wide)))
   }
-  fail("This analysis could not be run. ", if (length(why)) paste0(paste(why, collapse = " "), " "), "R said: ", said)
+  fail("This analysis could not be run, and Epicanvas could not tell why. ", if (length(check)) paste0("Worth checking, though it may not be the cause: ", paste(check, collapse = "; "), ".")
+    else "Try the worked example of this method. If it runs, compare its form and data with yours.", " Technical detail: ", said)
 }
+# R does not always warn when a logistic model predicts perfectly. The signs are a chance of almost exactly 0 or 1 and an estimate with an enormous standard error.
+predicts_perfectly <- function(env) {
+  of <- function(f) inherits(f, "glm") && !inherits(f, "gam") && identical(f$family$family, "binomial") && any(pmin(f$fitted.values, 1 - f$fitted.values) < 1e-7) && {
+    x <- tryCatch(stats::model.matrix(f), error = function(e) NULL); V <- tryCatch(stats::vcov(f), error = function(e) NULL)
+    !is.null(x) && !is.null(V) && { k <- intersect(colnames(x), colnames(V)); any(sqrt(diag(V)[k]) * apply(x[, k, drop = FALSE], 2, stats::sd) > 20, na.rm = TRUE) } }
+  for (n in ls(env)) { f <- env[[n]]; if (inherits(f, "glm")) { if (isTRUE(of(f))) return(TRUE) } else if (is.list(f) && !is.data.frame(f) && length(f) && length(f) < 100 && !is.object(f)) for (g in f) if (isTRUE(of(g))) return(TRUE) }
+  FALSE }
+# Warnings from R that mean the numbers may not hold, in plain words. The others are remarks about the package itself.
+.warned <- c("NAs introduced by coercion" = "Some values could not be read as numbers and were treated as missing. Check the variables you chose.",
+  "(not|n't|failed to|did not|without) conver|no convergence|iteration limit|(maximum|max).{0,20}iterations|infinite" = "The calculation may not have settled on an answer, so do not rely on these numbers as they are. Very small categories or many variables are the usual cause: join categories, or use fewer variables.",
+  "fitted (probabilities|rates) numerically 0" = "For some people the model predicts a chance of exactly 0 or 1. A category in which everyone, or no one, has the outcome does this. Estimates that are very large or very small, with very wide limits, cannot be used. Join categories, or use Firth regression.")
+warned_findings <- function(w, have = character()) { out <- list()
+  for (k in names(.warned)) if (any(grepl(k, w, ignore.case = TRUE)) && !any(grepl(c("missing", "converge|settle", "separat|predicts")[match(k, names(.warned))], have, ignore.case = TRUE))) out[[length(out) + 1]] <- finding("warn", c("Values that could not be read", "The calculation may not have settled", "Perfect prediction")[match(k, names(.warned))], .warned[[k]])
+  out }
+
 # How many variables a method needs at least, where one is not enough.
 .at_least <- list(reg.penalized = c(preds = 2), psy.reliability = c(items = 2), psy.irt = c(items = 3), psy.efa = c(items = 3))
+# Methods in which every row is a total, a study or a period: a gap cannot be left out without changing the answer, so it is refused.
+.no_gaps <- list(burden.daly = c("group", "deaths", "le", "cases", "dw", "pop"), meta.dta = c("TP", "FN", "FP", "TN", "study"),
+  meta.network = c("TE", "seTE", "treat1", "treat2", "study"), pharm.sccs = c("id", "start", "end", "event"), causal.synth = c("outcome", "unit", "time"))
 
 # Complete-case accounting, reported with every model.
 cc_note <- function(df, vars) {
   vars <- intersect(unique(unlist(vars)), names(df))
   n <- nrow(df); k <- sum(stats::complete.cases(df[, vars, drop = FALSE]))
-  list(n = n, used = k, dropped = n - k,
-       note = sprintf("%d of %d rows used; %d excluded for missing values in the model variables.", k, n, n - k))
+  gaps <- colSums(is.na(df[, vars, drop = FALSE])); gaps <- sort(gaps[gaps > 0], decreasing = TRUE)
+  where <- if (length(gaps)) paste0(" (", paste(sprintf("%s: %d", names(gaps), as.integer(gaps))[seq_len(min(5, length(gaps)))], collapse = ", "), if (length(gaps) > 5) sprintf(", and %d more variables", length(gaps) - 5), ")") else ""
+  list(n = n, used = k, dropped = n - k, where = where,
+       note = if (k == n) sprintf("All %d rows used; no value is missing in the model variables.", n) else sprintf("%d of %d rows used; %d excluded for missing values in the model variables%s.", k, n, n - k, where))
 }
 missing_finding <- function(cc) {
   if (cc$dropped == 0) return(NULL)
@@ -236,17 +296,19 @@ missing_finding <- function(cc) {
 
 # ---------- multiple imputation inside a model ----------
 # Refits a model in each completed dataset and pools with Rubin's rules (mice). `body` is the code that turns `d` into `fit`;
-# `coef` and `vcov` say how to read the estimates from it.
-mi_param <- function() p_num("mi", "Multiple imputation: completed datasets (0 = complete cases only)", 0, min = 0, max = 100, required = FALSE,
-  help = "Adds a second set of estimates that keeps the rows with missing values. 20 is a common choice; use at least as many as the percentage of incomplete rows.")
-mi_pool <- function(p, df, vars, body, coef, vcov, exp = FALSE, name = "coefficient", prep = NULL, cluster = NULL) {
+# `coef` and `vcov` say how to read the estimates from it, and `dfcom` the degrees of freedom the model would have without gaps:
+# one number, or one for each coefficient. Without it they are rows less coefficients, which is too many for clustered data.
+mi_param <- function() p_num("mi", "Multiple imputation: completed datasets (0 = none)", 0, min = 0, max = 100, required = FALSE,
+  help = "With 0, rows with a missing value in the chosen variables are left out, and the result says how many. A number adds a second set of estimates that keeps those rows. 20 is a common choice; use at least as many as the percentage of incomplete rows.")
+mi_pool <- function(p, df, vars, body, coef, vcov, exp = FALSE, name = "coefficient", prep = NULL, cluster = NULL, dfcom = NULL) {
   m <- as.integer(p$mi %||% 0L); if (!has(p$mi) || is.na(m) || m < 1) return(NULL)
-  if (m < 2) fail("Use at least 2 completed datasets for multiple imputation, or 0 for none."); if (!"mice" %in% installed_now()) fail("NEEDS_PACKAGES mice\nMultiple imputation needs the R package mice.")
+  if (m < 2) fail("Use at least 2 completed datasets for multiple imputation, or 0 for none."); if (!"mice" %in% installed_now()) fail("NEEDS_PACKAGES mice\nMultiple imputation needs a free add-on for R that is not here yet: mice.")
   vars <- unique(unlist(vars)); share <- 100 * mean(!stats::complete.cases(df[, vars, drop = FALSE]))
   if (share == 0) return(list(blocks = NULL, code = NULL, review = list(finding("info", "Nothing to impute", "No value is missing in the model variables, so multiple imputation was skipped."))))
   code <- paste0("# The same model after multiple imputation, pooled with Rubin's rules\n", sprintf("v <- df[, %s, drop = FALSE]\nv[] <- lapply(v, function(x) if (is.character(x)) factor(x) else x)\n", qv(vars)), if (length(prep)) paste0(prep, "\n"),
-    sprintf("imp <- mice::mice(v, m = %d, maxit = 10, printFlag = FALSE, seed = 1)\nparts <- lapply(seq_len(%d), function(i) {\n  d <- mice::complete(imp, i)\n  %s\n  b <- %s; V <- as.matrix(%s)\n  list(b = b, se = sqrt(diag(V)[names(b)]), n = nrow(d))\n})\n", m, m, gsub("\n", "\n  ", body), coef, vcov),
-    "pooled <- do.call(rbind, lapply(names(parts[[1]]$b), function(t) {\n  s <- mice::pool.scalar(sapply(parts, function(x) x$b[[t]]), sapply(parts, function(x) x$se[[t]]^2), n = parts[[1]]$n, k = length(parts[[1]]$b))\n  data.frame(term = t, b = s$qbar, se = sqrt(s$t), df = s$df, fmi = s$fmi)\n}))")
+    sprintf("imp <- mice::mice(v, m = %d, maxit = 10, printFlag = FALSE, seed = 1)\nparts <- lapply(seq_len(%d), function(i) {\n  d <- mice::complete(imp, i)\n  %s\n  b <- %s; V <- as.matrix(%s)\n  list(b = b, se = sqrt(diag(V)[names(b)]), %s)\n})\n", m, m, gsub("\n", "\n  ", body), coef, vcov, if (is.null(dfcom)) "n = nrow(d)" else paste("df =", dfcom)),
+    "pooled <- do.call(rbind, lapply(names(parts[[1]]$b), function(t) {\n", if (!is.null(dfcom)) "  df <- mean(sapply(parts, function(x) rep_len(x$df, length(x$b))[match(t, names(x$b))]))   # without gaps the model would have these\n",
+    sprintf("  s <- mice::pool.scalar(sapply(parts, function(x) x$b[[t]]), sapply(parts, function(x) x$se[[t]]^2), %s)\n", if (is.null(dfcom)) "n = parts[[1]]$n, k = length(parts[[1]]$b)" else "n = df + 1, k = 1"), "  data.frame(term = t, b = s$qbar, se = sqrt(s$t), df = s$df, fmi = s$fmi)\n}))")
   e <- run_code(code, df); o <- e$pooled; tr <- if (exp) base::exp else identity; k <- stats::qt(.975, o$df)
   t <- data.frame(term = o$term, est = tr(o$b), lower = tr(o$b - k * o$se), upper = tr(o$b + k * o$se), p = 2 * stats::pt(-abs(o$b / o$se), o$df), `information lost to missing values (%)` = 100 * o$fmi, check.names = FALSE); names(t)[2] <- name
   list(blocks = list(tbl(t, sprintf("Estimates after multiple imputation (%d completed datasets)", m), sprintf("All %d rows are used. Pooled with Rubin's rules; 95%% confidence intervals from the t distribution.", nrow(df)))), code = code, estimates = t,

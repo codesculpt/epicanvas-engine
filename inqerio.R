@@ -67,7 +67,7 @@ inq_fitted <- function(o, name, V = NULL) {
   }
   if (inherits(o, "merMod")) {
     ct <- stats::coef(summary(o)); fam <- tryCatch(stats::family(o), error = function(e) NULL)
-    return(c(base, list(kind = "mixed", family = fam$family %||% "gaussian", link = fam$link %||% "identity", responseKind = inq_response_kind(stats::model.response(stats::model.frame(o))), coefs = inq_coefs(stats::setNames(ct[, 1], rownames(ct)), ct[, 2], p = if (any(grepl("^Pr\\(", colnames(ct)))) ct[, ncol(ct)]),
+    return(c(base, list(kind = "mixed", family = fam$family %||% "gaussian", link = fam$link %||% "identity", responseKind = inq_response_kind(stats::model.response(stats::model.frame(o))), coefs = inq_coefs(stats::setNames(ct[, 1], rownames(ct)), ct[, 2], df = if ("df" %in% colnames(ct)) ct[, "df"], p = if (any(grepl("^Pr\\(", colnames(ct)))) ct[, ncol(ct)]),
       fit = list(aic = inq_num(stats::AIC(o)), loglik = inq_num(as.numeric(stats::logLik(o)))))))
   }
   if (inherits(o, "lm") && !inherits(o, c("aov", "mlm"))) {
@@ -89,6 +89,7 @@ inq_models <- function(a, limit = 60) {
   code <- a$result$code %||% ""; no <- function(why) list(models = list(), reason = why)
   if (identical(a$engine, "Python") || !grepl(INQ_MODEL_CALLS, code)) return(no(NULL))
   if (is_stale(a)) return(no("The data changed after this analysis ran."))
+  if (!is.null(corrected_since(a))) return(no("This method was corrected after this analysis ran. Run it again first."))
   if (!is.null(a$dataset) && isTRUE(.E$data[[a$dataset]]$absent)) return(no("The data for this analysis are not in the project."))
   moved <- Filter(function(k) !identical(k$version, tryCatch(as.character(utils::packageVersion(k$name)), error = function(e) NULL)), a$result$packages)
   if (length(moved)) return(no("Packages were updated after this analysis ran."))
@@ -125,7 +126,7 @@ inq_list <- function() lapply(unname(.E$analyses), function(a) {
   k <- c(table = 0L, plot = 0L); objs <- list()
   for (b in a$result$blocks) if (b$type %in% names(k)) { k[b$type] <- k[b$type] + 1L; oid <- sprintf("%s-%s-%d", a$id, if (b$type == "plot") "figure" else "table", k[[b$type]]); o <- a$objects[[oid]]
     objs[[length(objs) + 1]] <- list(id = oid, kind = if (b$type == "plot") "figure" else "table", title = b$title %||% "", rows = length(b$rows), version = o$version, person_level = inq_person_level(a, b, nd)) }
-  list(id = a$id, title = a$title, studio = a$studio, dataset = a$dataset, time = a$time, stale = is_stale(a), objects = objs, interpretation = a$interpretation %||% "", approved = isTRUE(a$approved))
+  list(id = a$id, title = a$title, studio = a$studio, dataset = a$dataset, time = a$time, stale = is_stale(a), corrected = !is.null(corrected_since(a)), objects = objs, interpretation = a$interpretation %||% "", approved = isTRUE(a$approved))
 })
 inq_source <- function(ids, include = NULL, models = TRUE) {
   ids <- intersect(unlist(ids), names(.E$analyses)); if (!length(ids)) fail("Choose at least one analysis.")
@@ -138,12 +139,13 @@ inq_source <- function(ids, include = NULL, models = TRUE) {
     settings <- lapply(shown, function(n) list(name = n, label = lab(n), value = as.list(inq_paths(as.character(unlist(a$params[[n]]))))))
     k <- c(table = 0L, plot = 0L); blocks <- list()
     for (b in r$blocks) { if (b$type %in% names(k)) { k[b$type] <- k[b$type] + 1L; b$id <- sprintf("%s-%s-%d", id, if (b$type == "plot") "figure" else "table", k[[b$type]]); o <- a$objects[[b$id]]; b$version <- o$version; b$hash <- o$hash }
-      b$notes <- as.list(unlist(b$notes)); blocks[[length(blocks) + 1]] <- b }
+      if (identical(b$type, "table") && length(b$rows) && !is.null(table_style())) { b$title <- table_title(a, k[["table"]], b); b$styled <- ts_inqerio(if (has(b$title)) b else c(b[setdiff(names(b), "title")], title = a$title), table_style(), a) }
+      b$exact <- NULL; b$notes <- as.list(unlist(b$notes)); blocks[[length(blocks) + 1]] <- b }
     if (!identical(a$engine, "Python")) pk <- c(pk, vapply(r$packages, function(x) x$name, ""))
     if (!is.null(a$dataset)) sets <- c(sets, a$dataset)
     fm <- if (isTRUE(models)) inq_models(a) else list(models = list(), reason = NULL)
     rows[[length(rows) + 1]] <- list(id = id, title = a$title, method = a$method, studio = a$studio, engine = a$engine %||% "R", description = m$desc, assumptions = m$assumptions, validated = r$validated,
-      dataset = a$dataset, simulated = on_simulated(a), data_version = a$data_version, settings = settings, seed = if (isTRUE(m$stochastic) || is.null(m)) a$seed, time = a$time, stale = is_stale(a), packages = r$packages, review = r$review, warnings = r$warnings,
+      dataset = a$dataset, simulated = on_simulated(a), data_version = a$data_version, settings = settings, seed = if (isTRUE(m$stochastic) || is.null(m)) a$seed, time = a$time, stale = is_stale(a), corrected = trimws(corrected_line(a)), packages = r$packages, review = r$review, warnings = r$warnings,
       interpretation = if (isTRUE(a$approved)) a$interpretation, blocks = blocks, code = inq_paths(r$code %||% ""), not_standalone = if (!identical(a$engine, "Python")) inq_standalone(a), models = fm$models, models_reason = fm$reason)
   }
   sets <- unique(sets)
@@ -160,7 +162,7 @@ inq_data <- function(name, path) { d <- .E$data[[name]]; if (is.null(d) || isTRU
 inq_state <- function() {
   s <- .E$inqerio
   sent <- lapply(s$sent, function(p) { p$objects <- lapply(p$objects, function(o) { a <- .E$analyses[[o$analysis]]; now <- a$objects[[o$id]]
-      o$state <- if (is.null(a) || is.null(now)) "removed" else if (!identical(now$hash, o$hash)) "changed" else if (is_stale(a)) "out_of_date" else "same"; o }); p })
+      o$state <- if (is.null(a) || is.null(now)) "removed" else if (!identical(now$hash, o$hash)) "changed" else if (is_stale(a) || !is.null(corrected_since(a))) "out_of_date" else "same"; o }); p })
   list(project_id = s$project_id, title = s$title, author = s$author, sent = unname(sent), received = unname(lapply(s$received, function(x) { x$body <- NULL; x })))
 }
 inq_record <- function(p) { s <- .E$inqerio %||% list(); s$project_id <- p$project_id; s$title <- p$title; s$author <- p$author; s$sent <- utils::tail(c(s$sent, list(p$package)), 50); .E$inqerio <- s; inq_state() }
