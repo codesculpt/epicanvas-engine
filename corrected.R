@@ -6,7 +6,7 @@
 # Saved results made before a method was corrected. corrected.csv says which method, the first version with
 # right numbers, when a result is affected and what was wrong. Nothing is changed or run again by itself.
 
-ENGINE_VERSION <- "1.0.2"  # the same as in app/package.json, checked by tests/features.mjs
+ENGINE_VERSION <- "1.0.3"  # the same as in app/package.json, checked by tests/features.mjs
 
 corrections <- function() {
   if (is.null(.E$corrected)) { f <- file.path(.dir, "corrected.csv")
