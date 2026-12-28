@@ -1,0 +1,1734 @@
+# data.missing
+w: You have just opened a dataset, or are about to fit a model that will drop incomplete rows.
+f: Percent missing = 100 x missing values / rows.  Complete cases = rows with no missing value in the chosen variables.
+a: Missing values are recorded as missing, not as codes such as 9 or 999. | The pattern shows who has gaps; it cannot show why.
+r: Look first at how many rows are complete, then at which variables cause most of the loss. If missingness goes along with other variables, dropping those rows may change your answer.
+m: Reading a test of missingness as proof that values are missing at random. No test can show that, because it depends on the values you do not have.
+# data.duplicates
+w: People, visits or records may have been entered more than once.
+f: A record is a duplicate when the same values of the key variables appear in more than one row.
+a: The key variables identify one person or one event. | Spelling and formats are consistent, or true duplicates will be missed.
+r: Look at the rows in each group before you remove any. Some repeats are real, such as two visits by one person.
+m: Removing repeats on a key that is not unique, such as date of birth alone.
+# data.outliers
+w: You want to find values that may be entry errors before you analyse a numeric variable.
+f: Low fence = Q1 - k x IQR and high fence = Q3 + k x IQR, with k = 1.5 (outlier) or 3 (extreme) and IQR = Q3 - Q1.
+a: The variable is roughly symmetric. Skewed variables, such as costs or counts, flag many correct values.
+r: Check each flagged value against its source. Correct it if it is wrong and keep it if it is right.
+m: Deleting values because they are extreme. That narrows the spread and makes results look more certain than they are.
+# data.dictionary
+w: You need a record of what each variable is, for yourself, a colleague or a journal.
+f: One line per variable: type, number and percent missing, and range or categories.
+a: Variable types are right. Numbers used as codes should be turned into categories first.
+r: Look for impossible ranges, categories spelled two ways, and variables that are nearly all missing.
+m: Leaving out units and the meaning of codes, which the data alone cannot supply.
+# data.recode
+w: Categories need new names, or several should be joined.
+f: new value = the value on the right of each rule; values with no rule stay as they are.
+a: Rules match the values exactly, including capital letters and spaces.
+r: Compare the counts of the old and new variable before going on.
+m: Joining categories after looking at the results. Decide on them first, for reasons to do with the subject.
+# data.compute
+w: You need a variable that is worked out from others, such as body mass index.
+f: Your own expression, applied to each row. A row missing any part of it gets a missing result.
+a: The inputs are in the units your formula expects.
+r: Check a few rows by hand.
+m: Mixing units, such as height in centimetres in a formula for metres.
+# data.categorise
+w: You need groups for a table or a policy threshold.
+f: Equal-sized groups cut at quantiles, or groups cut at the points you give.
+a: The cut points mean something and were chosen before seeing the results.
+r: Check that every group has enough people.
+m: Grouping a numeric variable for a model. It throws information away and assumes a sudden jump at each cut. A spline keeps the shape.
+# data.filter
+w: Your study has eligibility criteria.
+f: Rows are kept where the condition is true. Rows where it cannot be judged, because a value is missing, are dropped.
+a: Eligibility is judged on information from before follow-up starts.
+r: Report how many people each criterion removed.
+m: Using something that happens after exposure, such as finishing treatment, to decide who is included. That can create bias.
+# data.type
+w: A variable was read as the wrong type, such as a code read as a number.
+f: No calculation. Values that cannot be converted become missing.
+a: The date format or category order you give is the one in the data.
+r: Check that the number of missing values did not go up.
+m: Leaving a category coded 1, 2, 3 as a number. A model then assumes equal steps between categories.
+# data.scale
+w: Several questionnaire items make up one score.
+f: Reversed item = lowest + highest - answer.  Sum score = mean of answered items x number of items.  Mean score = mean of answered items.
+a: The items measure one thing. | All items run in the same direction once reversed. | Missing answers are few and unrelated to what they would have been.
+r: Compare the range of the score with the published range, and check that the bands contain the shares you expect.
+m: Reversing items twice. | Using cut-offs from another population. | Treating a screening score as a diagnosis.
+# data.merge
+w: Information about the same people is in two files.
+f: Rows are joined where the key variables are equal in both files.
+a: The key identifies one row in at least one of the files. | Keys are written the same way in both.
+r: Compare the number of rows before and after. More rows than you started with means the key was repeated.
+m: Joining on a key that repeats in both files, which multiplies rows.
+# data.reshape_long
+w: Each repeated measurement is in its own column and the method needs one row per measurement.
+f: Rows after = rows before x number of columns stacked.
+a: The columns hold the same measurement at different times.
+r: Check the first person: they should have one row for each time.
+m: Stacking columns in different units.
+# data.reshape_wide
+w: You have one row per visit and need one row per person.
+f: One column per value of the time variable.
+a: No person has two rows for the same time.
+r: Empty cells are visits that did not happen.
+m: Forgetting that variables that change over time must be spread too, or people will still have several rows.
+# data.impute
+w: A regression would lose many rows to missing values, and what is missing can be predicted from what is not.
+f: Pooled estimate = average over the m completed datasets.  Variance = W + (1 + 1/m) B, where W is the average within-dataset variance and B the variance between datasets (Rubin's rules).
+a: Missing at random: given the variables in the imputation, missingness does not depend on the missing value itself. | The imputation model holds every variable in the analysis, including the outcome. | The number of datasets is at least the percentage of incomplete rows.
+r: Compare with the complete case result. A large difference needs explaining, not just reporting.
+m: Leaving the outcome out of the imputation, which pulls estimates towards no effect. | Treating imputation as a cure for values missing for reasons you cannot see.
+# data.validate
+w: Data should follow rules, such as discharge not coming before admission.
+f: Percent failing = 100 x rows that break the rule / rows where the rule can be checked.
+a: Your rules are right and complete. | A row with a missing value cannot be judged by that rule.
+r: Start with the rules that fail most often; they usually point to one cause.
+m: Correcting the data here without fixing the source, so the error comes back.
+# data.linkage
+w: Two datasets hold the same people but share no identifier.
+f: Match weight = sum over fields of log2(m/u) when they agree and log2((1-m)/(1-u)) when they do not; m and u are the chances of agreement in true matches and in non-matches (Fellegi and Sunter).
+a: Agreement on one field is independent of agreement on another, given whether the pair is a true match. | True matches are not lost by the blocking variable.
+r: Look at pairs near the threshold by hand, and estimate how many links are wrong and how many are missed.
+m: Treating linked data as free of error. Missed links are often more common in some groups, which can bias comparisons.
+# desc.2by2
+w: You have a yes/no exposure and a yes/no outcome.
+f: RR = [a/(a+b)] / [c/(c+d)];  OR = ad/bc;  RD = a/(a+b) - c/(c+d);  AFe = (RR-1)/RR;  PAF = Pe(RR-1)/[1+Pe(RR-1)];  NNT or NNH = 1/|RD|
+a: People are independent of each other. | Reading it as an effect needs no confounding, selection bias or measurement error. | The odds ratio is close to the risk ratio only when the outcome is rare.
+r: Start with the risks in each group, then the difference, then the ratio. If the stratum estimates differ a lot, report them separately instead of the pooled one.
+m: Calling an odds ratio a risk ratio when the outcome is common. | Giving risks from a case-control study.
+# desc.2by2calc
+w: You have the four counts from a report or a table and not the people.
+f: RR = [a/(a+b)] / [c/(c+d)];  OR = ad/bc;  RD = a/(a+b) - c/(c+d);  AFe = (RR-1)/RR
+a: a and b are the exposed with and without the event, c and d the unexposed with and without it. | People are independent.
+r: Check the table first: swapped rows or columns turn the ratio upside down.
+m: Entering group totals where the number without the event belongs.
+# desc.rates
+w: People were followed for different lengths of time.
+f: Rate = events / person-time, with an exact Poisson interval.  IRR = rate in exposed / rate in unexposed.  IRD = the difference between the rates.
+a: The rate is steady over the period being summed. | Events are independent; repeated events in one person break this. | Everyone counted in person-time was really at risk.
+r: A rate has a time unit: say "per 1,000 person-years". The ratio has none.
+m: Counting time after the event, or before a person could have had it.
+# desc.proportion
+w: You want a prevalence, or a risk over a fixed period.
+f: Proportion = cases / people at risk.  The exact interval is Clopper-Pearson; Wilson is narrower and works well in small samples.
+a: Those measured stand for the population you name. | Everyone in the bottom line could have been a case.
+r: Prevalence says how common something is now. Risk says how often it newly happens over a stated time.
+m: Leaving out the time period of a risk. | Ignoring sampling weights in survey data.
+# desc.table1
+w: You are describing who is in the study.
+f: Mean and SD, or median and quartiles, for numbers; n and percent of those with a value for categories.
+a: The mean and SD suit roughly symmetric variables; otherwise use the median.
+r: Read across groups for differences that matter in size, not for p values.
+m: Testing baseline differences in a randomised trial: any difference is due to chance by design. | Choosing what to adjust for by p value.
+# desc.explore
+w: You want to see one variable before you use it.
+f: Mean = sum / n;  SD = square root of the average squared distance from the mean, with n - 1 in the bottom line;  quartiles by linear interpolation.
+a: None. This is description.
+r: Look at the shape before the numbers: one peak or two, a long tail, piles of values at round numbers.
+m: Giving a mean and SD for a very skewed variable.
+# desc.crosstab
+w: You want to see how two categorical variables go together.
+f: Chi-square = sum of (observed - expected)^2 / expected, with expected = row total x column total / n.  Trend: chi-square for trend in proportions, 1 degree of freedom.
+a: Each person is counted once. | Expected counts are at least 5 in most cells; otherwise use Fisher's exact test.
+r: Read the row percentages first. The test only says whether the pattern could easily be chance.
+m: Reading a small p value as a strong association. With many people, tiny differences give small p values.
+# desc.direct
+w: You compare rates between populations with different ages.
+f: Standardised rate = sum(w x rate in stratum) / sum(w), with w the standard population; interval from the gamma method of Fay and Feuer.
+a: The strata are the same in every population. | Rates in each stratum are based on enough events. | The ratio between populations is similar in every stratum, or one summary hides the differences.
+r: The adjusted rate is a rate the population would have with the standard's ages. It is for comparing, not for planning services.
+m: Comparing rates adjusted to different standards.
+# desc.smr
+w: Strata are too small for their own rates, but you know rates in a reference population.
+f: SMR = observed / expected, with expected = sum(person-time x reference rate).
+a: The reference rates fit the population in calendar time and place. | Observed events follow a Poisson distribution.
+r: 1.2 means 20% more events than expected at reference rates.
+m: Comparing two SMRs with each other. Each has its own weights, so they can differ even when every stratum rate is the same.
+# desc.epicurve
+w: You are investigating an outbreak and have dates of onset.
+f: Number of cases in each interval. A good interval is about a quarter to a third of the incubation period.
+a: Dates are dates of onset, not of report. | Case finding was equally good throughout.
+r: One steep peak suggests a shared source at one time. Waves about one incubation period apart suggest spread between people.
+m: Reading the last days as a fall. Recent cases are often not yet reported.
+# desc.attack
+w: You look for the food or exposure behind an outbreak in a group you can list.
+f: Attack rate = ill / all with that exposure.  RR = attack rate in exposed / attack rate in unexposed, with a Wald interval.
+a: People remember exposures equally well whether ill or not. | Everyone in the group was asked.
+r: Look for a high rate in those exposed, a low rate in those not, and an exposure that accounts for most of the cases.
+m: Choosing the smallest p value out of many. | Missing that two foods were eaten together; stratify one by the other.
+# desc.pyramid
+w: You describe the age and sex structure of a population.
+f: Number of people in each age group, by sex.
+a: Age groups have equal width.
+r: A wide base means many births; a bulge that moves up with time is a large birth cohort.
+m: Comparing shapes when the scales differ.
+# desc.sar
+w: You know the contacts of each first case and how many fell ill.
+f: Secondary attack rate = secondary cases / susceptible contacts, with an exact (Clopper-Pearson) interval.
+a: Secondary cases were infected by the first case and not outside. | Contacts in the bottom line were susceptible. | Contacts in one household are treated as independent, so the interval may be too narrow.
+r: It shows how easily infection passes between close contacts in this setting.
+m: Counting cases that fell ill at the same time as the first case.
+# reg.glm
+w: You relate an outcome to several variables at once.
+f: g(mean of Y) = b0 + b1 X1 + ... + bk Xk.  Logistic: g is the log odds and exp(b) an odds ratio.  Poisson or log-binomial: g is the log and exp(b) a rate or risk ratio.  Linear: b is a difference in means.
+a: The outcome type and link fit the data. | Numeric predictors have a straight-line relation on the scale of the link. | Rows are independent, or a cluster variable is given. | For a causal reading: no unmeasured confounding, and no adjusting for consequences of the exposure.
+r: Each coefficient compares people who differ by one unit in that variable and are alike in all the others in the model. Read the interval before the p value.
+m: Reading every row of the table as an effect. Only the exposure you chose the adjustment for has that reading. | Calling an odds ratio a risk ratio when the outcome is common. | Choosing variables by p value.
+# reg.sequential
+w: You want to see how an estimate moves as groups of variables are added.
+f: The same regression, fitted with one more block of variables each time. Nested models are compared with a likelihood ratio test.
+a: Every model uses the same people; otherwise a change may come from who was dropped. | The order of blocks was decided beforehand.
+r: Follow the exposure's estimate from model to model and say why each block was added.
+m: Calling a change after adding a mediator "confounding". | Comparing odds ratios across models as if only confounding could move them; they also move because the odds ratio is not collapsible.
+# reg.multinom
+w: The outcome has three or more categories with no order.
+f: log[P(Y=j)/P(Y=reference)] = b0j + b1j X1 + ...;  exp(b) is a relative risk ratio.
+a: Comparing two categories does not depend on what others exist (independence of irrelevant alternatives). | Each category has enough people for the number of predictors.
+r: Each category has its own set of estimates, always against the reference category.
+m: Using it for ordered outcomes, which wastes the order.
+# reg.ordinal
+w: The outcome has ordered categories, such as none, mild, severe.
+f: log[P(Y>j)/P(Y<=j)] = aj + b1 X1 + ...;  exp(b) is one common odds ratio for being in a higher category.
+a: Proportional odds: the odds ratio is the same wherever the outcome is cut. The test of proportional odds in the results checks this.
+r: Above 1 means the predictor goes with higher categories.
+m: Keeping the single odds ratio when the test and the separate cut estimates clearly disagree with it.
+# reg.zeroinfl
+w: A count has many more zeros than a count model expects.
+f: Zero-inflated: P(Y=0) = p + (1-p) f(0).  Hurdle: one model for zero or not, another for the size of the count above zero.
+a: Zero-inflated models assume two kinds of zeros: people who can never have the event, and people who happened not to. | The count part fits a Poisson or negative binomial distribution.
+r: There are two sets of results: one about being a zero and one about the count. In the zero part of a zero-inflated model, above 1 means more likely to be a certain zero.
+m: Reaching for it when a negative binomial model already fits the zeros.
+# reg.gee
+w: People have repeated measures, or come in clusters, and you want the average effect in the population.
+f: g(mean of Y) = Xb, fitted with a working correlation; standard errors from the sandwich estimator.
+a: The model for the mean is right; the working correlation may be wrong. | There are enough clusters, about 40 or more, for the robust standard errors. | Values are missing completely at random.
+r: Estimates compare groups of people in the population, not one person with themselves.
+m: Using it with ten clusters. | Forgetting to sort the data by cluster and time when the correlation depends on order.
+# reg.mixed
+w: Observations are grouped, such as patients in hospitals, and you care about variation between groups or change within people.
+f: g(mean of Yij) = Xij b + uj, with uj ~ Normal(0, t^2).  Intraclass correlation = t^2 / (t^2 + s^2) for a linear model.
+a: Group effects follow a normal distribution and are unrelated to the predictors. | Values are missing at random given the model. | There are enough groups to estimate their spread, about 10 or more.
+r: Fixed effects compare people within the same group. The intraclass correlation is the share of variation that lies between groups.
+m: Ignoring the grouping, which makes intervals too narrow. | Leaving out a random slope when the effect clearly differs between groups.
+# reg.gam
+w: You suspect a curved relation and do not want to choose its shape.
+f: g(mean of Y) = b0 + s1(X1) + s2(X2) + ..., where each s is a smooth curve whose wiggliness is penalised and chosen by REML.
+a: The curve is smooth. | Rows are independent. | There are data across the whole range; the ends are uncertain.
+r: Read the plot, with its band. Effective degrees of freedom near 1 mean a straight line would do.
+m: Explaining every bump. | Reading the curve where there are few people.
+# reg.spline
+w: You want to describe a dose-response curve for one numeric variable.
+f: Restricted cubic spline: cubic pieces joined at the knots, straight beyond the outer knots. The test for nonlinearity compares it with a straight line.
+a: Knots at the usual percentiles suit the data. | Adjustment variables are the right ones.
+r: The curve is relative to a reference value; look at where the band leaves the reference line.
+m: Reading the tails as real turns. | Trying different numbers of knots until the curve looks good.
+# reg.quantile
+w: The effect may differ between low and high values of the outcome, or the outcome is skewed.
+f: Quantile t of Y = Xb(t), found by minimising sum of r x (t - [r < 0]) over the residuals r.
+a: The relation is a straight line at each quantile. | Rows are independent.
+r: At 0.9, the coefficient is the difference in the 90th percentile of the outcome, not the change for people at the top.
+m: Reading it as an effect on people who are at that quantile.
+# reg.robust
+w: A linear model is pulled by a few unusual points.
+f: MM-estimation: linear regression that gives less weight to points far from the line.
+a: The outliers are not the group you are interested in. | The relation is straight for the rest.
+r: Compare with ordinary regression. If they agree, report the ordinary one.
+m: Using it instead of finding out why some points are far off.
+# reg.penalized
+w: There are many predictors, or strongly related ones, and you want good predictions.
+f: Minimise -loglikelihood + lambda x [a x sum|b| + (1-a)/2 x sum b^2].  a = 1 is the LASSO, a = 0 is ridge. Lambda is chosen by cross-validation.
+a: Predictors are on comparable scales; the method standardises them. | The aim is prediction.
+r: Coefficients are shrunk on purpose, so they are not estimates of effect. A zero means not needed for prediction here.
+m: Reading the variables that were kept as the causes. A different sample may keep others.
+# reg.firth
+w: A logistic model fails because one group has no events, or events are few.
+f: Maximise loglikelihood + 0.5 x log|I(b)|, where I is the information matrix; intervals from the profile penalised likelihood.
+a: As for logistic regression: independent rows and a straight line on the log odds scale.
+r: Read as odds ratios. Very wide intervals are the honest answer when data are few.
+m: Thinking it creates information. It only stops estimates from running to infinity.
+# reg.bayes
+w: You want to say how probable a value is, use what is known already, or steady an estimate from few data.
+f: posterior is proportional to likelihood x prior. Sampled with Hamiltonian Monte Carlo.
+a: The model fits as for any regression. | The prior is reasonable; the default is weak. | The chains have converged: R-hat below 1.01 and enough effective samples.
+r: A 95% credible interval holds the true value with 95% probability, given the model and the prior.
+m: Reading results from chains that have not converged. | Not saying which prior was used.
+# reg.bayes_hier
+w: Data are grouped and there are few groups, or some groups are very small.
+f: g(mean of Yij) = Xij b + uj, with uj ~ Normal(0, t^2) and priors on b and t.
+a: Groups are exchangeable: before seeing data you had no reason to rank them. | The chains have converged.
+r: Estimates for small groups are pulled towards the average. That is intended, and it makes rankings steadier.
+m: Ranking groups whose intervals overlap widely.
+# reg.survey
+w: Data come from a survey with weights, strata or clusters.
+f: Estimates weight each person by 1 / chance of selection; variance by Taylor linearisation between primary sampling units within strata.
+a: The weights include nonresponse and are the right ones for this subset. | Strata and clusters are the ones used in sampling.
+r: Estimates describe the population the survey was drawn from, not the people in the file.
+m: Dropping people before setting up the design; subset inside it. | Using weights but leaving out clusters, which makes intervals too narrow.
+# reg.nls
+w: Theory gives you a curve, such as growth to a plateau.
+f: Y = f(X; parameters) + error, by least squares from your starting values.
+a: The formula is right. | Errors are independent, with the same spread along the curve. | The starting values are close enough to reach the best fit.
+r: The parameters carry the meaning you gave them in the formula, such as the plateau.
+m: Trusting one set of starting values. Try others and see whether the answer is the same.
+# reg.growth
+w: The same people were measured several times and you want their change over time.
+f: Yij = b0 + b1 t + b2 group + b3 group x t + u0i + u1i t + eij.  b3 is the difference between groups in change per unit of time.
+a: Each person's path has the chosen shape. | Starting levels and slopes vary normally between people. | Values are missing at random given what was measured.
+r: "Extra" change in a group is the main result when you compare groups. The starting level refers to the time you centred on.
+m: Comparing groups at the last visit only, among those who stayed.
+# nutri.energy
+w: You relate a nutrient to health and people differ in how much they eat.
+f: Adjusted nutrient = residual of nutrient on energy + the nutrient expected at mean energy (Willett and Stampfer).
+a: Nutrient rises in a straight line with energy. | Total energy is measured at least as well as the nutrient.
+r: The result is about the make-up of the diet at the same energy intake: more of this nutrient means less of something else.
+m: Forgetting to say what it replaces.
+# env.mixture
+w: People are exposed to several related chemicals at once.
+f: psi = sum of the coefficients of all exposures, each scored 0 to q-1 by quantile: the effect of raising all by one quantile.
+a: Effects are straight lines across quantile scores and add up. | No unmeasured confounding. | Raising all exposures together is something that could happen.
+r: psi is the whole-mixture effect. The weights show the share of each exposure within the positive part and within the negative part.
+m: Comparing weights from the positive side with those from the negative side.
+# occ.cohort
+w: You have job histories and want risk by cumulative exposure.
+f: Cumulative exposure at time t = sum(intensity x years in job up to t - lag). Rate ratios from Poisson or Cox models with exposure that changes over time.
+a: Intensities from the job matrix are about right. | The lag matches how long the disease takes to appear. | Leaving work is not a sign of illness.
+r: Look for a steady rise across exposure groups.
+m: The healthy worker effect: people who stay in work are healthier, which can hide harm. Compare within the workforce.
+# surv.km
+w: You follow people until an event and some are lost or still event-free at the end.
+f: S(t) = product over event times of (1 - d/n), d events among n at risk; Greenwood standard error with log-log or log limits.  Log-rank compares observed with expected events.
+a: Censoring is unrelated to risk: people who leave are like those who stay. | People who join at different calendar times have the same outlook. | No other event makes this one impossible.
+r: Read the curve at a time that matters, with its interval. Where few remain at risk, the curve is guesswork.
+m: Comparing groups defined by something that happens during follow-up. That creates immortal time. | Using 1 - S as a risk when competing events exist.
+# surv.cox
+w: You compare the rate of an event between groups and adjust for other variables.
+f: h(t | X) = h0(t) exp(b1 X1 + ...);  exp(b) is a hazard ratio.
+a: Proportional hazards: the ratio is the same all through follow-up. | Censoring is unrelated to risk, given the predictors. | Numeric predictors act in a straight line on the log hazard.
+r: A hazard ratio of 0.7 means the event happens at 70% of the rate, among those still event-free.
+m: Reading it as a risk ratio. | One number for an effect that changes with time; report periods or restricted mean time instead. | Using later information as if known at the start.
+# surv.parametric
+w: You need survival beyond the data, or smooth curves for a model.
+f: S(t) from the chosen distribution, for example Weibull: S(t) = exp[-(t/scale)^shape].  Royston-Parmar models use a spline for the log cumulative hazard.
+a: The distribution fits, also after the last observation if you extrapolate. | Censoring is unrelated to risk.
+r: Compare fits by AIC and by eye against Kaplan-Meier.
+m: Trusting the longest extrapolation because it fits the observed part.
+# surv.competing
+w: Another event can stop the one you study from happening, such as death from another cause.
+f: Cumulative incidence of cause k = sum over times of S(t-) x hazard of k at t.  Fine-Gray models this incidence: exp(b) is a subdistribution hazard ratio.
+a: Censoring is unrelated to risk. | Every event is given the right cause.
+r: Use cumulative incidence for "how many will have it". Use cause-specific hazards from a Cox model for "what drives it".
+m: Taking 1 minus Kaplan-Meier, which overstates risk. | Reading a Fine-Gray ratio as an effect on the rate among those still at risk.
+# surv.interval
+w: The event is only known to have happened between two visits.
+f: Likelihood = product of S(left) - S(right) for each person, with proportional hazards and a free baseline.
+a: Visit times are unrelated to when the event happens. | Proportional hazards.
+r: Read as a hazard ratio. The curve is only known between visits.
+m: Using the visit date as the event date, which delays every event.
+# surv.rmst
+w: Survival curves cross, or you want an effect in units of time.
+f: RMST(tau) = area under the survival curve up to tau.
+a: Both groups have people under observation close to tau. | Censoring is unrelated to risk.
+r: "On average 1.4 months longer without the event over the first 5 years."
+m: Choosing tau after looking at the curves.
+# surv.recurrent
+w: The event can happen to the same person several times.
+f: Andersen-Gill: h(t) = h0(t) exp(Xb) over all events.  PWP: a separate baseline for each event number.  Mean cumulative number = expected events per person by time t.
+a: Andersen-Gill: past events change risk only through the predictors, with robust errors for the rest. | PWP: a person is at risk of event k only after event k-1. | Leaving is unrelated to risk, and death is rare.
+r: Andersen-Gill answers "how many events in all". PWP answers "how soon is the next one".
+m: Analysing only the first event and wasting the others. | Counting time in hospital as time at risk of admission.
+# surv.casecohort
+w: An expensive measurement was made only on a random subcohort and on all cases.
+f: Weighted Cox model: cases and subcohort members are weighted back to the full cohort (Prentice, Self-Prentice, or Lin-Ying).
+a: The subcohort is a random sample of the cohort at the start. | The cohort size is right. | Proportional hazards.
+r: Read hazard ratios as if the whole cohort had been measured, with slightly wider intervals.
+m: Analysing it as an ordinary cohort: cases are over-represented.
+# surv.ncc
+w: You cannot measure everyone, so you compare each case with a few people at risk at that time.
+f: Conditional likelihood over each matched set = exp(Xb of the case) / sum of exp(Xb) over the set. The odds ratio estimates the hazard ratio.
+a: Controls are drawn at random from those still at risk when the case occurred. | A person may be a control before becoming a case.
+r: The odds ratio is a hazard ratio. No rare disease assumption is needed.
+m: Matching on something that is a consequence of exposure. | Leaving out future cases as controls.
+# surv.multistate
+w: People move between states, such as well, ill and dead.
+f: P(s, t) = product over event times of (I + dA(u)), the Aalen-Johansen estimator, where A holds the cumulative transition rates.
+a: Censoring is unrelated to the next move. | One row per person or per stay, in order.
+r: The curves add up to 1 at every time. The area under one is the average time spent in that state.
+m: Treating moves back to a state as impossible when they do happen.
+# surv.relative
+w: You do not know, or trust, the cause of death, and want survival from one disease.
+f: Relative survival = observed survival / expected survival from population life tables.  Net survival by the Pohar Perme estimator.
+a: The life table fits the patients: same country, period, age and sex. | Without the disease they would die at the rates in the table.
+r: 60% at 5 years means 60% would be alive if this disease were the only cause of death.
+m: Using a national table for smokers' cancers: background deaths are then set too low.
+# surv.timeline
+w: You have dates and need a follow-up time and an event indicator.
+f: Time = event date - start date if the event happened, otherwise last contact - start date.
+a: The start is the moment when a person became eligible and exposure was assigned. | The last contact date is real and not an administrative guess.
+r: Look at the lines that begin or end oddly before you go on.
+m: Starting the clock before a person could have the event: immortal time.
+# causal.dag
+w: Before you choose what to adjust for.
+f: An adjustment set must close every path that starts with an arrow into the exposure, and hold nothing that the exposure causes (backdoor criterion).
+a: Every common cause of any two variables in the diagram is also in it, measured or not. | Every arrow you left out is a claim of no effect.
+r: Any one of the minimal sets is enough. Choose the one measured best.
+m: Drawing the diagram after seeing the data. | Adjusting for a collider or for something on the path to the outcome.
+# causal.match
+w: You have a treated group and want untreated people like them.
+f: Propensity score e(X) = P(treated | X). Pairs or sets are close in e(X). The effect in the treated (ATT) is the difference in outcome in the matched data, with cluster-robust errors.
+a: No unmeasured confounding given the covariates. | Overlap: untreated people exist who are like the treated. | One version of the treatment, and no effect of one person's treatment on another.
+r: Check balance before the effect. Below 0.1 for every covariate is the usual target. The result is about people like those who were matched.
+m: Choosing covariates by how well they predict treatment, instead of by whether they confound. | Matching on something the treatment caused.
+# causal.ipw
+w: You want the average effect in the whole population, or in the treated, without throwing people away.
+f: Weight = 1/e(X) for the treated and 1/(1 - e(X)) for the untreated (ATE). The effect is the weighted difference, with robust errors.
+a: No unmeasured confounding given the covariates. | Nobody was certain to be treated or untreated. | The propensity model is right.
+r: Look at the weights: a few very large ones mean the answer rests on a few people.
+m: Trimming weights without saying that this changes who the result is about.
+# causal.gcomp
+w: You want risks, not odds ratios, after adjusting for confounders.
+f: Risk if all exposed = average over people of P(Y=1 | X=1, C);  the same with X=0;  their difference and ratio are the marginal effects.
+a: No unmeasured confounding given the covariates. | The outcome model is right, including interactions. | Exposed and unexposed people exist at every covariate pattern.
+r: "If everyone had been exposed, 24% would have had the event; if nobody had, 18%."
+m: Reading the regression coefficient itself as the marginal effect.
+# causal.tmle
+w: You are unsure which model to trust and want two chances to be right.
+f: The outcome model is updated with the clever covariate X/e(C) - (1-X)/(1-e(C)), then averaged as in g-computation. Errors come from the influence curve.
+a: No unmeasured confounding given the covariates. | At least one of the outcome model and the propensity model is right. | Overlap between the groups.
+r: Read it as an average effect. If it differs a lot from weighting or g-computation, one model is probably wrong.
+m: Thinking doubly robust means robust to unmeasured confounding.
+# causal.iv
+w: You have something that nudged people into treatment by chance, and confounding you cannot measure.
+f: With one instrument Z: effect = cov(Y, Z) / cov(X, Z). With more, two-stage least squares.
+a: The instrument changes the treatment (F above 10 at the least). | It affects the outcome only through the treatment. | It shares no causes with the outcome. | It never pushes anyone the opposite way.
+r: The effect is for people whose treatment the instrument changed, not for everyone.
+m: Taking a high F as proof that the instrument is valid. Only the first assumption can be checked.
+# causal.did
+w: One group got a policy and another did not, with data before and after.
+f: Effect = (after - before in treated) - (after - before in untreated), from a model with unit and time effects.
+a: Parallel trends: without the policy both groups would have changed by the same amount. | Nobody changed behaviour before the start. | The policy did not spill over.
+r: Look at the periods before the start: estimates near zero support parallel trends but do not prove them.
+m: Standard errors that ignore repeated measures in a unit. | Using this model when units start at different times; use the staggered version.
+# causal.did_staggered
+w: Units started treatment at different times.
+f: ATT(g, t) = (change since g-1 in units that started at g) - (the same change in units not yet or never treated), then averaged (Callaway and Sant'Anna).
+a: Parallel trends for each starting group against its comparison group. | No anticipation. | Once treated, a unit stays treated.
+r: Look at the event-time plot: before zero should be flat, after zero is the effect as it builds.
+m: Averaging groups with very few units.
+# causal.its
+w: A policy started on a known date and you have many measurements before and after.
+f: Y(t) = b0 + b1 t + b2 after + b3 (t - start) x after.  b2 is the change in level and b3 the change in trend; Newey-West errors.
+a: The earlier trend would have gone on. | Nothing else changed at the same time. | The way of measuring did not change.
+r: Give the change at a stated time, such as one year on, against what the old trend predicted.
+m: Fewer than about 8 points on each side. | Ignoring seasons.
+# causal.synth
+w: One region or country had an intervention and several others did not.
+f: Weights w >= 0 that sum to 1 are chosen so that the weighted others match the treated unit before the start. Effect(t) = treated(t) - sum of w x others(t).
+a: The mix follows the treated unit closely before the start. | None of the others was touched by the intervention. | Nothing else happened to the treated unit alone.
+r: Compare the gap after the start with the gap in placebo runs on each untreated unit.
+m: Reading a gap as an effect when the fit before the start was poor.
+# causal.rd
+w: Treatment was given by a cut-off in a score.
+f: Effect = limit of E[Y | score] just above the cut-off - limit just below, from local straight lines with a data-driven bandwidth and bias-corrected intervals.
+a: People cannot place themselves exactly on one side. | Everything else changes smoothly at the cut-off. | Nothing else happens at the same cut-off.
+r: The effect holds for people near the cut-off, not for those far away.
+m: Fitting high-order curves to all the data. | Ignoring a pile-up of people on one side.
+# causal.mediation
+w: You want to know how much of an effect goes through something in between.
+f: Total effect = ACME + ADE, where ACME = E[Y(x, M(1)) - Y(x, M(0))] and ADE = E[Y(1, M(x)) - Y(0, M(x))].
+a: No unmeasured confounding of exposure and outcome, exposure and mediator, or mediator and outcome. | No confounder of mediator and outcome is itself caused by the exposure. | The mediator comes after the exposure and before the outcome.
+r: The proportion mediated means little when the total effect is small or the two parts have opposite signs.
+m: Thinking that randomising the exposure also protects the link from mediator to outcome. It does not.
+# causal.evalue
+w: You want to say how strong hidden confounding would need to be to explain your result.
+f: E-value = RR + sqrt[RR x (RR - 1)], for RR above 1; take 1/RR first when it is below 1.
+a: The confounder is one variable, or a set acting as one. | It is linked to exposure and outcome by the same amount.
+r: Compare it with the strength of the confounders you did measure.
+m: Calling a value "large" with nothing to compare it to. | Forgetting selection and measurement error.
+# causal.msm
+w: Treatment is decided again at each visit, using things earlier treatment has changed.
+f: Weight = product over visits of P(A_k | past treatment) / P(A_k | past treatment and past confounders). A weighted regression on treatment history gives the effect, with robust errors.
+a: At each visit, no unmeasured confounding given the measured past. | At each visit, everyone could have had either treatment. | The treatment models are right.
+r: "Always treated against never treated" is often the clearest contrast.
+m: Adding the later confounders to the outcome model, which removes part of the effect. | Ignoring very large weights.
+# causal.tte
+w: You have routine records over time and would have liked to run a trial.
+f: Pooled logistic regression of the event on assigned treatment and time over a sequence of trials. Per protocol: people are censored when they change treatment, and weighted by the inverse chance of not having changed.
+a: No unmeasured confounding when treatment starts, and for switching in the per protocol analysis. | Eligibility, start of treatment and start of follow-up fall at the same time. | The event is rare in each period, so the odds ratio is close to a hazard ratio.
+r: Intention to treat compares starting with not starting. Per protocol compares starting and staying on treatment.
+m: Counting people as treated because of what they did later. | Starting follow-up at a different time in the two groups.
+# design.ss_cohort
+w: You plan to compare a risk or prevalence between two groups.
+f: n per group is about (z(1-a/2) + z(power))^2 x [p1(1-p1) + p0(1-p0)] / (p1 - p0)^2;  then x design effect, and / (1 - attrition).
+a: The risk in the unexposed is about right. | People are independent, or the design effect allows for clusters. | One main comparison.
+r: Work it out for a range of risks. One number hides how much depends on a guess.
+m: Choosing the difference that gives a sample you can afford, and not the smallest that would matter.
+# design.ss_cc
+w: You plan a case-control study.
+f: p1 = OR x p0 / [1 + p0(OR - 1)], then as for two proportions, with r controls for each case.
+a: The share exposed among controls is about right. | Controls come from the people who gave rise to the cases. | Matched studies: the correlation of exposure within a set is about right.
+r: More than 4 controls per case adds little.
+m: Using the exposure seen in cases in place of controls.
+# design.ss_means
+w: You plan to compare the average of a measurement.
+f: n per group = 2 x (z(1-a/2) + z(power))^2 x SD^2 / (difference)^2, for equal groups.
+a: The SD is right and equal in the groups. | Averages are close to normal.
+r: Halving the difference makes the study four times as large.
+m: Using the SD of a very different population. | Using a standard error in place of an SD.
+# design.ss_precision
+w: You want to estimate a prevalence to within a margin.
+f: n = z^2 x p(1-p) / d^2;  finite population: n / [1 + (n - 1)/N];  then x design effect, and / (1 - nonresponse).
+a: People are drawn at random. | The prevalence you expect is about right; 50% gives the largest sample.
+r: The margin is in percentage points: 5 around 20% means 15% to 25%.
+m: Taking a margin of 5 points for a prevalence of 3%.
+# design.ss_survival
+w: The outcome is the time to an event.
+f: Events needed = (z(1-a/2) + z(power))^2 x (1+k)^2 / [k x log(HR)^2], with k the ratio of the group sizes. People = events / average chance of an event.
+a: Proportional hazards. | The chance of the event during follow-up is about right.
+r: Power depends on events, not on people. Longer follow-up can replace recruitment.
+m: Reporting people without the events you expect.
+# design.power
+w: The sample is fixed and you want to know what it can show.
+f: Power = P(test is significant | the effect is real). The smallest detectable effect is the one with 80% power.
+a: The same as for the test: independent people, and the SD or risk you gave.
+r: Below 80%, a result that is not significant says little.
+m: Working out power afterwards from the effect you found. It adds nothing to the p value. Look at the interval.
+# design.power_sim
+w: Your design is too complex for a formula.
+f: Power = share of simulated studies where p < alpha;  its own error is sqrt[power x (1 - power) / number of simulations].
+a: The simulated world is like yours: exposure, confounder, clusters and effect.
+r: With 1,000 simulations, power is known to about 3 points either way.
+m: Simulating the study you hope for and not the one you expect.
+# design.cluster
+w: Whole groups, such as clinics, are randomised or sampled.
+f: Design effect = 1 + [(cv^2 + 1) m - 1] x ICC, with m the average cluster size and cv its coefficient of variation.  Stepped wedge: formula of Woertman and others.
+a: The ICC is about right; take it from a similar outcome and setting. | Clusters do not affect each other.
+r: Adding people to clusters soon stops helping. Adding clusters always helps.
+m: Fewer than about 5 clusters per arm. | Analysing the trial as if people had been randomised.
+# design.randomise
+w: You need the allocation list for a trial.
+f: In each block of size b, b / arms people go to each arm, in random order; one list per stratum.
+a: The list is kept from those who enrol people. | Block sizes are not told to them.
+r: Keep the seed and the list with someone who does not recruit.
+m: One small fixed block size, which lets staff guess the next allocation. | Too many strata for the number of people.
+# design.sample
+w: You have a list of everyone, or of every village, and need a random sample.
+f: Weight = 1 / chance of selection. Simple: n/N.  Stratified: n_h/N_h.  Proportional to size: n x size / total size.
+a: The list is complete and has no repeats. | Selection is done by the computer and kept to in the field.
+r: Use the weight in every analysis of the sample.
+m: Replacing people who are hard to reach with easy ones.
+# design.plan
+w: You are writing a protocol.
+f: No calculation. Rules link your aim, design and outcome type to measures, models and biases.
+a: Your answers about the design are right.
+r: Use it as a first draft and change what does not fit.
+m: Writing the plan after seeing the data.
+# design.ss_noninf
+w: You want to show that something cheaper or simpler is not much worse.
+f: Non-inferiority: n in controls = (z(1-a) + z(power))^2 x [p1(1-p1)/r + p0(1-p0)] / (difference + margin)^2.
+a: The margin was agreed beforehand, for clinical reasons. | The control works as well here as it did in its own trials.
+r: Non-inferiority is shown when the whole interval lies on the right side of the margin.
+m: Reading "no significant difference" as "not worse".
+# design.ss_diag
+w: You plan a study of how accurate a test is.
+f: Diseased needed = z^2 x Se(1-Se) / d^2;  people tested = that / prevalence. For specificity use Sp and 1 - prevalence (Buderer).
+a: The reference standard is right. | The prevalence among those tested is about right.
+r: A rare disease means many people tested for few with the disease.
+m: Enrolling known cases and healthy volunteers, which makes a test look better than it is.
+# design.sw_analysis
+w: Clusters switched from control to intervention at random times.
+f: g(mean of Yijt) = period effect + b x intervention + cluster effect, with a random intercept for each cluster.
+a: The effect is the same whenever and for however long a cluster has had it. | Time trends are the same in every cluster. | The correlation within a cluster does not fade over time.
+r: b compares intervention with control after removing change over time.
+m: Leaving out period, which mixes the intervention up with time.
+# sim.compartmental
+w: You want to see how an infection spreads and what an intervention could change.
+f: SIR: dS/dt = -beta S I / N;  dI/dt = beta S I / N - gamma I;  dR/dt = gamma I;  R0 = beta / gamma.
+a: People mix at random. | Everyone in a compartment is alike. | Time in a compartment is exponential. | Parameters are known.
+r: Compare scenarios with each other. The difference is more trustworthy than any one curve.
+m: Reading a scenario as a forecast.
+# sim.markov
+w: You follow a group through health states over many years.
+f: State in cycle t+1 = state in cycle t x transition matrix.  ICER = difference in cost / difference in QALYs.
+a: The next move depends only on the present state, not on time spent there. | Moves happen once per cycle.
+r: Check that people end up where you expect, then read costs and QALYs.
+m: Cycles so long that two events could happen in one. | Turning a 5-year risk into a yearly one by dividing by 5.
+# sim.semimarkov
+w: The risk of moving depends on how long someone has been ill.
+f: Time in a state is Weibull: S(t) = exp[-(t/scale)^shape]. Shape above 1 means risk rises with time.
+a: The clock starts again on entering a state. | The shapes and scales are known.
+r: Results are averages over simulated people, with random error that shrinks as you add people.
+m: Mixing up scale and mean time.
+# sim.microsim
+w: People differ in ways that change their risk, and you care about the spread as well as the average.
+f: Each person's times are drawn from Weibull distributions; the risk factor multiplies the hazard of illness.
+a: The risk factor has the same effect at every age. | People do not affect each other.
+r: Compare people with and without the risk factor.
+m: Too few people to see a small difference.
+# sim.abm
+w: Who meets whom matters, or chance matters because numbers are small.
+f: Each day a susceptible person is infected with chance 1 - (1 - beta)^(infectious contacts).
+a: The network is like real contacts. | The chance per contact is the same for everyone.
+r: Look at the spread between runs. Some die out by luck.
+m: Showing the average of runs that took off and runs that did not.
+# sim.metapop
+w: An outbreak moves between places joined by travel.
+f: Force of infection in place i = beta x [(1 - m) I_i/N_i + m x I_total/N_total].
+a: Travel mixes everyone evenly at rate m. | Places have the same R0.
+r: Look at the delay between peaks. Small changes in travel move the peak little.
+m: Expecting travel limits to stop spread and not only delay it.
+# sim.calibrate
+w: You have case counts and want the transmission that fits them.
+f: The parameters that maximise the likelihood of the counts (Poisson or negative binomial), given SEIR incidence x share reported.
+a: Transmission did not change over the period. | The share reported stayed the same. | Latent and infectious times are right.
+r: R0 and the share reported pull against each other. Look at both intervals.
+m: Fitting only the growth phase and trusting the final size.
+# sim.groups
+w: Groups such as ages mix at different rates.
+f: K_ij = q x D x (contacts between a susceptible person in group i and infectious people in group j), the next generation matrix; R is its largest eigenvalue. Vaccination scales down the susceptible part.
+a: Contacts are per person per day and the matrix balances between groups. | Infectiousness and susceptibility are equal across groups.
+r: The group with the most contacts drives spread. That is often not the group with the most deaths.
+m: Turning the matrix round: rows are the person, columns the people they meet.
+# sim.dynamics
+w: You study a system with feedback, such as a waiting list and staffing.
+f: Stock(t) = stock(0) + integral of (inflows - outflows), solved numerically.
+a: The equations hold over the whole period. | Units agree on both sides.
+r: A reinforcing loop drives growth or collapse; a balancing loop seeks a goal. The pattern matters more than the exact numbers.
+m: Adding detail before the simple version makes sense.
+# sim.behaviour
+w: People change what they do when they see infections rise.
+f: Reaction: beta(t) = beta0 / (1 + k x prevalence term)^h.  Imitation: dx/dt = kappa x (1 - x)(omega I - 1), with x the uptake.
+a: People know the present level of infection. | They all react alike.
+r: Compare with the run where nobody reacts.
+m: Treating the reaction parameters as measured. They are what-ifs.
+# sim.des
+w: You plan staff or opening hours for a clinic.
+f: Patients arrive at random (Poisson) and are served by the first free member of staff. Load = arrivals x service time / staff.
+a: Arrivals are independent, with one average rate all day. | Patients do not leave the queue.
+r: Waits climb steeply when staff are busy more than about 85% of the time.
+m: Planning for the average day.
+# net.describe
+w: You have a list of who is linked to whom.
+f: Density = links / possible links.  Degree = links per person.  Betweenness = share of shortest paths that pass through a person.
+a: Links that matter were recorded, also for people who were not interviewed.
+r: People with high betweenness join groups together; reaching them can cut spread.
+m: Comparing networks of different size by density.
+# learn.confounding
+w: You want to see how a common cause makes a false association.
+f: Crude RR against the Mantel-Haenszel RR within levels of the confounder.
+a: The world is simulated, so the truth is known.
+r: Move one slider at a time and watch the crude estimate leave the truth while the adjusted one stays.
+m: Thinking that a larger sample cures it.
+# learn.collider
+w: You want to see how choosing people by a consequence creates an association.
+f: OR in everyone against OR among those selected.
+a: The world is simulated: exposure and outcome have nothing to do with each other.
+r: Make both arrows into selection strong and watch the odds ratio move away from 1.
+m: Thinking that adjusting can only help.
+# learn.sampling
+w: You want to know what a confidence interval and a p value mean.
+f: Coverage = share of intervals that hold the true value.  Power = share of studies with p < 0.05.
+a: The world is simulated and each study is a random sample.
+r: About 95 of 100 intervals hold the truth. You never know whether yours is one of them.
+m: Saying the truth has a 95% chance of being in this one interval.
+# clin.tests
+w: You compare a test with a reference standard, with yes/no results from both.
+f: Se = TP/(TP+FN);  Sp = TN/(TN+FP);  PPV = TP/(TP+FP);  NPV = TN/(TN+FN);  LR+ = Se/(1-Sp);  LR- = (1-Se)/Sp. Exact intervals.
+a: The reference standard is right. | Each was read without knowing the other. | The people are like those the test is meant for.
+r: Sensitivity and specificity describe the test. Predictive values also depend on how common the disease is here.
+m: Carrying predictive values over to a place with another prevalence.
+# clin.roc
+w: The test gives a number and you want to know how well it separates sick from well.
+f: AUC = P(marker of a sick person > marker of a well person), with a DeLong interval.  Youden = Se + Sp - 1.
+a: The marker moves in one direction with disease. | The reference standard is right.
+r: 0.5 is a coin toss, 1 is perfect. The AUC says nothing about which cut-off to use.
+m: Taking the best cut-off from these data as its future performance; it will be worse in new people. | Youden treats a missed case and a false alarm as equally bad.
+# clin.agreement
+w: Two raters or two devices measured the same people.
+f: Kappa = (observed agreement - agreement by chance) / (1 - agreement by chance).  Limits of agreement = mean difference +/- 1.96 SD of the differences.  ICC: two-way, absolute agreement, single measure.
+a: The two measurements were made independently. | For limits of agreement: differences are about normal and do not grow with the size of the measurement.
+r: Ask whether the limits of agreement are narrow enough for the use you have in mind. No test can say that.
+m: Using a correlation as agreement. Two devices can correlate perfectly and always differ by 10. | Comparing kappas when the condition is rare in one group and common in another.
+# surveil.detect
+w: You watch weekly counts and want a warning when they are too high.
+f: Alarm when the count is above a limit from past counts, for example EARS C1: mean of the 7 periods before + 3 SD.
+a: Reporting did not change. | Past outbreaks are few, or were given less weight.
+r: An alarm asks for a look, not for a response. Check for late reports, double reports and a change in testing.
+m: Expecting no false alarms when you watch many series.
+# surveil.explore
+w: You have a line list and want to see what is going around, where, and what goes together.
+f: Rate = 100,000 x cases / population. Link between tags A and B = correlation of two yes/no columns, (n_AB x n - n_A x n_B) / sqrt(n_A(n - n_A) n_B(n - n_B)).
+a: One row, or one ID, per case. | Testing and coding stayed the same. | The population matches the areas.
+r: A rise in a tag can come from more testing. Compare with the period before and with the share of all cases.
+m: Taking a link between two tags for a cause. | Mapping counts where a rate is needed.
+# surveil.channel
+w: You want to place this year against the usual range for the time of year.
+f: Zones are the 25th, 50th and 75th percentiles of the same week or month in earlier years.
+a: Earlier years are a fair picture of normal. Leave out epidemic years. | At least 5 earlier years.
+r: Above the upper line is more than was seen in three quarters of earlier years.
+m: Building the range from too few years.
+# surveil.rt
+w: You have daily cases and want to know whether spread is growing.
+f: R(t) = cases on day t / sum over s of cases(t - s) x w(s), with w the serial interval, as a Bayesian estimate over a weekly window (Cori and others).
+a: The share of cases reported stays the same. | The serial interval is right and does not change. | Dates are dates of infection or onset.
+r: Above 1 it grows, below 1 it shrinks. The estimate lags because cases are found after infection.
+m: Reading the last few days, when reports are not complete.
+# surveil.ewma
+w: You look for small lasting changes, such as in infections on a ward.
+f: z(t) = lambda x(t) + (1 - lambda) z(t-1);  limits = mean +/- L x SD x sqrt[lambda / (2 - lambda) x (1 - (1 - lambda)^(2t))].
+a: The baseline period was stable. | Values are independent and about normal.
+r: Points outside the limits show that the average has moved.
+m: Putting an outbreak in the baseline, which widens the limits.
+# ts.forecast
+w: You need expected counts for the coming weeks or months.
+f: ARIMA(p,d,q)(P,D,Q) or exponential smoothing, chosen by corrected AIC; intervals from the model.
+a: The future behaves like the past. | What is left after the model has no pattern (Ljung-Box).
+r: Use the interval and not only the line. Compare the error on held-back data with simply repeating last year.
+m: Forecasting further ahead than the length of pattern you have seen.
+# ts.decompose
+w: You want to see trend and season apart.
+f: y(t) = trend + season + remainder, by STL (loess).
+a: The season has the same shape every year. | Season and trend add up; take logs first if swings grow with the level.
+r: Large values in the remainder are unusual weeks.
+m: Using fewer than two full years.
+# ts.dlnm
+w: You relate daily weather or pollution to daily deaths or admissions.
+f: log E[Y(t)] = a + cross-basis of exposure over lags 0..L + smooth of time + day of week;  quasi-Poisson.
+a: The smooth of time removes season and slow change and nothing else. | Everyone in the area shares the same exposure on a day. | No other cause varies day by day with the exposure.
+r: The overall curve is the effect summed over all lags, against the reference value.
+m: Too many degrees of freedom for time, which removes the effect; too few leaves season in.
+# env.casecrossover
+w: You relate a short exposure to an event that starts suddenly.
+f: Conditional quasi-Poisson model with one stratum for each month and weekday, the same as conditional logistic regression on matched days.
+a: Exposure in the control days is what would be expected. | The effect is short. | Things that vary day by day, such as temperature, are adjusted for.
+r: The ratio is the change in rate per unit of exposure, with everything fixed within the month removed.
+m: Using it for exposures that change slowly.
+# meta.analysis
+w: Several studies asked the same question.
+f: Pooled effect = sum(w y) / sum(w), with w = 1 / (v + tau^2); Knapp-Hartung interval.  I^2 = share of variation beyond chance.  Prediction interval: where the effect of a new study is likely to lie.
+a: The studies are similar enough for an average to mean something. | Each study is free of serious bias. | Published studies are not a special selection.
+r: Read the prediction interval as well as the pooled effect. It shows how much the effect varies between settings.
+m: Judging variation by I^2 alone; it grows with study size. | Reading a lopsided funnel plot as proof of publication bias.
+# meta.dta
+w: Several studies measured the accuracy of the same test.
+f: Bivariate random-effects model of logit(Se) and logit(1 - Sp), with their correlation (Reitsma and others).
+a: The studies used the same kind of reference standard. | Differences between studies follow a normal distribution on the logit scale.
+r: Give the pair, sensitivity and specificity, with its region. Look at the ellipse for new studies.
+m: Pooling sensitivity and specificity one at a time.
+# meta.network
+w: There are several treatments, and few trials compared them all directly.
+f: Indirect effect A against C = (A against B) - (C against B). The network model combines direct and indirect evidence with weights, with random effects.
+a: Transitivity: people in the different comparisons could have been in any of the trials. | Direct and indirect evidence agree.
+r: Look at the effects and their intervals before the ranking.
+m: Choosing the first in the ranking when the intervals overlap.
+# burden.daly
+w: You want one number for the harm of a disease from early death and ill health.
+f: YLL = deaths x life expectancy at age of death;  YLD = cases x disability weight x duration (or prevalence x weight);  DALY = YLL + YLD.
+a: Disability weights suit this population. | Cases and deaths are complete. | Life expectancy comes from the standard you name.
+r: One DALY is one lost year of healthy life.
+m: Mixing incident cases in one group with prevalent cases in another.
+# burden.paf
+w: You want to know how many cases would not have happened without an exposure.
+f: PAF = sum(p x (RR - 1)) / [1 + sum(p x (RR - 1))], with p the share of the whole population at each level (Levin).
+a: The exposure causes the disease. | RR is not confounded; Levin's formula is biased when used with an adjusted RR. | Taking the exposure away changes nothing else.
+r: 20% means one in five cases is due to the exposure, if it is causal.
+m: Adding fractions for several exposures: they can pass 100%.
+# demo.lifetable
+w: You have deaths and population by age for a period.
+f: q(x) = n m(x) / [1 + (n - a(x)) m(x)];  l(x+n) = l(x)(1 - q(x));  e(x) = T(x) / l(x).
+a: Death rates of this period stay the same through life. | Deaths and population are complete at every age.
+r: Life expectancy at birth sums up death rates now. It does not forecast how long babies born today will live.
+m: Too few deaths in small areas; join several years.
+# cancer.apc
+w: Rates change over time and you want to know whether age, period or birth cohort is behind it.
+f: log rate = f(age) + g(period) + h(cohort), with cohort = period - age.
+a: Straight-line trends in period and cohort cannot be told apart. The split depends on a choice (here the trend is given to cohort). | Curves are smooth.
+r: Bends in the curves can be trusted. Overall slopes depend on that choice.
+m: Saying that cohort caused the trend because the model put it there.
+# cancer.joinpoint
+w: You want to know when a trend changed.
+f: log rate = b0 + b1 year + sum of d_k (year - t_k)+;  APC = 100 x (exp(slope) - 1).
+a: The trend is a set of straight lines on the log scale. | Definitions and registration did not change.
+r: Read the annual percent change of each stretch, and the interval for each turning point.
+m: Explaining a turn by an event in that very year when the interval covers several years.
+# equity.ci
+w: You want to know whether a health problem is more common among the poor.
+f: Concentration index = 2 cov(health, rank) / mean.  SII = slope over ranks from 0 to 1.  RII = the ratio of the ends.
+a: The ranking is right. | For a yes/no outcome, a corrected version (Erreygers or Wagstaff) is used.
+r: Below 0 means the outcome is concentrated among the worse off. For an illness that is a disadvantage.
+m: Comparing uncorrected indices for yes/no outcomes between places with different prevalence.
+# equity.decomp
+w: Two groups differ and you want to know how much comes from their characteristics.
+f: Gap = (mean X_A - mean X_B) b* + the rest, where b* are reference coefficients (Blinder-Oaxaca).
+a: The outcome is a straight-line function of the predictors. | The choice of reference group is stated.
+r: The unexplained part mixes different returns, discrimination and everything not measured.
+m: Calling the unexplained part discrimination.
+# equity.maihda
+w: You study several social positions together, such as sex by ethnicity by income.
+f: g(mean of Y) = Xb + u for each combination, u ~ Normal(0, t^2).  VPC = t^2 / total variance.  PCV = share of t^2 explained by adding the main effects.
+a: The combinations are a set of social positions worth comparing. | Their effects are about normal.
+r: The VPC says how much where you stand matters. A PCV near 100% means the effects simply add up.
+m: Reading the effect of a very small combination without its interval.
+# repro.fertility
+w: You have births and women by age.
+f: ASFR = births / women in the age group;  TFR = width x sum of ASFR;  GFR = births / women aged 15 to 49 x 1000.
+a: Births are all registered. | Women are counted in the middle of the year.
+r: The TFR is the number of children a woman would have at this year's rates.
+m: Reading a fall in the TFR as smaller families when women are only having children later.
+# repro.perinatal
+w: You report deaths around birth.
+f: Stillbirth and perinatal rates use total births in the bottom line; neonatal and infant rates use live births; maternal ratio = maternal deaths / live births x 100,000.
+a: Your definition of stillbirth (weeks or weight) is stated and is the same across what you compare.
+r: Few deaths give wide intervals. Do not rank places on them.
+m: Mixing definitions between countries.
+# screen.eval
+w: You report on a round of screening.
+f: Recall = recalled / screened;  detection = cancers found / screened;  PPV = found / recalled;  sensitivity = found / (found + interval cancers), or 1 - interval rate / background rate.
+a: Interval cancers are found by linking to a registry. | The background rate is what would be seen without screening.
+r: High detection is not benefit by itself. It may also be overdiagnosis.
+m: Taking longer survival after screening as proof that it works: lead time and length bias.
+# pharm.sccs
+w: You study a sudden event after a short exposure, such as a vaccine.
+f: Conditional Poisson: IRR = rate in the risk window / rate in the rest of the same person's time, adjusted for age.
+a: Having the event does not change later exposure. | Events do not end observation. | Events repeat independently, or are rare.
+r: Everything fixed in a person, such as sex or genes, cancels out.
+m: Exposure put off because of the event. Add a window before exposure to check.
+# pharm.adherence
+w: You have pharmacy records and want to know who had medicine in hand.
+f: PDC = 100 x days covered / days in the window.  MPR = 100 x days supplied / days in the window.
+a: Medicine collected is taken. | Days supplied is right. | People did not get medicine elsewhere or in hospital.
+r: 80% is a common line, but it is a convention.
+m: Using adherence during follow-up to predict events in the same follow-up.
+# psy.reliability
+w: Several items form one score and you want to know how well they hang together.
+f: Alpha = k/(k-1) x (1 - sum of item variances / variance of the total).  Omega = share of the variance of the total due to the common factor.
+a: The items measure one thing. | Alpha needs every item to be linked equally strongly to it; omega does not.
+r: About 0.7 is enough to compare groups; about 0.9 is asked for decisions on one person.
+m: Taking a high alpha as proof of one dimension. Long scales have high alpha anyway.
+# psy.efa
+w: You do not know how many things a set of items measures.
+f: Item = loadings x factors + unique part, by minimum residual; number of factors by parallel analysis.
+a: Relations between items are straight. | There are enough people, at least 5 to 10 for each item. | KMO above 0.6.
+r: Loadings above about 0.4 show which items belong together.
+m: Confirming the structure in the same data.
+# psy.pca
+w: You want a few patterns out of many related variables, such as foods.
+f: Components are weighted sums of the standardised variables, in order of the variance they hold.
+a: Relations are straight. | The variables suit one summary.
+r: Name a pattern by the variables that load most, and give those loadings.
+m: Treating the name you gave as something you measured.
+# psy.cfa
+w: You have a theory of which item measures what.
+f: Covariance implied by the model against the one observed.  CFI, TLI, RMSEA and SRMR measure the difference.
+a: The model was written before looking at these data. | Items are about normal, or an estimator for ordered items is chosen.
+r: Usual guides: CFI above 0.95, RMSEA below 0.06, SRMR below 0.08. Look at the loadings too.
+m: Adding error correlations until it fits.
+# psy.irt
+w: You want to know how each item works across low and high levels of what is measured.
+f: 2PL: P(yes) = 1 / (1 + exp[-a(theta - b)]), a is discrimination and b difficulty. The graded model has one b for each step.
+a: One dimension. | Given theta, answers to different items are independent.
+r: Items with high a separate people well around their b.
+m: Fitting it with too few people; several hundred are usually needed.
+# pred.model
+w: You want each person's risk, for use on new people.
+f: Risk = 1 / (1 + exp(-Xb)).  C statistic = AUC.  Optimism = average fall from bootstrap sample to original data.  Slope below 1 means predictions are too extreme.
+a: New people are like these. | Predictors are known when the prediction is made. | There are enough events for the number of predictors.
+r: Use the corrected values. Look at the calibration curve before the C statistic.
+m: Reading the coefficients as causes. | Leaving out variable selection when validating.
+# pred.external
+w: A model exists and you test it on other people.
+f: C statistic;  calibration slope and intercept from logit(outcome) = a + b x logit(predicted);  Brier = mean of (predicted - outcome)^2.
+a: The predictions were made without using these data. | The outcome is defined as in the original.
+r: Intercept away from 0: risk is too high or too low all over. Slope below 1: the extremes are too extreme.
+m: Refitting the model and calling that validation.
+# pred.forest
+w: You want predictions and expect curves and interactions.
+f: Average of many trees, each on a bootstrap sample with a random choice of variables at each split.  Out-of-bag error uses people left out of a tree.  SHAP values add up to the prediction minus the average prediction.
+a: New people are like these. | There are many events; forests need more data than regression.
+r: Importance says what the forest uses, not what causes the outcome.
+m: Reporting results on the data used to grow the trees.
+# gen.hwe
+w: You check genotype data before testing for association.
+f: Expected counts n p^2, 2n p(1-p), n (1-p)^2;  chi-square with 1 degree of freedom, and an exact test.
+a: A large population mating at random, without selection or migration.
+r: In controls, a strong departure usually means genotyping errors.
+m: Testing in cases, where a true association can cause a departure.
+# gen.assoc
+w: You test one variant against a yes/no trait.
+f: log odds = b0 + b1 x copies of the allele (additive). Dominant: 1 or 2 against 0. Recessive: 2 against the rest.
+a: People are unrelated. | Cases and controls have the same ancestry, or components are adjusted for.
+r: The additive odds ratio is per copy of the allele.
+m: Trying all models and reporting the smallest p. | Using 0.05 when many variants were tested; 5 x 10^-8 is usual across the genome.
+# gen.mr
+w: Variants change an exposure and you want its effect on an outcome.
+f: IVW = sum(bx by / se^2) / sum(bx^2 / se^2).  Egger adds an intercept.  The weighted median allows up to half the weight to come from invalid variants.
+a: Variants are linked to the exposure. | They share no causes with the outcome. | They act on the outcome only through the exposure.
+r: It is the effect of a lifelong difference in exposure. Compare the methods: if they agree, that is more convincing.
+m: Weak variants. | Overlapping samples. | Reading a non-significant Egger intercept as proof of no pleiotropy.
+# gen.structure
+w: You need to allow for ancestry in genetic data.
+f: Genotypes are centred by 2p and scaled by sqrt[2p(1-p)], then principal components are taken.
+a: Variants are nearly independent; close neighbours were removed. | People are unrelated.
+r: Groups in the plot are groups of ancestry. Use the components as covariates.
+m: Naming the groups without other information.
+# spatial.moran
+w: You want to know whether near places have similar values.
+f: I = (n / sum of w_ij) x sum of w_ij (x_i - m)(x_j - m) / sum of (x_i - m)^2;  Getis-Ord statistic for each place.
+a: The neighbours you chose fit the way the disease spreads. | Values are rates and not counts, or population shows up as clustering.
+r: Near 0 is no pattern, above 0 is clustering. Hot spots tell you where.
+m: Reading many local tests at 0.05 without allowing for their number.
+# spatial.reg
+w: You run a regression on places and near places are alike.
+f: Lag model: y = rho W y + Xb + e.  Error model: y = Xb + u, u = lambda W u + e.
+a: The neighbour matrix is right. | Relations are straight and the same everywhere.
+r: In the lag model a change in one place also moves its neighbours, so read the total effect.
+m: Applying results for areas to people in them.
+# spatial.map
+w: You want to show rates by area.
+f: Value per area, or count / population x multiplier, in classes with equal numbers of areas.
+a: Areas have enough people for a steady rate.
+r: Large areas draw the eye although few people may live there.
+m: Mapping counts, which mostly shows where people live.
+# spatial.scan
+w: You ask whether there is a cluster somewhere, without saying where.
+f: Likelihood ratio = (c/E)^c x [(C-c)/(C-E)]^(C-c) for each circle; p value from the largest ratio in simulated maps (Kulldorff).
+a: Cases follow a Poisson distribution given the population. | Clusters are roughly round.
+r: The p value already allows for all the circles tried. The edge of the circle is not exact.
+m: Looking for a cause only inside the circle.
+# spatial.bym
+w: Areas are small and their rates jump about.
+f: O_i ~ Poisson(E_i x RR_i);  log RR_i = Xb + a spatial effect that leans towards the neighbours (Leroux).
+a: Near areas have similar risks. | Expected counts are right. | The chains have converged.
+r: Use the chance that RR is above 1, and not only the colour.
+m: Reading smoothed values as raw rates: real peaks are pulled down.
+# bias.confounding
+w: You know of a confounder you did not measure and can guess its strength.
+f: RR adjusted = RR observed / {[p1 (RR_CD - 1) + 1] / [p0 (RR_CD - 1) + 1]}.
+a: Its strength and its share in each group are about right. | It has the same effect in exposed and unexposed.
+r: Try values from the literature, from weak to strong.
+m: Trying one set of values that leaves your result standing.
+# bias.misclass
+w: You know how well your exposure or outcome is measured.
+f: True exposed among cases = [observed - (1 - Sp) x total] / [Se - (1 - Sp)], and the same in the others.
+a: Sensitivity and specificity come from a population like yours. | Se + Sp is above 1.
+r: If a corrected cell is negative, those values cannot be right for these data.
+m: Thinking that error of the same size in both groups always pulls towards no effect. That holds on average, for yes/no exposures, and not in every study.
+# bias.selection
+w: Taking part depended on exposure and on outcome.
+f: OR adjusted = OR observed x (S_exposed control x S_unexposed case) / (S_exposed case x S_unexposed control), S being the chance of being selected.
+a: The four chances are about right.
+r: If selection depends on only one of the two, the odds ratio does not change.
+m: Forgetting loss to follow-up, which is selection too.
+# bias.probabilistic
+w: You do not know sensitivity and specificity exactly, but you know a range.
+f: Many draws of Se and Sp from their ranges, each giving a corrected table; the interval is the middle 95% of the results, with random error added.
+a: The ranges hold the true values. | Impossible draws are thrown away.
+r: The interval covers doubt about measurement as well as chance. It is often much wider.
+m: Ranges that are too narrow, which give false comfort.
+# bias.speccurve
+w: Several analyses would have been reasonable.
+f: The same model with every combination of the choices you list; estimates in order of size.
+a: Every choice in the list is defensible. A bad model does not become good by being one of many.
+r: Do most estimates point the same way with a similar size?
+m: Counting how many are significant as if they were separate studies.
+# bias.mnar
+w: You used multiple imputation and worry that the missing are different.
+f: Imputed value + delta, for several values of delta, then pooled with Rubin's rules.
+a: The shift is the same for everyone with a missing value. | Other variables are imputed as before.
+r: Find the shift at which your conclusion changes, and ask whether that much is believable.
+m: Choosing deltas after seeing where the result breaks.
+# econ.tree
+w: You compare options with results that play out soon.
+f: Expected value = sum of probability x value over the branches.  ICER = difference in cost / difference in effect.
+a: Probabilities at each branching add up to 1. | All important results are in the tree.
+r: An option is worth it when the ICER is below what you are willing to pay.
+m: Computing an ICER against the wrong option; compare with the next best.
+# econ.budget
+w: A payer asks what a new intervention will cost in the coming years.
+f: Impact in year t = eligible people x uptake x (cost new - saving - cost old).
+a: Uptake and prices are about right. | Costs are those of the payer.
+r: Look at the first years: money may go out long before savings come in.
+m: Confusing it with value for money. Something can be worth it and not affordable.
+# econ.psa
+w: The inputs of a cost-effectiveness model are uncertain.
+f: Net benefit = willingness to pay x effect - cost.  The curve shows the share of draws in which the new option has the higher net benefit.
+a: The distributions describe what is known. | Inputs are drawn independently unless you say otherwise.
+r: The curve gives the chance that the new option is the better buy at each price.
+m: Reading it as the chance that the decision is right for patients.
+# py.glm
+w: You want the regression from a second program, to confirm the R result or because your team works in Python.
+f: g(mean of Y) = b0 + b1 X1 + ... + bk Xk, as in the R version; odds, risk and rate ratios are exp(b).
+a: The same as for the R version: right link, independent rows, straight relations, and no unmeasured confounding for a causal reading.
+r: The numbers should equal those from R to the decimals shown.
+m: Different reference categories in the two programs, which change the coefficients but not the model.
+# py.survival
+w: You want Kaplan-Meier and Cox results from a second program.
+f: S(t) = product of (1 - d/n);  h(t | X) = h0(t) exp(Xb).
+a: Censoring is unrelated to risk. | Proportional hazards.
+r: Compare with the R version. Small differences come from how ties are handled.
+m: Forgetting that lifelines uses the Efron method for ties and other programs may not.
+# py.boost
+w: You want strong predictions and have a lot of data.
+f: A sum of small trees, each fitted to what the earlier ones got wrong. Performance is measured on folds left out.
+a: New people are like these. | No predictor holds information from after the outcome.
+r: Look at the cross-validated AUC and at calibration.
+m: A predictor that gives the outcome away, which shows as a result too good to be true.
+# py.starsim
+w: You want an individual-based epidemic with a library built for that purpose.
+f: Each day an infectious person passes infection to each contact with the chance you set.
+a: The contact network is like real life. | Parameters are the same for everyone.
+r: Run it several times; one run is one possible course.
+m: Comparing scenarios on a single run each.
+# desc.onegroup
+w: You have one count, often a small one, and want to know how far chance alone could move it.
+f: Exact limits: the values of the true rate (or risk) at which a count this large, or this small, has probability alpha/2. The mid-P interval counts the observed value itself with half weight. SMR = observed / expected.
+a: Cases are independent of each other. | The person-time, the number at risk or the expected count is known without error.
+r: Use the mid-P interval as the main one and the exact interval when you must never fall below the stated confidence. With 20 or more cases all three nearly agree.
+m: Using estimate ± 1.96 standard errors with a handful of cases, which can give a lower limit below zero.
+# desc.ratecalc
+w: You have cases and person-time in two groups, from a paper or your own table.
+f: Rate ratio = (a1/T1) / (a0/T0);  rate difference = a1/T1 - a0/T0. Exact limits treat the exposed cases as a binomial share of all cases.
+a: The rate is constant over the follow-up you added up. | Cases are independent.
+r: Report the ratio and the difference. The ratio says how strong the relation is; the difference says how many cases it means.
+m: Entering people instead of person-time when follow-up differs between the groups.
+# desc.strata
+w: You have a table of counts for each stratum, for example each age group, and want one adjusted estimate.
+f: Mantel-Haenszel odds ratio = sum(a d / n) / sum(b c / n), with matching forms for risks and rates. Standardised ratio = observed exposed cases / cases expected at the rates of the unexposed.
+a: Within a stratum the groups can be compared. | The Mantel-Haenszel summary needs an effect that is about the same in every stratum; the standardised one does not.
+r: Look at the stratum estimates first. If they agree, report the Mantel-Haenszel estimate. If they differ, report them separately or standardise to a named population.
+m: Reading a large p in the test of homogeneity as proof that strata agree. The test has little power.
+# desc.matched
+w: Cases were matched to controls, or exposed people to unexposed ones, and each set has a number in the data.
+f: For pairs, odds ratio = pairs with only the case exposed / pairs with only the control exposed. With more variables: conditional logistic regression, one stratum per set.
+a: Sets were formed by matching before analysis. | Sets are independent of each other.
+r: Only sets whose members differ in exposure carry information, so check how many there are.
+m: Breaking the matching in a case-control study and running an ordinary analysis without the matching variables, which pulls the odds ratio towards 1.
+# desc.paircalc
+w: A paper gives the four pair counts, or the number of exposed controls in each kind of set.
+f: Case-control pairs: OR = u / v. Cohort pairs: RR = (t + u) / (t + v). McNemar: (u - v)^2 / (u + v). Several controls: Mantel-Haenszel over sets.
+a: Each pair or set was matched. | Sets are independent.
+r: Pairs in which both or neither are exposed do not change the odds ratio; they do count for the risk ratio in a cohort.
+m: Typing counts of people. The table holds pairs.
+# desc.interaction
+w: You want to know whether two exposures together do more than you would expect from each alone.
+f: RERI = RR11 - RR10 - RR01 + 1;  AP = RERI / RR11;  S = (RR11 - 1) / ((RR10 - 1) + (RR01 - 1));  ratio of ratios = RR11 / (RR10 x RR01).
+a: The effects of both exposures are free of confounding. | Both exposures raise risk; if one protects, recode it so that the reference group has the lowest risk.
+r: RERI above 0 means that the joint effect is more than additive, the scale that matters for deciding whom to help first. Report both scales.
+m: Saying that there is or is no interaction without naming the scale. If both exposures have an effect, there is interaction on at least one of the two.
+# desc.interactioncalc
+w: You have the four groups from a paper: neither exposure, the first only, the second only, and both.
+f: Expected joint ratio if effects add: RR10 + RR01 - 1. If they multiply: RR10 x RR01.
+a: All ratios use the group with neither exposure as reference. | Confounding was dealt with in the source.
+r: Compare the observed joint ratio with the two expected ones. Without counts there is no interval, so treat the comparison as a description.
+m: Taking the effect of the second exposure within the exposed as if it were measured against the group with neither.
+# desc.pvalue
+w: You want to see everything a result says, and not only whether it crosses 0.05.
+f: p(RR) is the p-value for each possible ratio RR. The estimate is where p is highest, and the 95% limits are where p = 0.05. Likelihood ratio = L(RR) / L(estimate).
+a: The model behind the estimate is right and there is no bias. | From an interval alone, the log of the estimate is taken as normal.
+r: A narrow curve means a precise study. Compare the p at no effect with the p at an effect that would matter.
+m: Calling a study negative because p is above 0.05 when the curve also gives a high p to an important effect.
+# desc.trend
+w: The exposure has three or more ordered levels and you want to see how risk changes along them.
+f: Mantel trend: chi = sum of scores x (observed - expected cases) / its standard error. Departure from a line = overall chi-squared - trend chi-squared.
+a: Levels have a natural order. | The scores stand for real distances between levels. | No confounding, or the strata you chose deal with it.
+r: Read the level-by-level estimates and the plot before the trend p. A small p for departure says a straight line does not fit.
+m: Taking a small trend p as proof that risk rises at every step. One extreme level can cause it.
+# desc.outcomes
+w: Cases have several diseases or subtypes and share one comparison group.
+f: One odds ratio per disease against the same reference group; an overall test of any relation; a test of whether all odds ratios are equal.
+a: The reference group stands for the people all the cases came from. | Diseases are separate categories.
+r: Look for a clear difference between diseases. The test of equal odds ratios answers that; comparing which ones are significant does not.
+m: Reporting the one disease with the smallest p and not saying how many were tested.
+# desc.previnc
+w: You have prevalence and need incidence or duration, or you want to know what a prevalence ratio says about risk.
+f: Prevalence odds P / (1 - P) = incidence x average duration.
+a: Incidence and duration have been steady. | The disease does not make people move in or out.
+r: Two groups can differ in prevalence because they get the disease more often or because they live with it longer. The table separates the two.
+m: Using the short form P = I x D when more than about one person in ten has the disease.
+# desc.convert
+w: A paper gives an odds ratio and you want a risk ratio, or you need a risk from a rate.
+f: RR = OR / (1 - p0 + p0 x OR);  risk = 1 - exp(-rate x time);  risk from a hazard ratio = 1 - (1 - p0)^HR.
+a: The baseline risk p0 belongs to people like those in the paper. | The rate is constant over the period.
+r: When the outcome is rare the two ratios nearly agree. When it is common the odds ratio is further from 1.
+m: Converting an adjusted odds ratio with one baseline risk and calling the result exact. It is an approximation, and its interval leaves out doubt about p0.
+# desc.stdcompare
+w: You compare two populations of different age and want to know whether the answer hangs on the standard you choose.
+f: Standardised rate = sum(w x rate) / sum(w). The minimum-variance standard uses w = n1 n0 / (n1 + n0).
+a: Every stratum has people in both groups. | The strata deal with the confounding.
+r: If the ratio stays much the same under all standards, choose one and report it. If it moves, the groups differ by different amounts at different ages, and the stratum rates say more.
+m: Comparing standardised rates from two reports that used different standards.
+# desc.mortality
+w: You need to say how deadly a disease is, how much it kills, or what share of deaths it takes, and want to keep these apart.
+f: Mortality rate = deaths from the disease / population. Case fatality = deaths from it / people who have it. Proportionate mortality = deaths from it / all deaths.
+a: Deaths and cases belong to the same people and the same period.
+r: Case fatality describes how severe a disease is. The mortality rate also depends on how many get it.
+m: Concluding that a cause kills more in one place because it takes a larger share of the deaths there. The other causes may simply be rarer.
+# desc.incubation
+w: You know when people were exposed and fell ill, or you know only the onset times and want to date the exposure.
+f: Log-normal, gamma and Weibull curves fitted by maximum likelihood. Exposure window: last onset minus the longest incubation period, to first onset minus the shortest.
+a: For dating the exposure: one short exposure for everyone, and no spread from case to case.
+r: The median and the 95th percentile are the two numbers to report. The 95th percentile helps to set how long to watch people who were exposed.
+m: Fitting onset dates of an outbreak that spreads between people as if they came from one source.
+# desc.ecologic
+w: You have one row per place, with the disease rate and the share of people exposed, but no data on individuals.
+f: Rate = b0 + b1 x share exposed; rate ratio = (b0 + b1) / b0. Log-linear form: exp(b1).
+a: The background rate and the effect are the same in every place. | Places do not differ in other causes that go with the exposure.
+r: Treat the ratio as a reason to do a better study. It often lies far beyond the data, since few places have 0% or 100% exposed.
+m: Concluding that exposed people have the higher risk because exposed places do. The people who fell ill may not have been exposed.
+# burden.ypll
+w: You want to rank causes of death in a way that gives more weight to deaths at young ages.
+f: Years lost = sum of deaths x (limit age - age at death), for deaths before the limit; the midpoint stands for each age group.
+a: Deaths in an age group fall around its midpoint. | Everyone would have lived to the limit age.
+r: Compare the ranking by years lost with the ranking by deaths. Injuries usually move up and chronic diseases down.
+m: Comparing figures worked out with different limit ages, such as 65 and 75.
+# occ.pmr
+w: You have death certificates for a group of workers, but do not know how many were employed.
+f: PMR = observed deaths from a cause / (all observed deaths x share of that cause in the reference). Mortality odds ratio = (a / b) / (c / d), against causes unrelated to the job.
+a: The mix of other causes is like that of the reference. | For the mortality odds ratio, the comparison causes have nothing to do with the exposure.
+r: The PMRs of all causes average out near 1, so a high one can come from a low one elsewhere. Read the mortality odds ratio beside it.
+m: Reading a high PMR as a high death rate. Healthy workers can have a low rate for every cause and still a PMR above 1 for some.
+# burden.pafcases
+w: You have an adjusted relative risk and know how many cases were exposed at each level.
+f: PAF = sum over levels of (share of cases at the level) x (RR - 1) / RR.
+a: The relative risk is causal and adjusted. | All levels are compared with the same unexposed group.
+r: The share of cases that would not have occurred at this time without the exposure. Fractions of different causes can add up to more than 100%.
+m: Putting an adjusted relative risk into the formula that uses the prevalence in the population. With confounding that gives the wrong answer.
+# burden.strategy
+w: You need to choose between treating the few at high risk and shifting everyone a little.
+f: Cases = sum of people x risk in each group. High risk: the top groups move to a lower risk. Whole population: a share of every group moves down one group.
+a: Risk falls as soon as the exposure falls. | The relative risks are causal.
+r: Compare cases prevented and how many people each plan has to reach. Many people at slightly raised risk often give more cases than a few at high risk.
+m: Judging a plan by the benefit to one person. A plan can do much for the population and little for each member.
+# burden.effectiveness
+w: You know how well a treatment works in trials and want to know what it will do in real life.
+f: Effectiveness = efficacy x coverage at each step. Number to reach = 1 / (risk x effectiveness).
+a: People lost at a step get no benefit. | Those who drop out have the same risk as those who stay.
+r: The lowest step limits everything after it, so that is where the most can be won.
+m: Applying each percentage to the whole population. Each one applies to those who passed the step before.
+# env.risk
+w: You have measured a substance in water, food, air or soil and need to judge the danger to health.
+f: Daily dose = concentration x intake x frequency x years / (body weight x averaging time). Hazard quotient = dose / reference dose. Cancer risk = dose x slope factor.
+a: People take in the substance as described. | Risks from different substances can be added. | At low doses cancer risk is in proportion to dose.
+r: A hazard quotient below 1 means that no harm is expected. Cancer risks between 1 in 1,000,000 and 1 in 10,000 are usually judged case by case.
+m: Reading the cancer risk as a count of real cases. The slope factor is an upper estimate made to protect people.
+# surv.lifetable
+w: You know only in which interval people died or left the study, or you want one row per year.
+f: Risk in an interval q = d / (n - w/2); survival S = product of (1 - q).
+a: People who leave do so evenly through the interval. | Leaving has nothing to do with the risk of the event.
+r: Read the survival column at the times that matter. Greenwood's formula gives the interval.
+m: Intervals so wide that risk changes a lot inside them.
+# surv.lifetablecalc
+w: You have the numbers who started, died and left in each interval from a report.
+f: q = d / (n - w/2);  S = product of (1 - q);  rate = deaths / person-time;  exponential survival = exp(-rate x time).
+a: As for the life table: leaving is unrelated to risk and spread over the interval.
+r: The two ways of reaching survival should be close. A gap means that the rate changed over time.
+m: Leaving out those who withdrew, which makes survival look worse than it was.
+# surv.lexis
+w: People are followed for years, grow older, and some become exposed along the way.
+f: Each person's follow-up is cut at the band limits and at the start of exposure. Rate = events / person-years in each cell; the rate ratio comes from a Poisson model with age and period.
+a: The rate is constant within a cell. | The date of first exposure is correct.
+r: Time before the exposure counts as unexposed, also for people who were exposed later.
+m: Counting everybody who was ever exposed as exposed from the start. They had to survive until then, so the exposure looks protective.
+# clin.sequential
+w: A programme uses two tests, one after the other or both at once.
+f: Both must be positive: sensitivity = Se1 x Se2, specificity = 1 - (1 - Sp1)(1 - Sp2). Either is enough: sensitivity = 1 - (1 - Se1)(1 - Se2), specificity = Sp1 x Sp2.
+a: Among people with the disease, and among those without it, the two results are unrelated, unless you type a correlation.
+r: Asking for two positives gives fewer false alarms and misses more disease. Accepting either does the opposite.
+m: Assuming independent errors for two tests that measure the same thing. The gain is then smaller.
+# clin.agreementcalc
+w: You have the cross-table of two raters or methods and no file with one row per person.
+f: Kappa = (po - pe) / (1 - pe). Weighted kappa gives part credit for near misses. Positive agreement = 2a / (2a + b + c).
+a: Each subject was rated once by each rater. | Subjects are independent.
+r: Give the table and the percentage agreement next to kappa. Check whether one rater says yes more often.
+m: Comparing kappas between populations in which the condition is common in one and rare in the other. Kappa depends on how common it is.
+# clin.repeat
+w: The same people were measured two or more times and you want to know how exact a single measurement is.
+f: Within-person SD = sqrt(mean square within). Intraclass correlation = (MSB - MSW) / (MSB + (k - 1) MSW). Two measurements differ by less than 1.96 x sqrt(2) x SD in 95% of people.
+a: The true value did not change between measurements. | The error is about the same for low and high values.
+r: A change in one patient smaller than the repeatability limit may be only measurement error.
+m: Using a correlation coefficient, which stays high when one measurement is always 10 units above the other.
+# clin.levels
+w: The test gives more than yes or no, such as low, middle and high.
+f: Likelihood ratio of a level = share of the diseased with that result / share of the healthy with it. Odds after the test = odds before x likelihood ratio.
+a: The people studied have the same mix of disease severity as those you will test.
+r: A likelihood ratio above 10 or below 0.1 changes the picture a lot. Near 1, the result tells you nothing.
+m: Joining the middle results to the positives or the negatives, which throws away information.
+# clin.trial
+w: In your trial some people did not take the treatment they were assigned, or took the other one.
+f: Intention to treat: compare by assignment. Effect in compliers = difference in outcome by assignment / difference in treatment received by assignment.
+a: Assignment was random. | For the effect in compliers: assignment works only through the treatment, and nobody does the opposite of what they were assigned.
+r: Report the intention-to-treat result first. The effect in compliers says what the treatment does for those who take it because they were assigned to it.
+m: Making the per-protocol result the main one. People who follow the plan differ from those who do not.
+# clin.crossover
+w: Each person received both treatments, in random order.
+f: Treatment effect = half the difference between the two orders in the mean of (period 1 - period 2).
+a: The first treatment has worn off before the second starts. | The condition is stable.
+r: The comparison is within people, so it needs fewer of them than a trial with two groups. Look at the carry-over check as well.
+m: Trusting the test for carry-over. It has little power, so a long enough pause between treatments has to be planned.
+# clin.factorial
+w: One trial tests two treatments, and people get neither, one or both.
+f: Effect of A = average over the two levels of B of (with A - without A). Interaction = the difference between those two effects.
+a: Both treatments were assigned at random. | The overall effects assume that A works about the same with and without B.
+r: If the interaction is small, you get two answers from one trial. If it is large, report the effect of each combination.
+m: Planning the size for the two main effects and then drawing firm conclusions about the interaction, which needs about four times as many people.
+# pharm.casetime
+w: You study a short effect of a medicine and compare each patient with their own earlier time.
+f: Case-crossover OR = exposed only at the event / exposed only earlier. Case-time-control OR = the same ratio in cases / the ratio in controls.
+a: The effect is brief and starts quickly. | The trend in use is the same in cases and controls. | No other cause changed between the two times.
+r: The controls show the trend that has nothing to do with the event. Dividing by it takes the trend out.
+m: Using it for a medicine taken all the time, because then hardly anyone changes exposure.
+# surveil.vaccine
+w: You want to know how much a vaccine lowers the chance of disease in practice.
+f: Effectiveness = 1 - RR (cohort), 1 - rate ratio, or 1 - OR (case-control, test-negative). Screening method: 1 - [PCV / (1 - PCV)] x [(1 - PPV) / PPV].
+a: Vaccinated and unvaccinated people meet the infection equally often. | In a test-negative study, the vaccine does not change the risk of the other illnesses.
+r: 70% means that vaccinated people had 70% fewer cases than they would have had without the vaccine. A lower limit below zero means the data also fit a harmful effect.
+m: Being alarmed that many cases were vaccinated. When nearly everyone is vaccinated, most cases will be too.
+# surveil.herd
+w: You want to know what share of people must be immune to stop an infection from spreading.
+f: Threshold = 1 - 1/R0. Coverage needed = (1 - 1/R0) / vaccine effectiveness.
+a: Everybody mixes with everybody. | Immunity lasts and is spread evenly over the population.
+r: If the coverage needed is above 100%, this vaccine alone cannot stop the spread.
+m: Taking an average coverage above the threshold as safe. Outbreaks start in groups where coverage is low.
+# surveil.recapture
+w: Two or three registers each miss some cases, and you want the true total.
+f: Two lists: N = (n1 + 1)(n2 + 1) / (m + 1) - 1. Three lists: log-linear models with and without dependence between lists.
+a: Nobody entered or left the population. | People were linked correctly between lists. | Every case could be on each list. | Two lists: being on one does not change the chance of being on the other.
+r: Look at how complete each list is and at how much the total differs between models.
+m: Using two lists that feed each other, such as hospital and laboratory. The total then comes out too low.
+# gen.caseonly
+w: You have genotype and exposure in cases, and perhaps in controls, and wonder whether they act together.
+f: Case-only odds ratio = (a11 x a00) / (a10 x a01), which estimates RR11 / (RR10 x RR01).
+a: Gene and exposure are unrelated in the source population. | The disease is rare.
+r: The case-only estimate is more precise, but it speaks only of interaction on the multiplicative scale. Compare it with the full table when you have controls.
+m: Using it when the gene changes behaviour, such as a gene that affects how much people smoke.
+# gen.tdt
+w: You have genotyped sick children and their parents.
+f: TDT = (t - u)^2 / (t + u), where t and u count how often heterozygous parents passed on and did not pass on the allele.
+a: Children were chosen because they are ill. | Parents were not chosen by genotype.
+r: The ratio t / u estimates the odds ratio per allele. Only parents with two different alleles count.
+m: Counting parents with two copies of the same allele. They tell you nothing.
+# gen.twins
+w: You have pairs of identical and fraternal twins and want to know how much of the variation goes with genes.
+f: Heritability = 2 (r identical - r fraternal);  shared environment = 2 r fraternal - r identical;  the rest = 1 - r identical.
+a: Both kinds of twins share their surroundings to the same degree. | Genes add up. | Parents did not choose each other for the trait.
+r: A share of the variation in this population at this time. It does not say how much of one person's disease is due to genes.
+m: Taking high heritability to mean that a disease cannot be prevented.
+# gen.linkage
+w: You followed a disease and a marker through families.
+f: LOD(theta) = log10 of [theta^R (1 - theta)^NR / 0.5^(R + NR)].
+a: The way the disease is inherited is known. | Everyone's status is certain. | Families are independent.
+r: A LOD of 3 or more is the usual sign of linkage, and -2 or less rules it out at that distance.
+m: Adding up families whose disease comes from different genes, which can hide a true linkage.
+# bias.matrix
+w: The exposure has three or more levels and people may have been put in the wrong one.
+f: Observed counts = error matrix x true counts, so true counts = inverse matrix x observed counts.
+a: The error percentages are right for these people. | Cases and controls make the same errors unless you give a second table.
+r: Compare the odds ratios before and after. Errors between levels can raise the middle odds ratios, also when cases and controls make the same errors.
+m: Assuming that equal errors always pull every odds ratio towards 1. That holds for two levels only.
+# bias.prevalence
+w: A survey used an imperfect test and you want the true prevalence.
+f: True prevalence = (positive share + Sp - 1) / (Se + Sp - 1).
+a: Sensitivity and specificity hold for the people tested here.
+r: When few people have the condition, specificity decides the answer. A result below zero means that false positives alone could explain every positive.
+m: Taking sensitivity and specificity from hospital patients and using them in a survey of healthy people.
+# bias.multiple
+w: More than one bias may be at work, and you want a single range that includes them all.
+f: Draw each bias value from its range, undo the biases one after the other, repeat many times, and take the median and the 2.5th and 97.5th percentiles.
+a: The ranges say what you really believe. | Biases acted in the order confounding, selection, misclassification.
+r: Compare the width with that of the ordinary interval. If it is much wider, more people would not make the answer much more certain.
+m: Choosing ranges that give the result you want. Set them before you look, and say where they come from.
+# bias.measurement
+w: The exposure is a number measured with error, and some people have a better or a repeated measurement.
+f: Reliability = slope of the better measure on the one used for everyone. Corrected coefficient = observed coefficient / reliability.
+a: The better measure is right on average. | Its errors have nothing to do with those of the first measure or with the outcome.
+r: The corrected estimate lies further from no effect and has a wider interval. The p-value hardly changes.
+m: Using a second questionnaire as the better measure. People repeat the same mistakes, so the correction is too small.
+# bias.attenuate
+w: You want to know what measurement error did to a published result.
+f: Observed slope = true slope x reliability;  true ratio = observed ratio^(1 / reliability);  sample size needed = size without error / reliability.
+a: Error is random and unrelated to the outcome. | Other variables in the model are measured well.
+r: A reliability of 0.5 turns a true ratio of 2 into about 1.4 and doubles the number of people you need.
+m: Applying this to an exposure with categories, for which the error works in another way.
+# bias.rtm
+w: People were chosen because a value was high, and it fell afterwards.
+f: Expected fall = (1 - r) x SD x z, where z is the density at the cut-off divided by the share above it.
+a: Values follow a normal distribution. | Nothing else changed between the two measurements.
+r: Take the expected fall from the change you saw. Only the rest can be due to treatment.
+m: Judging a programme by the change among high scorers without a comparison group.
+# bias.negcontrol
+w: You have an outcome or an exposure that cannot be related to the cause you study.
+f: One control: corrected ratio = ratio / ratio of the control. Several: the mean and spread of their log ratios give the bias that is taken out.
+a: The control suffers the same bias as the main result. | Its true ratio is 1.
+r: A control far from 1 shows bias. A control near 1 is comforting, but shows only that the biases it shares are small.
+m: Picking a control that the exposure may affect after all.
+# reg.prior
+w: Earlier studies or plain knowledge make some effects much more believable than others.
+f: Posterior mean = weighted average of the prior and the estimate on the log scale, with weights 1 / variance.
+a: The prior was chosen before you saw the result. | Estimate and prior are about normal on the log scale.
+r: The posterior is what someone who held this prior should now believe. Check the p for conflict: a small one says that the data and the prior disagree.
+m: Choosing the prior after seeing the data.
+# reg.influence
+w: You want to be sure that a handful of people do not carry the result.
+f: DFBETA = estimate from everyone - estimate without this person. The model is then fitted again without the few with the largest values.
+a: The model is the one you mean to report.
+r: If dropping a few people changes the conclusion, check their data and report both results.
+m: Deleting influential people for that reason alone. Influence is a reason to look, and an error in the data is a reason to correct.
+# reg.fracpoly
+w: The exposure is a number and its relation with the outcome may be curved.
+f: Y = b0 + b1 x^p + b2 x^q, with p and q chosen from -2, -1, -0.5, 0 (log), 0.5, 1, 2, 3.
+a: The exposure is above zero, or is shifted so that it is. | The curve is smooth.
+r: The test says whether a curve fits better than a line. Then read the plot; single coefficients mean little.
+m: Trusting the ends of the curve, where a few people decide its shape.
+# reg.wcr
+w: People come in clusters, and the size of a cluster goes with the outcome.
+f: Take one member of each cluster at random, fit the model, repeat many times. Estimate = mean of the estimates; variance = mean variance - variance between the estimates.
+a: There are many clusters. | Members are alike in how they came to be in the data.
+r: The answer is about a typical member of a typical cluster, so people with many members do not dominate.
+m: Using few resamples. The variance can then come out negative or change from run to run.
+# reg.twophase
+w: Everyone has the cheap data, and a costly measurement was made in a chosen part of them.
+f: Each measured person counts for 1 / (chance of being chosen in their stratum).
+a: Within each stratum the measured people were a random sample. | No stratum was left without any.
+r: Compare with the analysis that ignores the weights. A gap shows what the choice of people did to the result.
+m: Leaving out the strata that decided who was measured.
+# causal.gest
+w: You trust a model for who gets exposed more than a model for the outcome.
+f: Find the effect psi for which H = Y - psi x exposure is unrelated to the exposure, given the confounders.
+a: All confounders are measured. | The model for the exposure is right. | The exposure adds a fixed amount to the outcome, or one that differs by the variable you named.
+r: Psi is the change in the mean outcome caused by exposure. The plot shows the values of psi that the data do not rule out.
+m: Reading it as adjusted for confounders that were never measured.
+# meta.extract
+w: Papers report intervals or p-values and you need standard errors for a meta-analysis.
+f: SE = ln(upper / lower) / (2 x 1.96), or |ln(estimate)| / z from the p-value. Per unit: divide both by the difference in exposure.
+a: Limits are symmetric on the log scale. | The p-value tests no effect and is given with enough digits.
+r: Check that the estimate lies in the middle of its limits on the log scale. If not, there is a typing error or an exact interval.
+m: Using p = 0.05 when the paper says p < 0.05.
+# meta.dose
+w: Studies report a ratio for several dose categories, all against the same reference group.
+f: Generalised least squares of ln(ratio) on dose, allowing for the shared reference group (Greenland and Longnecker).
+a: The relation is a straight line on the log scale. | The dose you typed stands for the category.
+r: One slope per study and a pooled slope, as the ratio for each extra unit of dose.
+m: Treating the categories of one study as separate studies, which makes the result look too precise.
+# design.ratio
+w: Cases are few or costly and you want to know how many controls to look for.
+f: Precision with r controls per case, relative to unlimited controls = r / (r + 1). Cheapest ratio = sqrt(cost of a case / cost of a control).
+a: Controls come from the same people as the cases. | The rule is exact near an odds ratio of 1.
+r: Going from one to two controls helps a lot. Beyond four, more cases help far more than more controls.
+m: Collecting ten controls per case when more cases could be found.
+# design.match
+w: You have a list of cases and possible controls and want controls who resemble the cases.
+f: For each case, controls with the same categories and a value within the distance you set are drawn at random. Frequency matching draws controls so that the groups have the same make-up.
+a: The matching variables are known for everybody before selection. | They are confounders and not results of the exposure.
+r: Check how many cases found all their controls. Those without a match are lost.
+m: Matching on something that lies between exposure and disease, or on so many things that hardly anyone fits.
+# design.response
+w: A survey is finished and you need to report who took part and what the rest could change.
+f: Response rate = interviews / everyone eligible. Widest range: all who did not respond without the condition, to all with it.
+a: Every person you approached has one final status.
+r: Look at the range of the result under modest differences between responders and the rest, and then at the extremes.
+m: Taking a high response rate as proof that there is no bias, or a low one as proof that there is.
+# design.interim
+w: A committee will look at the data of a trial before it ends.
+f: O'Brien-Fleming type: error spent by information t = 2 (1 - F(z / sqrt(t))). Pocock type: alpha x ln(1 + (e - 1) t).
+a: The looks are set by the number of events or people, and not by what the results show.
+r: O'Brien-Fleming limits are strict early and leave the last test nearly unchanged. Pocock limits stop earlier and ask more at the end.
+m: Testing at p < 0.05 at each look. Five looks give about 14% false alarms.
+# spatial.focus
+w: People suspect a plant, a mast or a road of causing disease nearby.
+f: Stone's test: the largest ratio of observed to expected cases within any distance. P comes from random maps with the same expected counts.
+a: Expected counts allow for age and other known causes. | The source was suspected before anyone saw where the cases live.
+r: A small p says that rates are higher close to the source. It does not say why.
+m: Drawing the circle around the cases first and testing it afterwards.
+# learn.casecontrol
+w: You want to see why the same odds ratio can mean three different things.
+f: Controls from people without disease at the end: odds ratio. From everyone at the start: risk ratio. From person-time: rate ratio.
+a: Controls are chosen without regard to exposure. | The cohort is made up and the counts are the expected ones.
+r: Raise the risk and see how the three results move apart. When the disease is rare they are the same.
+m: Thinking that every case-control study needs a rare disease.
+# learn.matching
+w: You want to see what matching does in a case-control study.
+f: Crude odds ratio from the matched data against the Mantel-Haenszel odds ratio within the matching variable.
+a: The population is made up and has no effect except the ones you set.
+r: The crude ratio stays wrong after matching. The analysis that keeps the matching gives the true value.
+m: Believing that matching has taken care of confounding, so that the analysis can ignore it.
+# learn.causes
+w: You want to understand why the strength of a cause differs between populations.
+f: Disease occurs when all the parts of at least one complete set are present. Risk = 1 - product over the sets of (1 - chance that the set is complete).
+a: The parts occur independently of each other in this demonstration.
+r: Make a partner cause more common and watch the relative risk of the other rise, although its biology has not changed.
+m: Expecting the shares due to different causes to add up to 100%.
+# learn.collapsibility
+w: You want to see an odds ratio change after adjustment when there is no confounding at all.
+f: Risk in each group comes from odds x OR; the overall odds ratio is worked out from the average risks.
+a: Exposure is unrelated to the other factor, as in a large trial.
+r: The odds ratio over everyone lies closer to 1 than the one within the groups. Risk ratio and risk difference behave as averages.
+m: Taking every change in an odds ratio after adjustment as proof of confounding.
+# learn.ecologic
+w: You want to see how a comparison of places can mislead about people.
+f: Slope between places against the risk difference between people within places.
+a: The places are made up, with the individual effect you set.
+r: Let the background risk go along with the exposure and see the slope between places change sign while the effect in people stays the same.
+m: Drawing conclusions about people from a scatter plot of countries.
+# learn.screening
+w: You want to see why survival after screening looks better even when nobody lives longer.
+f: Survival is counted from diagnosis, so earlier diagnosis adds lead time. Slow disease is found more often (length time). Some would never have caused harm (overdiagnosis).
+a: The disease course is simulated, and finding the disease early changes nobody's date of death.
+r: Survival improves although nobody lives longer. The death rate stays the same, so that is the number to trust.
+m: Judging a screening programme by five-year survival.
+# learn.immortal
+w: You want to see how a useless treatment can seem to save lives.
+f: People must survive until the treatment starts. Counting that time as treated lowers the rate in the treated.
+a: The treatment has no effect unless you give it one.
+r: Lengthen the wait before treatment and see the false benefit grow. Counting the waiting time as untreated removes it.
+m: Comparing ever-treated with never-treated people from the first day.
+# desc.means
+w: You want to know whether a measurement, such as blood pressure, is higher in one group than in another, or changes from one visit to the next.
+f: Difference in means, with 95% limits from the Welch t distribution. Paired: the mean of each person's own difference.
+a: People are independent of each other, or each row holds both measurements of one person. | With small groups the values are roughly normal.
+r: Read the difference and its interval first. The test over all groups says only that some group is different.
+m: Analysing two measurements of the same people as if they came from different people.
+# desc.correlation
+w: You want to see how closely two measurements move together, and whether a few extreme people cause it.
+f: Pearson r measures closeness to a straight line. Spearman uses ranks. Limits come from atanh(r).
+a: People are independent of each other. | For Pearson, the relation is a straight line.
+r: Compare the rows. If r falls a lot without the extreme values, a few people carry the result. If it falls in the middle half, that is the effect of a narrow range.
+m: Taking a high correlation between two instruments as proof that they agree.
+# desc.compare
+w: Two or more estimates look different, for men and women or in two studies, and you want to test the difference itself.
+f: Ratio of ratios = exp(b1 - b2), with standard error sqrt(SE1^2 + SE2^2).
+a: The estimates come from different people. | They measure the same thing on the same scale.
+r: An interval of the comparison that includes 1 (or 0 for differences) means the data are compatible with equal effects. To claim equivalence, the whole interval must lie inside the margin you entered.
+m: Saying that effects differ because one is significant and the other is not.
+# desc.explained
+w: You adjusted for a factor and want to say how much of the excess risk it accounts for.
+f: Excess explained = (crude - adjusted) / (crude - 1).
+a: Both estimates used the same people and the same reference group. | Each factor is measured well.
+r: Half explained means that half of the raised risk disappears on adjustment. A negative value means that adjusting made the association stronger.
+m: Calling the share a mediated effect when the factor is a confounder, or comparing models fitted to different people.
+# desc.multiple
+w: You tested many exposures, outcomes or subgroups, and want to know how many hits to expect by chance.
+f: Expected by chance = number of tests x significance level. Holm and Bonferroni control any false finding, Benjamini-Hochberg the share of false findings.
+a: The tests in the list belong together. | The number of tests includes those you did not report.
+r: Compare the number of significant results with the number expected by chance, then look at which ones remain after correction.
+m: Entering only the significant p values and forgetting the tests that found nothing.
+# desc.permutation
+w: The groups are small or the values are skewed, or you want a test that follows the randomisation of a trial.
+f: p = share of random reshuffles with a difference at least as large as the one seen.
+a: If exposure did nothing, the labels could have fallen on anyone, or on anyone in the same block.
+r: A p of 0.03 says that 3 in 100 shuffles gave a difference this large. The simulation error shows how far p itself may be off.
+m: Leaving out the block when people were randomised, or matched, within blocks.
+# desc.episodes
+w: You have one line per illness with its start and end, and need point prevalence, period prevalence and new cases.
+f: Point prevalence = people ill on a date / population. Incidence counts only illnesses that start in the period.
+a: Every episode in the population is on the list. | The population stays about the same size.
+r: Period prevalence adds the people who were already ill at the start to the new cases. Point prevalence depends on how long people stay ill.
+m: Using a list of people seen at one clinic with the whole town as the population.
+# desc.agecohort
+w: Rates fall or rise with age in a single survey, and you suspect that people born in different years explain it.
+f: Year of birth = calendar year - age. Each diagonal of the table follows one birth cohort.
+a: Age groups and calendar periods are about equally wide. | Diagnosis did not change over the years.
+r: If the lines by birth cohort rise while the lines by calendar year fall, age raises the risk and later generations have higher rates.
+m: Reading the age pattern of one survey as what happens to people as they grow older.
+# desc.ccrates
+w: You have a case-control study and an outside rate, and want rates and differences as well as odds ratios.
+f: Rate in a group = cases / controls x sampling rate, where sampling rate = overall rate x controls / cases.
+a: Controls stand for the population that gave rise to the cases. | The outside rate belongs to that population.
+r: Rates show how much disease goes with each exposure level. The rates of all groups together add up to the rate you entered.
+m: Taking the rate from another age range or country.
+# desc.ecobounds
+w: You have only group data, such as the share of smokers and the number of deaths per area, and want to know what they prove about individuals.
+f: Exposed cases in an area lie between max(0, cases - unexposed) and min(cases, exposed).
+a: The counts of each area are correct.
+r: If the range for the risk ratio includes both harm and protection, the data alone cannot tell the direction. Areas where almost everyone or no one is exposed narrow the range.
+m: Reporting the middle of the range as an estimate.
+# causal.didcalc
+w: A programme started in one area, and you have events and people before and after, there and in a comparison area.
+f: Ratio of changes = (after / before with the programme) / (after / before without it).
+a: Without the programme both areas would have changed in the same way. | People did not move between the areas because of the programme.
+r: A ratio of 0.6 means that the rate fell 40% more than the comparison area would lead you to expect.
+m: Comparing only before and after, when rates were falling everywhere.
+# burden.causation
+w: Someone asks whether an exposure caused the disease of one person, for example in a claim for compensation.
+f: Lowest probability of causation = (RR - 1) / RR.
+a: The relative risk is free of bias and applies to this person. | Exposure prevents no cases.
+r: The first row is a minimum. Every case that exposure only brought forward raises the true probability above it.
+m: Concluding from a relative risk below 2 that exposure was probably not the cause.
+# equity.inequality
+w: You want to describe how unequally income, health care or life expectancy is shared out.
+f: Gini = 1 - 2 x area under the Lorenz curve. Robin Hood = share that would have to be redistributed.
+a: Values are not negative. | Rows are weighted by the people they stand for.
+r: 0 is complete equality. A Gini of 0.3 means that two people drawn at random differ on average by 60% of the mean.
+m: Comparing a Gini between areas with a Gini between households.
+# equity.segregation
+w: You have the number of people of one group in each neighbourhood and want to measure how separately they live.
+f: Dissimilarity = half the sum of the differences between the group's and the others' spread over neighbourhoods.
+a: Each row is one neighbourhood. | The neighbourhoods are of similar size in the places you compare.
+r: Dissimilarity is the share of the group that would have to move to be spread evenly. Isolation is the chance that a neighbour belongs to the same group.
+m: Comparing indexes from large districts with indexes from small blocks.
+# equity.deprivation
+w: You need one measure of how poor or rich areas are, to compare health across them.
+f: Score = sum of z scores of the indicators, after a log if the shares are skewed.
+a: A higher value of each indicator means more deprivation, except for those entered as signs of wealth. | Each indicator counts equally.
+r: Areas are divided into fifths by population. Compare health across the fifths, and check that each indicator correlates with the others.
+m: Giving a sign of wealth, such as car ownership, as a sign of deprivation.
+# repro.ttp
+w: You know how many cycles couples needed to conceive and want to compare groups.
+f: ln(chance of conceiving in a cycle) = cycle + ln(fecundability ratio) x exposure.
+a: The ratio is the same in every cycle. | Couples who stopped trying would have done as well as those who went on.
+r: A fecundability ratio of 0.8 means a 20% lower chance in every cycle. Values below 1 mean a longer wait.
+m: Studying only pregnant women, who by definition all conceived.
+# repro.gestation
+w: You want to know in which week of pregnancy the risk of stillbirth is highest.
+f: Risk in a week = stillbirths / fetuses still in the womb when the week begins.
+a: Every pregnancy that reached the first week is counted. | Weeks are dated in the same way for all.
+r: The rate per births falls towards term because early births have a reason. The risk per fetus shows what a pregnancy faces if it goes on.
+m: Using births of the week as the denominator to advise on the timing of delivery.
+# repro.birthweight
+w: Two groups differ in birth weight and in infant deaths, and you want to compare mortality without being misled by weight.
+f: Relative weight = (weight - mean of the main curve) / its SD, for each group.
+a: Term births follow a normal curve. | There are enough births to see deaths at each weight.
+r: If mortality by relative weight is higher in one group everywhere, that group has the higher risk, even if the curves by grams cross.
+m: Adjusting for birth weight in grams, and concluding that smoking protects small babies.
+# nutri.intake
+w: You have a food-frequency questionnaire and a composition table and need daily nutrient intake.
+f: Intake = sum over foods of times a day x portion (g) x content per 100 g / 100.
+a: The table fits the foods people eat. | Everyone eats the same portion size.
+r: The list of foods shows where the nutrient comes from. The last column shows which foods make people differ, which can be other foods.
+m: Mixing up times a day, a week and a month.
+# nutri.validity
+w: You want to know how well a questionnaire ranks people, compared with food records on several days.
+f: Corrected r = observed r x sqrt(1 + (within / between variance) / days).
+a: Records on different days are independent. | Errors in the records and in the questionnaire have nothing in common.
+r: The corrected correlation is what you would see with endless days of records. Values around 0.5 to 0.7 are common for food lists.
+m: Comparing with a second questionnaire that shares the same memory errors.
+# gen.trios
+w: You have the genotypes of sick children and both parents, and want the risk with one and two copies.
+f: ln(expected trios) = pair of parents' genotypes + ln(R1) or ln(R2) for the child's copies.
+a: Parents' genotypes are symmetric within a couple. | Without disease, each allele is passed on half of the time.
+r: R1 and R2 compare children with one or two copies with children without a copy. Effects of the mother's genes work through the pregnancy.
+m: Leaving out trios where the child has no copy of the allele.
+# gen.fprp
+w: A search among many candidates gave a significant finding, and you want to know whether to believe it.
+f: FPRP = p(1 - prior) / (p(1 - prior) + power x prior).
+a: You chose the prior before seeing the result. | The estimate is free of bias.
+r: A value of 0.5 means that the finding is as likely false as true. Below 0.2 it is usually called noteworthy.
+m: Raising the prior after the result came out.
+# gen.kin
+w: You tested volunteers for a rare variant and know which of their close relatives had the disease, and at what age.
+f: Relatives of carriers are carriers about half of the time, so both risk curves can be solved from the two groups of relatives.
+a: Relatives are parents, brothers, sisters or children. | People did not volunteer because of illness in the family.
+r: The curve for carriers is the share who had the disease by each age.
+m: Counting the volunteers themselves among the relatives.
+# gen.combos
+w: You want to see what several common variants with small effects can do together.
+f: Share of people with a combination = product of the shares. Risk = product of the ratios.
+a: The variants are inherited independently. | Their ratios multiply.
+r: Look at how much the numbers of variants overlap between cases and others. A large ratio between extremes can go with poor prediction.
+m: Comparing people who have all variants with people who have none, when hardly anyone is in either group.
+# gen.mdr
+w: You suspect that variants act only in combination and have cases and controls with their genotypes.
+f: Each combination is high risk if its cases / controls exceed the overall ratio. The score comes from people left out of the search.
+a: People are unrelated and come from one population. | There are enough people in most combinations.
+r: Trust the score in people left out and its p value. The score in the people used is always too high.
+m: Reporting the best pair as proven, without new data.
+# surveil.excess
+w: You want the number of deaths or cases above what is normal for the season, during influenza or a heat wave.
+f: Expected = trend + sine and cosine of the time of year, fitted to periods without an epidemic.
+a: Time points are complete and evenly spaced. | The normal pattern repeats every year.
+r: Excess is observed less expected, added up over each epidemic period. Short, small periods can be chance.
+m: Leaving known epidemics in the baseline, which makes the excess too small.
+# surveil.delay
+w: The latest weeks look lower than before, and you want to know whether that is real or only late reporting.
+f: Estimated cases = reported so far / share normally reported after this many days.
+a: Reporting is as fast now as it was before. | The date you enter as today is the date of the last report.
+r: The orange part of the bars is still to come. The newest period has the widest limits.
+m: Announcing a decline from weeks that are still incomplete.
+# surveil.system
+w: You compared a surveillance system with a complete search for cases, or know how many ill people pass each step to a report.
+f: Sensitivity = true reports / all true cases. Multiplier = 1 / product of the shares at each step.
+a: The complete search found nearly every case. | Each step depends only on the one before.
+r: The step that loses the most people is where the system can improve most. The multiplier turns reports into ill people.
+m: Using a multiplier from another country or another disease.
+# pharm.signal
+w: You have counts of side-effect reports and want to see which drug and event occur together more than expected.
+f: PRR = share of the event among the drug's reports / its share among all other reports.
+a: Other drugs show the normal share of the event. | Duplicate reports were removed.
+r: With few reports the ratio jumps around, so read the lower limit of the information component. Above 0 it counts as a signal.
+m: Reading the ratio as a risk. Nobody knows how many people took the drug without a problem.
+# ts.season
+w: You want to test whether births, deaths or cases depend on the time of year, and when they peak.
+f: ln(expected) = a + A cos(time of year - peak). Peak to low ratio = exp(2A).
+a: The year has one peak and one low point. | The number of people at risk is steady, or given.
+r: Look at the ratio between peak and low point, and at the last test. A low p there means that one smooth wave does not fit.
+m: Ignoring that months have different lengths, or that births have a season of their own.
+# spatial.nn
+w: You have the homes of cases and controls and want to know whether cases live closer together than chance would allow.
+f: T = number of cases among the k nearest neighbours of every case, compared with shuffled labels.
+a: Controls are a random sample of the people at risk. | Coordinates are correct for all.
+r: A ratio of 1.3 means 30% more cases among neighbours than chance gives. The p value is one-sided.
+m: Choosing the number of neighbours with the lowest p.
+# spatial.besag
+w: You have small areas with cases and people, and look for places where a few people had many cases.
+f: Areas are added from the nearest outwards until k cases are reached. p = Poisson chance of k or more cases there.
+a: Cases are independent. | Without clusters the risk is the same everywhere, or follows the expected numbers.
+r: Compare the number of centres below the chosen p with the number expected by chance before looking at single clusters.
+m: Setting k after seeing the map.
+# screen.leadtime
+w: You want to know how much earlier screening finds a disease, and what that alone does to survival.
+f: Detectable phase = prevalence at the first screen / incidence without screening.
+a: Incidence is steady and comes from people without screening. | The first round reached people who had not been screened.
+r: Lead time is about half of the phase. The survival table shows how much five-year survival rises when nobody lives a day longer.
+m: Taking better survival in screened patients as proof of benefit.
+# screen.trial
+w: You have deaths in people offered screening and in a comparison group, and want the effect and the number to screen.
+f: Number needed to screen = 1 / (deaths per person without the offer - with it).
+a: People were allocated at random and analysed as offered. | Causes of death were judged without knowing the group.
+r: The same relative reduction gives very different numbers to screen in low-risk and high-risk groups.
+m: Comparing people who came with people who refused.
+# clin.nof1
+w: One patient can try two treatments in turn, and you want to know which works better for that person.
+f: Difference within each round, then the mean of the differences with a t interval.
+a: Treatments came in random order in each round. | The condition is stable and the effect wears off before the next period.
+r: Compare the mean difference with the smallest difference that matters to the patient, and count in how many rounds it was reached.
+m: Using it for a disease that heals, or for a treatment with lasting effects.
+# clin.rpsft
+w: Many people in the control arm of a trial later took the new treatment, and you want its effect without that switching.
+f: Time without treatment = time off + exp(b) x time on. b is the value for which both arms look alike.
+a: Treatment works as well late as early. | Allocation was random.
+r: A factor of 1.5 means that time on treatment lasts 1.5 times as long as it would have. The corrected hazard ratio is usually further from 1.
+m: Leaving switchers out, or stopping their follow-up at the switch, which breaks the randomisation.
+# data.digits
+w: You want to check whether blood pressures, weights or ages were rounded, and whether observers measure alike.
+f: Chi-square of the last digits against equal shares. Whipple's index for ages: 100 none, 500 all in 0 or 5.
+a: Without rounding each possible last digit is equally common. | Observers saw similar people.
+r: Many values ending in 0 mean rounding. An observer far from the others on the z scale needs a look at the instrument and the training.
+m: Expecting ten equal digits from a scale that shows even numbers only.
+# data.readability
+w: You wrote a questionnaire, a leaflet or a consent form and want to know who can read it.
+f: SMOG grade = 3 + square root of the number of words with three or more syllables in 30 sentences.
+a: The text is English prose with full sentences.
+r: The grade is the years of school needed. For the public, aim for 6 to 8. The list of long words shows what to replace.
+m: Shortening sentences only for the score, so that the meaning suffers.
+# reg.additive
+w: You want adjusted differences in risk or rate, or a relative risk that rises in a straight line with dose.
+f: Risk = a + b1 x1 + b2 x2, or odds or rate = exp(a + covariates) x (1 + b dose).
+a: Effects add up on this scale. | Fitted risks stay between 0 and 1.
+r: The coefficient is extra cases per person, or per person-year. In the dose model it is the extra relative risk for one unit of dose.
+m: Stretching the straight line far below or above the doses that people had.
+# reg.ordinalsteps
+w: The outcome has ordered steps, and the usual proportional odds model does not fit or does not match the question.
+f: Adjacent: each step against the one below. Continuation: going on against stopping, among those who came this far.
+a: One effect holds for all steps.
+r: Check the table by step and the test below it. If the effects differ, report them by step.
+m: Entering the steps in alphabetical order.
+# reg.hier
+w: You study many related exposures, such as foods or jobs, and some estimates look extreme because of small numbers.
+f: Each estimate is a precision-weighted average of itself and the mean of its kind.
+a: Exposures of one kind are expected to act alike. | Kinds were chosen before seeing the estimates.
+r: Imprecise estimates move most. The intervals are narrower because each exposure borrows from its kind.
+m: Making up kinds from the results, for example all exposures that looked harmful.
+# reg.smooth
+w: You want to look at the shape of a relation before choosing categories, a line or a spline.
+f: At each point a mean of the people nearby, with weight 1 - (distance / half-width)^2.
+a: People are independent. | There are enough of them along the whole range.
+r: Follow the middle of the curve and distrust its ends. Try another width to see which bends stay.
+m: Picking the width that shows the shape you hoped for.
+# reg.bootstrap
+w: You doubt the usual intervals of a regression, because of unequal spread, skewed data or people in clusters.
+f: Limits are the 2.5th and 97.5th percentile of estimates refitted in resampled data. BCa corrects for bias and skewness.
+a: People, or clusters, are a random sample. | There are at least about 30 of them.
+r: If the three intervals agree, the usual one is fine. If the bootstrap is wider, use it.
+m: Drawing single people when they come in families or clinics.
+# reg.average
+w: Several sets of covariates are defensible, and you do not want to bet on one.
+f: Average = sum of weight x estimate, with weights from AIC or BIC.
+a: All covariates are allowed to be adjusted for. | One of the models is roughly right.
+r: The averaged interval includes the doubt about the model. A wide spread of estimates in the figure shows that the choice of covariates matters.
+m: Letting the weights drop a known confounder. Keep it in all models.
+# reg.within
+w: People belong to families, schools or areas, and you want to separate a person's own exposure from that of the group.
+f: Within = effect of the difference from the group mean. Between = effect of the group mean. Context = between - within.
+a: Groups have at least two members with different exposures. | The within effect is the same in all groups.
+r: The within effect is free of anything that members of a group share. A context effect far from 0 says that the group matters, or that groups differ in other ways.
+m: Using plain random effects when the two effects differ.
+# reg.joint
+w: You want one test for a factor with several categories, or for two exposures together.
+f: Likelihood ratio chi-square = 2 x (log likelihood with - without the terms).
+a: The model is right for the other variables.
+r: The ellipse holds the pairs of values that the data allow at 95%. If the point for no effect lies outside, the exposures matter together.
+m: Testing each category alone and reporting the one with the lowest p.
+# causal.scores
+w: You want to adjust for many confounders with one score, by strata or as a covariate, and compare the answers.
+f: Propensity score = chance of exposure given the confounders. Outcome score = risk if unexposed given the confounders.
+a: All confounders are in the score. | Exposed and unexposed people overlap in every stratum.
+r: The methods should give similar answers. If they do not, look at the balance table and at strata with few people.
+m: Putting variables into the score that exposure itself changes.
+# occ.lag
+w: Exposure takes years to cause disease, and you want to know which lag or period of exposure matters.
+f: One model for each lag, with exposure counted only up to that many years ago. The best lag has the lowest deviance.
+a: Job histories are complete. | The effect of exposure adds up over time.
+r: All lags within 3.84 of the best one are compatible with the data. The windows show when exposure mattered most.
+m: Reporting only the best lag, as if it had been chosen beforehand.
+# bias.grid
+w: An unmeasured confounder, selection or misclassification may explain your odds ratio, and you want to see for which values.
+f: Adjusted odds ratio = observed odds ratio / bias, worked out for each combination of assumptions.
+a: One confounder with two levels, or the same kind of error in all people. | It does not change the effect of exposure.
+r: Find the cells where the odds ratio reaches 1 and judge whether such values are believable.
+m: Showing only the cells that support your result.
+# bias.confmis
+w: You adjusted for a confounder that was measured with error, such as smoking from medical records.
+f: True count = (recorded count - false positives) / (sensitivity + specificity - 1), in each group.
+a: Errors in the confounder do not depend on exposure or disease. | You know sensitivity and specificity from a validation study.
+r: The corrected odds ratio shows where full adjustment would have ended. The gap to the usual adjusted value is residual confounding.
+m: Believing that adjusting for a badly measured confounder removes it.
+# design.precision
+w: You plan a study and care about how narrow the interval will be, more than about a test.
+f: Upper / lower limit = exp(2 x 1.96 x standard error of the log ratio).
+a: The risk in the unexposed and the ratio come out as you expect.
+r: Halving the width needs about four times as many people. The figure shows where more people stop helping much.
+m: Forgetting people who drop out. Enter the share you expect to lose.
+# design.ss_interaction
+w: The main question of your study is whether an effect differs between two groups.
+f: Variance of ln(ratio of odds ratios) = sum of 1 / expected count over the eight cells.
+a: Exposure and the second factor are independent in the controls, unless you say otherwise. | The interaction is on the ratio scale.
+r: Compare with the number needed for the average effect. The factor of four or more is normal.
+m: Planning for the main effect and promising subgroup results.
+# meta.pvalues
+w: Studies report only p values and directions, so that a normal meta-analysis is not possible.
+f: Fisher: -2 x sum of ln(p) has a chi-square distribution with 2 x studies df. Stouffer: sum of z / sqrt(studies).
+a: The studies are independent. | P values are exact and two-sided.
+r: A small p says that at least one study found something real. It says nothing about the size.
+m: Counting significant studies and calling the majority the answer.
+# learn.misclass
+w: You want to see what errors in measuring exposure do to an odds ratio.
+f: Recorded exposure = sensitivity x exposed + (1 - specificity) x unexposed, in cases and in controls.
+a: The numbers show what a very large study would find.
+r: Keep the errors equal and watch the ratio move towards 1. Then let cases remember better than controls and see it move either way.
+m: Assuming that errors always hide an effect.
+# learn.stage
+w: You want to understand how survival in every stage can improve while nobody lives longer.
+f: A better test moves some patients from the low to the high stage. The total does not change.
+a: Treatment and deaths are the same under both tests.
+r: The moved patients do worse than the others in the low stage and better than those in the high stage, so both averages improve.
+m: Comparing survival by stage between decades with different scanners.
+# learn.cutoff
+w: You want to see what is gained and lost when the cut-off of a test is moved.
+f: Two normal curves, one for healthy and one for ill people. Sensitivity and specificity are the areas beyond the cut-off.
+a: Test values follow a normal curve in both groups.
+r: Lower the cut-off: fewer cases are missed and more healthy people get a false alarm. Predictive values also depend on how common the disease is.
+m: Choosing a cut-off without asking what a missed case and a false alarm cost.
+# learn.kappa
+w: Kappa came out low although two observers agreed most of the time.
+f: Kappa = (agreement - agreement by chance) / (1 - agreement by chance).
+a: Both observers have the same sensitivity and specificity everywhere, and err independently.
+r: Move the prevalence towards 0 or 100% and see kappa fall, although the observers are as good as before.
+m: Judging observers by kappa alone.
+# learn.types
+w: You want to see what a causal effect is, and how confounding arises even without chance.
+f: Four kinds of people: always ill, harmed by exposure, protected by exposure, never ill. Effect = harmed - protected.
+a: One person's exposure does not affect another person.
+r: The study compares two groups. The effect compares the same group with itself. They are equal only if both groups would have had the same risk without exposure.
+m: Believing that an average effect of zero means nobody is affected.

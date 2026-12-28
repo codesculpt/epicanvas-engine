@@ -1,0 +1,620 @@
+"method","kind","check","expected","got","tolerance","pass"
+"desc.proportion","analytic","prevalence 59/189",31.2169312169312,31.217,0.06,TRUE
+"desc.crosstab","cross","chi-square against stats::chisq.test",21.7790192803496,21.779,0.006,TRUE
+"data.compute","analytic","computed column equals bwt / 1000",2.9445873015873,2.9445873015873,1e-09,TRUE
+"data.filter","analytic","rows kept by age >= 20",138,138,0,TRUE
+"data.filter","analytic","removing the steps restores the imported data",189,189,0,TRUE
+"clin.roc","analytic","area under the curve equals the Mann-Whitney statistic / (n1 n0)",0.613102998696219,0.613,6e-04,TRUE
+"clin.agreement","analytic","Cohen's kappa (po - pe) / (1 - pe)",0.0508788159111936,0.051,0.0011,TRUE
+"clin.agreement","analytic","lower limit of kappa under strong agreement, Fleiss, Cohen and Everitt (1969)",0.630064018051283,0.63,0.0011,TRUE
+"clin.agreement","analytic","lower limit of weighted kappa (equal), categories in their own order",0.795847535256356,0.796,0.0011,TRUE
+"clin.agreement","analytic","lower limit of weighted kappa (squared), categories in their own order",0.753173607214,0.753,0.0011,TRUE
+"psy.reliability","analytic","Cronbach's alpha k/(k-1) (1 - sum of item variances / variance of the total)",0.430616923048094,0.431,0.006,TRUE
+"gen.mr","analytic","inverse-variance weighted estimate sum(bx by / se^2) / sum(bx^2 / se^2)",0.438750189182954,0.439,0.0011,TRUE
+"sim.markov","analytic","life years over two cycles from the matrix powers, half-cycle corrected",1.89375,1.894,6e-04,TRUE
+"demo.lifetable","analytic","a constant death rate of 0.02 at every age gives a life expectancy of 1 / 0.02 = 50 years",50,50,0.6,TRUE
+"econ.tree","analytic","expected cost of A = 100 + 0.2 x 500 = 200",200,200,0.006,TRUE
+"econ.tree","analytic","expected effect of A = 0.8 x 10 + 0.2 x 5 = 9",9,9,0.006,TRUE
+"econ.budget","analytic","10,000 eligible, half switching, net extra cost 1,200 each: 6,000,000",6e+06,6e+06,1,TRUE
+"econ.psa","analytic","normal inputs: probability cost-effective = pnorm(mean / sd of the net benefit)",0.738973638142356,0.7394,0.005,TRUE
+"econ.psa","analytic","normal net benefit: EVPI = sd x dnorm(mean / sd) - mean x pnorm(-mean / sd)",123.338598741018,123.2594,3,TRUE
+"sim.des","analytic","Erlang C formula for two staff: share of patients who wait",75.7575757575758,75.75,1.5,TRUE
+"sim.des","analytic","Erlang C formula: mean wait in minutes",22.7272727272727,22.89,1.5,TRUE
+"sim.semimarkov","analytic","constant rates: mean years well = (1 - exp(-(a + b) T)) / (a + b)",12.5363367392431,12.544,0.05,TRUE
+"sim.semimarkov","analytic","constant rates: share ever ill = a / (a + b) x (1 - exp(-(a + b) T))",62.6816836962156,62.643,0.3,TRUE
+"sim.microsim","cross","with a hazard ratio of 1 the microsimulation agrees with the semi-Markov model (mean years well)",12.544,12.519,0.08,TRUE
+"env.mixture","analytic","the mixture effect is the sum of the coefficients of the exposures coded as quantiles (stats::lm)",0.457079731023773,0.457,0.0011,TRUE
+"equity.decomp","analytic","the gap is the difference in mean birth weight between the two groups",-283.776733254994,-283.777,0.006,TRUE
+"equity.decomp","analytic","explained and unexplained parts add up to the gap",100,100,0.01,TRUE
+"equity.maihda","analytic","data built with purely additive category effects: nearly all between-intersection variation is explained by the separate categories",100,96.97,8,TRUE
+"bias.speccurve","analytic","two optional covariates give 2^2 = 4 specifications",4,4,0.1,TRUE
+"bias.speccurve","cross","the largest estimate equals the largest coefficient among the four models fitted with stats::lm",-269.256978787998,-269.257,0.006,TRUE
+"bias.mnar","cross","with a shift of 0 the result is ordinary multiple imputation, close to the complete-case slope here because values are missing completely at random",0.999025841876914,0.975,0.1,TRUE
+"repro.fertility","analytic","TFR = 5 x sum of age-specific rates = 5 x 9,520 / 20,000 = 2.38",2.38,2.38,0.006,TRUE
+"repro.perinatal","analytic","perinatal mortality = (96 stillbirths + 60 early neonatal deaths) / 12,096 total births = 12.90 per 1,000",12.8968253968254,12.9,0.006,TRUE
+"repro.perinatal","analytic","maternal mortality ratio = 3 / 12,000 live births = 25 per 100,000",25,25,0.006,TRUE
+"screen.eval","analytic","sensitivity by the detection method = 300 / (300 + 90) = 76.92%",76.9230769230769,76.92,0.006,TRUE
+"screen.eval","cross","its exact lower limit against stats::binom.test",72.4174268334729,72.42,0.006,TRUE
+"occ.cohort","analytic","three workers followed 25, 20 and 17 years: 62 person-years in all",62,62,0.006,TRUE
+"occ.cohort","analytic","unexposed time: only worker 1's first year counts as zero cumulative exposure at its start, likewise workers 2 and 3: 3 person-years",3,3,0.006,TRUE
+"causal.gcomp","analytic","without interactions, the standardised difference equals the regression coefficient",1548.24380199961,1548.244,1,TRUE
+"causal.ipw","cross","weighted difference in means against weights computed by hand from stats::glm",224.676308271437,224.676,1,TRUE
+"causal.iv","analytic","one instrument: the estimate equals cov(z, y) / cov(z, x)",0.52593415541822,0.526,0.0011,TRUE
+"reg.growth","cross","extra growth per year in boys (Potthoff and Roy data): lme4 against nlme::lme",0.304829545454546,0.305,6e-04,TRUE
+"surv.recurrent","direct","Andersen-Gill hazard ratio for treatment, bladder cancer recurrences",0.628331771816798,0.628,6e-04,TRUE
+"surv.recurrent","direct","Prentice-Williams-Peterson hazard ratio, strata by recurrence number supplied with the data",0.716419975202255,0.716,6e-04,TRUE
+"causal.msm","analytic","effect of treatment at visit 1 in simulated data (true value 1.5; includes the path through the later confounder)",1.5,1.514,0.15,TRUE
+"causal.msm","analytic","effect of treatment at visit 2 in simulated data (true value 1)",1,1.063,0.15,TRUE
+"causal.tte","analytic","log odds ratio of the per-protocol effect in simulated data with confounding (true value -0.70)",-0.7,-0.572701027484078,0.2,TRUE
+"causal.tte","direct","intention to treat odds ratio against a direct call of TrialEmulation",5.16861460108611,5.169,6e-04,TRUE
+"sim.groups","analytic","reproduction number against the eigenvalue worked out by hand",1.80901699437495,1.81,0.006,TRUE
+"sim.groups","analytic","share ever infected in group a against the multigroup final size equation (%)",77.2293483660339,77.2,0.06,TRUE
+"sim.groups","analytic","share ever infected in group b against the multigroup final size equation (%)",64.2514925477858,64.3,0.06,TRUE
+"sim.dynamics","analytic","logistic growth after 15 years against its closed form",476.237950926268,476.2,0.06,TRUE
+"sim.dynamics","analytic","the loop of logistic growth is reported as changing sign",1,1,0,TRUE
+"sim.behaviour","analytic","with no reaction, share ever infected against the final size equation (%)",89.2645605533425,89.3,0.06,TRUE
+"sim.behaviour","analytic","uptake at the equilibrium of the imitation model (%)",58.7042857142857,58.7,0.006,TRUE
+"reg.glm","direct","coefficient for BMI after multiple imputation against mice::pool",5.96401153615566,5.964,6e-04,TRUE
+"reg.glm","direct","its upper confidence limit against mice::pool",11.0614687998783,11.061,6e-04,TRUE
+"pred.forest","direct","SHAP contributions are reported for each predictor",2,2,0,TRUE
+"desc.2by2","analytic","number needed to harm, 1 / (30/74 - 29/115)",6.5260736196319,6.5,0.05,TRUE
+"causal.dag","analytic","selection caused by exposure and outcome together: no set works",1,1,0,TRUE
+"causal.dag","analytic","case-control sampling: odds ratios only, given the confounder",1,1,0,TRUE
+"causal.dag","analytic","selection on exposure and a cause of the outcome: adjust for that cause",1,1,0,TRUE
+"data.scale","analytic","CES-D total with items 4, 8, 12 and 16 reversed: 16 items of 1 and 4 of 2",24,24,0,TRUE
+"data.scale","analytic","PHQ-9 with every item 3 is 27 and severe",27,27,0,TRUE
+"data.scale","analytic","PHQ-9 entered as 1 to 4: every item 1 scores 0",0,0,0,TRUE
+"data.scale","analytic","WHO-5 total of 5 items of 1, times 4",20,20,0,TRUE
+"data.scale","analytic","EPDS with items 3 and 5 to 10 reversed, every item 3",9,9,0,TRUE
+"desc.2by2","analytic","risk ratio (30/74)/(29/115)",1.6076421248835,1.608,6e-04,TRUE
+"desc.2by2","analytic","odds ratio (30*86)/(44*29)",2.02194357366771,2.022,6e-04,TRUE
+"desc.2by2","analytic","Woolf lower limit of the odds ratio",1.08065960299884,1.081,6e-04,TRUE
+"desc.2by2","cross","uncorrected chi-square against stats::chisq.test",4.92370543436129,4.924,6e-04,TRUE
+"desc.2by2calc","analytic","risk ratio from typed counts",1.6076421248835,1.608,6e-04,TRUE
+"reg.glm","analytic","logistic OR for one binary predictor equals the table OR",2.02194357366771,2.022,6e-04,TRUE
+"reg.glm","analytic","modified Poisson RR for one binary predictor equals the table RR (Zou 2004)",1.6076421248835,1.608,6e-04,TRUE
+"reg.glm","cross","residual deviance of an 8-predictor logistic model against a Newton-Raphson fit written in the test",201.284795055881,201.285,0.001,TRUE
+"reg.glm","cross","odds ratio for smoking in that model against the Newton-Raphson fit",2.55702814062821,2.557,6e-04,TRUE
+"reg.mixed","published","sleepstudy fixed intercept (Bates et al. 2015, J Stat Softw 67(1): 251.405)",251.405,251.405,0.001,TRUE
+"reg.mixed","published","sleepstudy fixed slope for Days (Bates et al. 2015: 10.467)",10.467,10.467,0.001,TRUE
+"surv.km","published","median survival, men (270 days)",270,270,0,TRUE
+"surv.km","published","median survival, women (426 days)",426,426,0,TRUE
+"surv.km","published","log-rank chi-square, sex (10.3)",10.3,10.327,0.05,TRUE
+"surv.cox","published","hazard ratio, women against men (0.588)",0.588,0.588,6e-04,TRUE
+"meta.analysis","published","pooled risk ratio, random effects REML (exp(-0.7145) = 0.489)",0.489436769011436,0.489,0.001,TRUE
+"meta.analysis","published","tau squared (0.3132)",0.3132,0.3132,6e-04,TRUE
+"meta.analysis","published","I squared (92.22%)",92.22,92.2,0.06,TRUE
+"causal.evalue","published","E-value for RR 3.9 (7.26)",7.26,7.263,0.006,TRUE
+"causal.evalue","published","E-value for the confidence limit 1.8 (3.0)",3,3,0.006,TRUE
+"design.ss_cohort","cross","per-group size against stats::power.prop.test",152,152,0,TRUE
+"design.ss_means","analytic","per-group size, normal approximation 2 sd^2 (z_a + z_b)^2 / delta^2 (85; the t-based answer is 86)",85,85,0,TRUE
+"design.ss_precision","analytic","n = z^2 p(1-p)/d^2 (385)",385,385,0,TRUE
+"design.cluster","analytic","design effect 1 + (m - 1) * ICC (1.95)",1.95,1.95,6e-04,TRUE
+"sim.compartmental","analytic","SIR final size for R0 = 3 (Kermack-McKendrick final size equation)",9404.79945503139,9403.866,5,TRUE
+"sim.abm","analytic","C++ agent model under full mixing: median final attack rate against the final size equation",0.796805692770952,0.794,0.02,TRUE
+"clin.tests","analytic","sensitivity 90/100",0.9,0.9,6e-04,TRUE
+"clin.tests","analytic","specificity 170/200",0.85,0.85,6e-04,TRUE
+"burden.paf","analytic","Levin's formula p(RR-1)/(1+p(RR-1)) = 23.08%",23.0769230769231,23.1,0.06,TRUE
+"gen.hwe","analytic","Hardy-Weinberg chi-square from expected counts",0.221489587646586,0.221,6e-04,TRUE
+"data.validate","analytic","rows failing 'age >= 20' counted directly",51,51,0.1,TRUE
+"data.linkage","analytic","six people appear in both lists, two with typing errors: six pairs are accepted",6,6,0.1,TRUE
+"surv.timeline","analytic","follow-up of 30, 60 and 365 days with one event: 455 days in all",456,456,0.1,TRUE
+"reg.bayes_hier","cross","with weak priors the posterior median slope agrees with the mixed model fitted by lme4",0.515908914227319,0.516,0.02,TRUE
+"reg.glm","analytic","same odds ratio when the columns are called Age (years) and Low weight?",0.951439408494601,0.951,6e-04,TRUE
+"data.import","direct","a name that needs no change keeps its place beside one that does",1,1,0.1,TRUE
+"data.import","direct","a very small file with accents is read",1,1,0.1,TRUE
+"data.reshape_wide","direct","times that differ only by a sign stay apart",1,1,0.1,TRUE
+"data.compute","direct","a simplified new name never replaces another variable",1,1,0.1,TRUE
+"project.file","direct","the same number shown with fewer digits is not a difference, another number is",1,1,0.1,TRUE
+"desc.attack","published","Oswego supper: cases among those who ate vanilla ice cream",43,43,0.1,TRUE
+"desc.attack","published","Oswego supper: cases among those who ate cakes",27,27,0.1,TRUE
+"design.ss_cc","analytic","cases needed, Fleiss formula without continuity correction",141,141,1,TRUE
+"design.ss_cc","analytic","cases needed with 4 controls per case, odds ratio 2, against the same formula",103,103,1,TRUE
+"design.ss_cc","analytic","controls needed with 4 controls per case, odds ratio 2",412,412,8,TRUE
+"design.ss_cc","analytic","cases needed with 4 controls per case, odds ratio 0.5, against the same formula",120,120,1,TRUE
+"design.ss_cc","analytic","controls needed with 4 controls per case, odds ratio 0.5",480,480,8,TRUE
+"design.ss_cc","analytic","cases needed with 0.5 controls per case, odds ratio 2, against the same formula",263,263,1,TRUE
+"design.ss_cc","analytic","controls needed with 0.5 controls per case, odds ratio 2",131.5,132,2,TRUE
+"design.ss_cc","analytic","cases needed with 2 controls per case, odds ratio 3, against the same formula",71,71,1,TRUE
+"design.ss_cc","analytic","controls needed with 2 controls per case, odds ratio 3",142,142,4,TRUE
+"design.ss_noninf","analytic","control group for a 2 to 1 trial, by the formula and rounded up",79,79,0.1,TRUE
+"design.ss_noninf","analytic","total is the sum of the two rounded groups",236,236,0.1,TRUE
+"design.ss_survival","analytic","events needed, Schoenfeld (1983): 4 (z_a + z_b)^2 / log(HR)^2",247,247,1,TRUE
+"design.power","cross","power for 152 per group, 40% against 25%, against stats::power.prop.test",80.0341483028398,80.2,0.6,TRUE
+"surveil.explore","cross","cases in the period, counted from the rows",604,604,0,TRUE
+"surveil.explore","cross","cases with the chosen tag",146,146,0,TRUE
+"surveil.explore","cross","chosen tag in the period before",70,70,0,TRUE
+"surveil.explore","cross","vomiting among cases with the chosen tag",68,68,0,TRUE
+"surveil.explore","cross","age group 5 to 17, from cut()",188,188,0,TRUE
+"surveil.explore","cross","rate per 100,000 in Wake against stats::poisson.test",26.5,26.5,0.051,TRUE
+"surveil.explore","cross","95% limit 1 of that rate against stats::poisson.test",19.5532656483333,19.6,0.051,TRUE
+"surveil.explore","cross","95% limit 2 of that rate against stats::poisson.test",35.1607934707885,35.2,0.051,TRUE
+"surveil.explore","analytic","link of two tags equals sqrt(chi-square / n)",0.635434314219592,0.64,0.0051,TRUE
+"surveil.explore","analytic","overlap equals shared / sqrt(product of counts)",0.738955843913329,0.74,0.0051,TRUE
+"surveil.explore","cross","smoothed rates against spdep::EBest (largest difference)",0,3.5527136788005e-15,1e-08,TRUE
+"surveil.explore","cross","share of all cases in Wake (%)",53.9325842696629,53.9325842696629,1e-09,TRUE
+"surveil.explore","analytic","areas shown with a count from 1 to 4 when small counts are hidden",0,0,0,TRUE
+"surveil.explore","analytic","areas left when only one count is small and it is hidden",1,1,0,TRUE
+"surveil.explore","cross","earliest date used, with unsorted rows and a missing date",20270,20270,0,TRUE
+"surveil.explore","analytic","columns with names, contacts, numbers or coordinates that are recognised as private",14,14,0,TRUE
+"surveil.explore","analytic","ordinary columns taken for private ones",0,0,0,TRUE
+"surveil.explore","analytic","times the count 44 is shown when 2 of 46 do not match",0,0,0,TRUE
+"surveil.explore","analytic","cases that match in a period without cases",0,0,0,TRUE
+"design.ss_noninf","analytic","n per group = (z_alpha + z_beta)^2 [p1(1-p1) + p2(1-p2)] / margin^2, rounded up",201,201,0.5,TRUE
+"design.ss_diag","analytic","Buderer: z^2 Se (1 - Se) / d^2, divided by prevalence, rounded up",692,692,0.5,TRUE
+"bias.confounding","analytic","adjusted RR = crude RR / [(RRcd p1 + 1 - p1) / (RRcd p0 + 1 - p0)]",0.485054951389359,0.485,6e-04,TRUE
+"bias.misclass","analytic","corrected exposed cases = (a - (1 - Sp) x cases) / (Se + Sp - 1)",257.61038961039,257.6,0.06,TRUE
+"bias.misclass","analytic","odds ratio from the corrected table",0.949069463233105,0.949,6e-04,TRUE
+"bias.selection","analytic","corrected OR = observed OR / (Sa Sd / (Sb Sc))",1.63460816155189,1.635,6e-04,TRUE
+"bias.probabilistic","analytic","with the ranges narrowed to almost single values, the median equals the simple correction",0.949069463233105,0.949,0.002,TRUE
+"causal.rd","published","US Senate incumbency advantage, conventional estimate 7.414 (Calonico, Cattaneo, Titiunik, R Journal 2015)",7.414,7.414,0.0011,TRUE
+"causal.rd","published","same source: robust 95% interval lower limit 4.094",4.094,4.094,0.0011,TRUE
+"causal.rd","published","same source: robust 95% interval upper limit 10.919",10.919,10.919,0.0011,TRUE
+"surveil.rt","analytic","cases simulated from a renewal process with R = 1.5: the last window recovers it",1.5,1.499,0.1,TRUE
+"surveil.ewma","analytic","the smoothed value at period 26 from the recursion z = 0.2 x + 0.8 z, started at the baseline mean",2562.94625944288,2562.946,0.01,TRUE
+"env.casecrossover","cross","same rate ratio from an ordinary Poisson model with one indicator per stratum (stats::glm)",1.00684744965072,1.007,6e-04,TRUE
+"equity.ci","analytic","concentration index = 2 cov(outcome, fractional rank) / mean(outcome)",0.0307931931177524,0.03,0.002,TRUE
+"equity.ci","cross","slope index of inequality against stats::lm on the fractional rank",544.871152849949,544.871,12,TRUE
+"meta.network","cross","a network of two treatments reduces to a pairwise random-effects meta-analysis (metafor, DerSimonian-Laird)",0.489624150463619,0.49,0.0011,TRUE
+"pred.external","analytic","a logistic model tested in its own data has calibration slope exactly 1",1,1,0.0011,TRUE
+"pred.external","cross","C statistic against pROC::auc",0.653129074315515,0.653,0.0011,TRUE
+"reg.nls","cross","a curve that is a straight line gives the least-squares slope from stats::lm",4.42910760635071,4.429,0.0011,TRUE
+"desc.sar","analytic","7 secondary cases among 23 contacts = 30.4%",30.4347826086957,30.4,0.06,TRUE
+"desc.sar","cross","exact lower limit against stats::binom.test",13.21028796981,13.2,0.06,TRUE
+"gen.assoc","analytic","Cochran-Armitage chi-square = N x squared correlation between genotype and trait",6.67034329038837,6.67,0.0011,TRUE
+"project.file","direct","a saved project gives back every value, type and label exactly",1,1,0.1,TRUE
+"project.file","direct","a saved analysis is the same after saving and opening",1,1,0.1,TRUE
+"project.file","direct","no local folder is written into the file",0,0,0.1,TRUE
+"project.file","direct","running the opened package again gives the stored numbers",2,2,0.1,TRUE
+"project.file","direct","data left out of a package is absent when it is opened",2,2,0.1,TRUE
+"project.file","direct","attaching a dataset with the same variables reproduces the analysis",1,1,0.1,TRUE
+"project.file","direct","a file that points outside itself is refused",1,1,0.1,TRUE
+"project.file","direct","new numbers raise the table's version and withdraw the approval",2,2,0.1,TRUE
+"project.inqerio","direct","linked estimates equal the table when a predictor is a multiple of another",0,0,1e-09,TRUE
+"project.inqerio","direct","linked estimates equal the table with robust standard errors",0,0,1e-09,TRUE
+"project.inqerio","direct","linked estimates equal the table of a mixed model",0,0,1e-09,TRUE
+"project.inqerio","direct","linked estimates equal the table of a clustered Cox model",0,0,1e-09,TRUE
+"project.file","direct","a model rate can only do arithmetic",1,1,0.1,TRUE
+"project.file","direct","names that hold a path are refused when a file is opened",1,1,0.1,TRUE
+"lesson.ratios","direct","exposed, risk (%)",40.5,40.5,0.05001,TRUE
+"lesson.ratios","direct","unexposed, risk (%)",25.2,25.2,0.05001,TRUE
+"lesson.ratios","direct","Risk ratio, estimate",1.61,1.608,0.005001,TRUE
+"lesson.ratios","direct","Odds ratio, estimate",2.02,2.022,0.005001,TRUE
+"lesson.chance","direct","True risk difference, value",0.1,0.1,0.05001,TRUE
+"lesson.confounding","direct","Risk ratio \(crude\), estimate",1.61,1.608,0.005001,TRUE
+"lesson.confounding","direct","Risk ratio \(M-H\), estimate",2.15,2.151,0.005001,TRUE
+"lesson.confounding","direct","Truth, risk ratio",1,1,0.5001,TRUE
+"lesson.regression","direct","smoke, odds ratio",2.87,2.87,0.005001,TRUE
+"lesson.regression","direct","smoke, lower",1.36,1.363,0.005001,TRUE
+"lesson.regression","direct","smoke, upper",6.05,6.045,0.005001,TRUE
+"lesson.regression","direct","lwt, odds ratio",0.988,0.988,0.0005001,TRUE
+"lesson.survival","direct","male, median survival",270,270,0.5001,TRUE
+"lesson.survival","direct","female, median survival",426,426,0.5001,TRUE
+"lesson.survival","direct","sex, hazard ratio",0.59,0.588,0.005001,TRUE
+"lesson.outbreak","direct","vanilla, attack rate % (exposed)",79.63,79.63,0.005001,TRUE
+"lesson.outbreak","direct","vanilla, attack rate % (unexposed)",14.29,14.29,0.005001,TRUE
+"lesson.outbreak","direct","vanilla, risk ratio",5.57,5.57,0.005001,TRUE
+"lesson.outbreak","direct","baked, attack rate % (exposed)",63.04,63.04,0.005001,TRUE
+"lesson.outbreak","direct","baked, attack rate % (unexposed)",58.62,58.62,0.005001,TRUE
+"lesson.tests","direct","Sensitivity, estimate",0.85,0.85,0.005001,TRUE
+"lesson.tests","direct","Specificity, estimate",0.94,0.939,0.005001,TRUE
+"lesson.tests","direct","Positive predictive, estimate",0.82,0.816,0.005001,TRUE
+"lesson.standard","direct","North, rate",9.2,9.198,0.05001,TRUE
+"lesson.standard","direct","South, rate",21.5,21.454,0.05001,TRUE
+"lesson.standard","direct","North, rate",14.3,14.305,0.05001,TRUE
+"lesson.standard","direct","South, rate",15.3,15.278,0.05001,TRUE
+"lesson.size","direct","Exposed, needed for analysis",152,152,0.5001,TRUE
+"lesson.size","direct","Total, needed for analysis",304,304,0.5001,TRUE
+"lesson.size","direct","Exposed, needed for analysis",1251,1251,0.5001,TRUE
+"lesson.missing","direct","13$, n missing",0,0,0.5001,TRUE
+"lesson.evidence","direct","Random, estimate",0.49,0.489,0.005001,TRUE
+"lesson.evidence","direct","I squared, value",92,92.2,0.5001,TRUE
+"lesson.evidence","direct","lower$, value",0.14,0.136,0.005001,TRUE
+"lesson.evidence","direct","upper$, value",1.76,1.763,0.005001,TRUE
+"lesson.confounding","direct","share of mothers who smoked, white and other",0.72,0.72,1e-09,TRUE
+"lesson.regression","direct","odds ratio for 20 pounds",0.78,0.778401142522767,0.005,TRUE
+"lesson.tests","analytic","share of true positives at 1% prevalence",0.12,0.124230769230769,0.005,TRUE
+"lesson.ratios","analytic","odds ratio when risks are 4.0% and 2.5%",1.63,1.625,0.006,TRUE
+"app.guides","direct","methods with all five guide sections",285,285,0,TRUE
+"surv.casecohort","analytic","when the subcohort is the whole cohort, the estimate is the ordinary Cox hazard ratio (survival::coxph)",1.01889650029486,1.019,0.002,TRUE
+"surv.ncc","direct","the full-cohort row against survival::coxph",1.01889650029486,1.019,0.0011,TRUE
+"surv.multistate","cross","probability of still being event-free at 120 months against 1 minus the cumulative incidences from cmprsk::cuminc",0.40446012790668,0.404,0.0011,TRUE
+"surv.relative","cross","observed 5-year survival against survival::survfit",0.685264167651232,0.685,0.0011,TRUE
+"causal.synth","analytic","treated unit built as half A plus half B with an effect of -2 after: the gap recovers -2",-2,-1.991,0.05,TRUE
+"causal.synth","analytic","same data: unit A receives a weight of one half",0.5,0.497,0.03,TRUE
+"causal.did_staggered","published","minimum wage data: overall effect on teen employment -0.040 (Callaway and Sant'Anna, did package documentation)",-0.04,-0.04,6e-04,TRUE
+"pharm.sccs","published","MMR and ITP: relative incidence 5.96 at 15 to 28 days (Whitaker, Farrington, Spiessens, Musonda 2006)",5.96,5.954,0.011,TRUE
+"pharm.sccs","published","same source: 1.31 at 0 to 14 days",1.31,1.309,0.011,TRUE
+"cancer.joinpoint","analytic","rates built to rise 3% a year until 2000 and then fall 2%: the change point is found at 2000",2000,2000,0.05,TRUE
+"cancer.joinpoint","analytic","same data: annual percent change of 3 in the first stretch",3,3,0.01,TRUE
+"net.describe","analytic","a star of five members has 4 of the 10 possible links: density 0.4",0.4,0.4,6e-04,TRUE
+"net.describe","analytic","the hub lies on all 6 shortest paths between the other four",6,6,6e-04,TRUE
+"spatial.scan","analytic","an area and its four neighbours given five times the cases of the rest are returned as the most likely cluster (125 cases)",125,125,0.5,TRUE
+"spatial.scan","analytic","same data: the cluster holds exactly those five areas",5,5,0.5,TRUE
+"gen.structure","cross","variance explained by component 1 against the eigenvalues from base::eigen",6.57908988250651,6.579,0.0011,TRUE
+"nutri.energy","analytic","after adjustment the nutrient is uncorrelated with energy",0,0,6e-04,TRUE
+"nutri.energy","analytic","the adjusted nutrient keeps the residual spread: SD = SD x sqrt(1 - r^2)",30.0795059812336,30.08,0.0011,TRUE
+"psy.pca","cross","variance explained by the first component against the largest eigenvalue of the correlation matrix (base::eigen)",29.5784318485447,29.578,0.0011,TRUE
+"sim.metapop","analytic","one place: share ever infected solves z = 1 - exp(-R0 z), 89.3% for R0 = 2.5",89.2648216365636,89.264,0.01,TRUE
+"sim.calibrate","analytic","cases simulated from an SIR model with R0 = 2.2: the fit recovers it",2.2,2.201,0.05,TRUE
+"sim.calibrate","analytic","same data: 60% of infections reported",0.6,0.593,0.05,TRUE
+"design.sw_analysis","cross","intervention effect against the same model fitted by nlme::lme",0.581317351539348,0.581,0.002,TRUE
+"data.missing","published","complete rows in nhanes2 (13 of 25; van Buuren, Flexible Imputation of Missing Data)",13,13,0,TRUE
+"data.missing","analytic","percent missing in cholesterol, counted by hand (10 of 25)",40,40,0.001,TRUE
+"data.duplicates","analytic","rows in repeated groups in a table built with one pair and one triple",5,5,0,TRUE
+"data.duplicates","analytic","surplus rows in the same table",3,3,0,TRUE
+"data.outliers","analytic","mothers' weights beyond the inner fences, counted here",13,13,0,TRUE
+"data.outliers","cross","birth weights beyond the fences against grDevices::boxplot.stats",1,1,0,TRUE
+"data.dictionary","analytic","number of different mothers' ages, counted here",24,24,0,TRUE
+"data.recode","analytic","people in the joined category: 26 black and 67 other",93,93,0,TRUE
+"data.categorise","analytic","mothers aged 20 to 24, counted here",69,69,0,TRUE
+"data.merge","analytic","keeping every row of the first dataset: 4 rows, 2 with a match",42,42,0,TRUE
+"data.reshape_long","analytic","3 people with 2 columns become 6 rows; value for person 2 at time 2",65,65,0,TRUE
+"data.reshape_wide","analytic","18 people, each with ten days as columns; one value looked up in the original",321.4398,321.4398,0.001,TRUE
+"data.impute","analytic","slope in simulated data where high outcomes are missing more often (true value 1)",1,1.053,0.06,TRUE
+"desc.rates","cross","lower exact limit of the rate against stats::poisson.test",3.67959879410914,3.68,0.006,TRUE
+"desc.rates","analytic","rate ratio worked out by hand",2.33946808864762,2.339,6e-04,TRUE
+"desc.explore","published","mean birth weight of babies of smokers (2771.9 g; Hosmer and Lemeshow data)",2771.9,2771.919,0.05,TRUE
+"desc.direct","analytic","standardised rate worked out by hand",14.3053229697132,14.305,6e-04,TRUE
+"desc.direct","analytic","upper limit by the Fay and Feuer formula",15.0381630216323,15.038,0.002,TRUE
+"desc.smr","analytic","expected deaths worked out by hand",3280.4,3280.4,0.06,TRUE
+"desc.smr","cross","lower exact limit against stats::poisson.test",1.03098607273362,1.031,0.002,TRUE
+"desc.attack","published","Oswego outbreak: risk ratio for vanilla ice cream (5.57; CDC teaching case)",5.57,5.57,0.006,TRUE
+"desc.attack","published","Oswego outbreak: attack rate in those who ate it (79.6%; CDC teaching case)",79.6,79.63,0.05,TRUE
+"desc.epicurve","analytic","the bars add up to the number of people with a time of onset",46,46,0,TRUE
+"desc.pyramid","analytic","the bars add up to the population",1393334,1393334,0,TRUE
+"design.power_sim","cross","power of a simple comparison against stats::power.prop.test",0.897827390431571,0.894,0.04,TRUE
+"design.randomise","analytic","largest difference between arms within a stratum when whole blocks are filled",0,0,0,TRUE
+"design.sample","analytic","stratified sample: the weights add up to the size of the list",200,200,1,TRUE
+"design.sample","analytic","proportional to size: chance of selection is n times size over total size",0.0441953434179072,0.0441953434179072,1e-04,TRUE
+"design.plan","analytic","recommended methods that do not exist, over four designs",0,0,0,TRUE
+"learn.confounding","analytic","crude risk ratio that the chosen settings must give, worked out by hand",1.45584045584046,1.436,0.04,TRUE
+"learn.confounding","analytic","adjusted risk ratio returns the true value of 1",1,0.983,0.04,TRUE
+"learn.collider","analytic","odds ratio among the selected: (0.65 x 0.05) / (0.35 x 0.35)",0.26530612244898,0.26,0.012,TRUE
+"learn.sampling","cross","share of significant studies against stats::power.prop.test",0.637502207131093,0.637,0.03,TRUE
+"learn.sampling","analytic","share of 95% intervals that hold the truth",0.95,0.95,0.015,TRUE
+"surveil.detect","analytic","EARS C1 threshold worked out by hand: mean of the 7 periods before plus 3.09 SD",2598.84722152646,2598.847,0.01,TRUE
+"surveil.channel","analytic","third quartile of earlier Januaries, worked out here",3035,3035,0.5,TRUE
+"ts.decompose","direct","strength of season from a direct call of stats::stl",0.83732711601376,0.837,6e-04,TRUE
+"ts.decompose","analytic","a series made only of trend and season leaves nothing over",1,1,0.001,TRUE
+"ts.forecast","cross","first forecast of the chosen model against stats::arima",2679.31430236694,2679.314,3,TRUE
+"reg.sequential","cross","likelihood ratio statistic between models 1 and 2, from two separate fits",10.9424021430496,10.942,6e-04,TRUE
+"reg.ordinal","cross","odds ratio for age against MASS::polr",1.01674932627785,1.017,6e-04,TRUE
+"reg.ordinal","cross","proportional odds test for age against ordinal::nominal_test",20.5327153061244,20.533,6e-04,TRUE
+"reg.zeroinfl","cross","rate ratio for treatment, maximising the likelihood written out here",0.770153770757552,0.77,0.001,TRUE
+"reg.zeroinfl","cross","log likelihood at the maximum",-650.57829834052,-650.578,0.002,TRUE
+"reg.gee","cross","upper limit for treatment with independence, against glm with a cluster sandwich",1.42725598135938,1.427,0.002,TRUE
+"reg.gam","analytic","R squared in simulated data with a sine curve and known noise (%)",84.6637321870937,85.754,2.5,TRUE
+"reg.spline","cross","F test of nonlinearity, with the spline terms written out and fitted by lm",2.17393189483462,2.174,0.002,TRUE
+"reg.penalized","analytic","optimality of the LASSO: the slope of the likelihood is equal for every variable kept (spread, relative to its size)",0,0.0873829206474095,0.12,TRUE
+"reg.survey","published","mean school score, stratified sample (662.29; survey package vignette)",662.29,662.287,0.006,TRUE
+"reg.survey","published","coefficient for school meals (-3.1415; survey package documentation of svyglm)",-3.1415,-3.142,6e-04,TRUE
+"surv.competing","cross","cumulative incidence of death in women at 140 months against survival::survfit",0.551125316761233,0.551,6e-04,TRUE
+"surv.competing","cross","Fine-Gray hazard ratio for sex against survival::finegray",0.771239134986049,0.771,0.002,TRUE
+"surv.interval","cross","hazard ratio for vaccination against a Weibull model in survival::survreg",0.38628270083526,0.386,0.02,TRUE
+"causal.match","analytic","effect without covariates in the outcome model equals the difference in weighted means",1675.80290722703,1675.803,1,TRUE
+"causal.tmle","cross","risk difference against the targeting step written out here",0.1743294777815,0.176,0.01,TRUE
+"causal.its","analytic","jump in level in a constructed series (true value 4)",4,4.008,0.08,TRUE
+"causal.its","analytic","change in slope in the same series (true value 0.3)",0.3,0.301,0.006,TRUE
+"psy.cfa","published","chi-square of the three-factor model, Holzinger and Swineford data (85.306; lavaan tutorial)",85.306,85.306,6e-04,TRUE
+"psy.cfa","published","CFI of the same model (0.931; lavaan tutorial)",0.931,0.931,6e-04,TRUE
+"psy.efa","analytic","Kaiser-Meyer-Olkin measure worked out by hand",0.781974491302901,0.782,0.002,TRUE
+"psy.irt","cross","discrimination of item 3 in the LSAT data, maximising the marginal likelihood written out here",0.890872835977722,0.89,0.01,TRUE
+"psy.irt","cross","difficulty of item 1",-3.35888541860967,-3.361,0.05,TRUE
+"pred.model","analytic","C statistic counted over all pairs",0.722555410691004,0.723,6e-04,TRUE
+"pred.model","analytic","Brier score worked out by hand",0.188588192584932,0.189,6e-04,TRUE
+"meta.dta","published","pooled sensitivity of AUDIT-C (logit 2.100, so 0.891; mada vignette)",0.890903178804387,0.891,6e-04,TRUE
+"meta.dta","published","pooled specificity of AUDIT-C (logit of false positives -1.264, so 0.780; mada vignette)",0.779713916920613,0.78,6e-04,TRUE
+"ts.dlnm","cross","cumulative relative risk at the 1st percentile of temperature, with the lagged terms built by hand",1.27261168356517,1.273,0.02,TRUE
+"cancer.apc","cross","drift (% a year) against a Poisson model with one term per age group",2.34957651932621,2.35,0.06,TRUE
+"spatial.reg","cross","spatial lag parameter, maximising the likelihood written out here",0.582218736556923,0.582,6e-04,TRUE
+"spatial.map","analytic","median rate over the counties, worked out by hand",1.85543665315864,1.855,6e-04,TRUE
+"spatial.bym","analytic","relative risk recovered in a simulated raised area (true value 2)",2,1.955,0.08,TRUE
+"reg.firth","direct","Firth odds ratio for smoking against logistf::logistf",1.97762130156271,1.978,0.0011,TRUE
+"reg.quantile","direct","median regression coefficient for smoking against quantreg::rq",-342.333333333334,-342.333,0.006,TRUE
+"reg.robust","direct","MM-estimate for smoking against robustbase::lmrob",-268.213333518569,-268.213,0.006,TRUE
+"reg.robust","cross","its least squares column against stats::lm",-272.081151904624,-272.081,0.006,TRUE
+"reg.multinom","direct","relative risk ratio for age, second category, against nnet::multinom",0.896873863679326,0.897,0.0011,TRUE
+"desc.table1","analytic","mean age among non-smokers appears in the table",23.4,23,0.6,TRUE
+"pharm.adherence","analytic","patient 1 collects 30 days every 30 days (100%), patient 2 every 60 days (50%): mean 75%",75,75,0.06,TRUE
+"project.report","direct","a Word report of a saved analysis is written and can be read back",1,1,0.1,TRUE
+"project.report","direct","the code in the Quarto report runs on its own from the saved data",1,1,0.1,TRUE
+"project.report","direct","each section of a report has its own heading and is listed in the contents",3,3,0.1,TRUE
+"desc.2by2","analytic","Mantel-Haenszel risk difference, lower 95% limit by the Greenland-Robins variance formula (8.80 per 100)",8.79779385720575,8.798,0.01,TRUE
+"desc.2by2","analytic","Mantel-Haenszel risk difference, upper 95% limit by the Greenland-Robins variance formula (35.55 per 100)",35.5483176835281,35.548,0.01,TRUE
+"reg.glm","direct","a linear model on a yes/no outcome is flagged in the review",1,1,0.1,TRUE
+"reg.glm","direct","the outcome is refused as its own predictor",1,1,0.1,TRUE
+"surv.cox","direct","follow-up time is refused as a predictor",1,1,0.1,TRUE
+"reg.firth","direct","a yes/no outcome stored as text gives the same estimate as its 0/1 form",1.978,1.978,1e-08,TRUE
+"sim.compartmental","analytic","stochastic SIR (adaptivetau): median final size among runs that took off against the final size equation, with output step 1",9404.79945503139,9436,150,TRUE
+"data.import","direct","identifiers keep their leading zeros",1,1,0.1,TRUE
+"data.import","direct","N/A is read as missing",1,1,0.1,TRUE
+"data.import","direct","the import summary names mixed spelling, text dates and a likely missing code",3,3,0.1,TRUE
+"data.type","direct","day/month/year text becomes a date (3 November 2024)",20030,20030,0.1,TRUE
+"sim.dynamics","direct","a model from someone else can use arithmetic only: other functions are refused",1,1,0.1,TRUE
+"sim.dynamics","direct","a name that is also a parameter does not let a function through",1,1,0.1,TRUE
+"sim.dynamics","direct","ordinary rates are still accepted",0,0,0.1,TRUE
+"data.import","direct","a quotation mark inside a quoted cell is read once",1,1,0.1,TRUE
+"data.compute","direct","a function can be handed to ave, and function(x) has its own argument",0,0,0.1,TRUE
+"data.compute","direct","a mistyped variable is still named",1,1,0.1,TRUE
+"data.versions","direct","undoing a step makes analyses current again",0,0,0.1,TRUE
+"data.versions","direct","the same merge with other data is a new state",1,1,0.1,TRUE
+"data.versions","direct","another dataset under a removed one's name leaves its analyses out of date",1,1,0.1,TRUE
+"clin.agreement","analytic","weighted kappa keeps the order of the categories when one rater lacks one",0.666666666666667,0.667,0.001,TRUE
+"surveil.rt","direct","a missing count is not taken for zero",1,1,0.1,TRUE
+"causal.dag","direct","the notes on selection and on mediators are both shown",2,2,0.1,TRUE
+"reg.influence","direct","the table that lists single rows is marked as such before it can leave the app",1,1,0.1,TRUE
+"desc.means","cross","difference in birth weight against stats::t.test",-283.776733254994,-283.777,0.001,TRUE
+"desc.means","cross","its lower limit against stats::t.test",-488.978603445915,-488.979,0.001,TRUE
+"desc.correlation","cross","limits of Pearson's r against stats::cor.test",0.0441740488704676,0.044,0.001,TRUE
+"desc.correlation","cross","Spearman against stats::cor",0.248888235858987,0.249,0.001,TRUE
+"desc.compare","published","Modern Epidemiology, ch. 33: difference 0.048",0.048,0.048,0.0005001,TRUE
+"desc.compare","published","Modern Epidemiology, ch. 33: Z 0.98 (0.975 from the printed figures)",0.98,0.975,0.006,TRUE
+"desc.explained","published","Beyond the Basics, ch. 5: 18% of the excess explained",18,18.18,0.5001,TRUE
+"desc.explained","published","Modern Epidemiology, ch. 15: 1.44 against 1.33, a change of 8%",8,8.27,0.5001,TRUE
+"desc.multiple","published","Modern Epidemiology, ch. 13: 5 of 100 expected by chance",5,5,1e-06,TRUE
+"desc.multiple","cross","Holm against stats::p.adjust",0.08,0.08,1e-04,TRUE
+"desc.permutation","analytic","p against every possible table",0.0361764986911911,0.038,0.015,TRUE
+"desc.episodes","analytic","two of three illnesses are new in the period",2,2,0,TRUE
+"desc.episodes","analytic","all three count for period prevalence",3,3,0,TRUE
+"desc.agecohort","published","Beyond the Basics, ch. 1: born 1930, 27 per 1,000 at age 55",27,27,1e-06,TRUE
+"desc.ccrates","analytic","rate in the exposed, 100 cases at 20 per 100,000",30,30,0.001,TRUE
+"desc.ccrates","analytic","rate in the unexposed",15,15,0.001,TRUE
+"desc.ecobounds","analytic","lowest risk in the exposed, from every possible table",7.69230769230769,7.692,0.001,TRUE
+"causal.didcalc","published","Gordis, ch. 17: a fall of 60% with comprehensive care",-60,-60.4,0.5001,TRUE
+"causal.didcalc","published","Gordis, ch. 17: a rise of 2% elsewhere",2,2.1,0.5001,TRUE
+"burden.causation","published","Modern Epidemiology, ch. 16: 50% at a relative risk of 2",50,50,1e-06,TRUE
+"equity.inequality","analytic","Gini of 0.5 when half have nothing",0.5,0.5,1e-06,TRUE
+"equity.segregation","analytic","dissimilarity by hand",0.666666666666667,0.667,0.001,TRUE
+"equity.segregation","analytic","isolation by hand",0.833333333333333,0.833,0.001,TRUE
+"equity.deprivation","analytic","largest score is the sum of three z scores",5.51465230134976,5.225,0.35,TRUE
+"repro.ttp","cross","fecundability ratio against direct maximisation",0.669057053834438,0.669,0.004,TRUE
+"repro.gestation","analytic","risk at 38 weeks: 80 of 35,110 fetuses",2.27855311876958,2.28,0.005001,TRUE
+"repro.birthweight","analytic","mean of the main curve used to make the data, smokers",3200,3199.6,25,TRUE
+"repro.birthweight","analytic","its standard deviation",450,439.8,20,TRUE
+"nutri.intake","analytic","mean calcium a day by hand",455.247619047619,455.25,0.01,TRUE
+"nutri.validity","analytic","true correlation of 0.6 in simulated people",0.6,0.6,0.04,TRUE
+"gen.trios","analytic","one copy: relative risk 2 built into expected trios",2,2,0.01,TRUE
+"gen.trios","analytic","two copies: relative risk 4",4,4,0.02,TRUE
+"gen.fprp","analytic","chance of a false finding with a prior of 0.01",0.222048466923968,0.222,0.003,TRUE
+"gen.kin","analytic","risk to age 70 in carriers, built into simulated families",59.0751766842935,65.7,8,TRUE
+"gen.combos","published","Modern Epidemiology, ch. 28: 1 in 1,024 has all ten",1024,1024,0.1,TRUE
+"gen.mdr","analytic","finds the planted pair (1 = variant2 + variant5)",1,1,0,TRUE
+"surveil.excess","analytic","580 extra deaths added to weeks 106 to 114",580,605.3,60,TRUE
+"surveil.excess","analytic","360 extra deaths added to weeks 210 to 216",360,363.8,45,TRUE
+"surveil.delay","analytic","true number in all but the last weeks, known from the simulation",1,1.02054965646471,0.04,TRUE
+"surveil.system","analytic","one report for 1 / (0.5 x 0.3 x 0.9) ill people",7.40740740740741,7.4,0.05,TRUE
+"surveil.system","cross","sensitivity limit against stats::binom.test",30.3294768702877,30.3,0.05,TRUE
+"pharm.signal","analytic","PRR by hand",4.125,4.12,0.01,TRUE
+"pharm.signal","analytic","information component by hand",1.89812038598079,1.9,0.01,TRUE
+"ts.season","analytic","peak to low ratio exp(0.6)",1.82211880039051,1.822,0.02,TRUE
+"spatial.nn","analytic","expected cases among nearest neighbours",23.2258064516129,23.226,0.01,TRUE
+"spatial.nn","analytic","observed count by hand",38,38,1,TRUE
+"spatial.besag","analytic","expected cases in the strongest cluster stay below the cases found",1,1,0,TRUE
+"spatial.besag","analytic","expected cases of the cluster around area 013, by hand",3.91387894233147,3.914,0.01,TRUE
+"screen.leadtime","published","Beyond the Basics, ch. 4: detectable phase of 2 years",2,2,0.01,TRUE
+"screen.leadtime","published","Beyond the Basics, ch. 4: average lead time of 1 year",1,1,0.01,TRUE
+"screen.trial","published","Gordis, ch. 18: 40 and 63 deaths, a reduction of over a third",36.5,36.51,0.1,TRUE
+"screen.trial","published","Beyond the Basics, ch. 4: 16,667 people for one death",16667,16666.7,1,TRUE
+"clin.nof1","cross","limit against stats::t.test",0.394119059708661,0.394,0.001,TRUE
+"clin.nof1","analytic","exact p: 2 of 64 orders",0.03125,0.031,0.001,TRUE
+"clin.rpsft","analytic","time on treatment stretched by 1.6 in a simulated trial",1.6,1.625,0.2,TRUE
+"data.digits","analytic","share of values ending in 0",57.5,57.5,0.01,TRUE
+"data.digits","analytic","Whipple's index is 500 when every age ends in 0 or 5",500,500,1e-06,TRUE
+"data.readability","published","Beyond the Basics, ch. 9: 100 long words in 30 sentences, grade 13",13,13,0.01,TRUE
+"reg.additive","cross","adjusted risk difference against stats::glm with an identity link",23.534919111459,23.535,0.05,TRUE
+"reg.additive","cross","excess relative rate against direct maximisation",0.701125112928715,0.701,0.003,TRUE
+"reg.ordinalsteps","cross","adjacent-category odds ratio against direct maximisation",1.58622950813247,1.586,0.003,TRUE
+"reg.ordinalsteps","cross","continuation ratio against stacked logistic regression",1.89856869487065,1.899,0.003,TRUE
+"reg.hier","analytic","two-stage odds ratio of ham by matrix algebra",1.40648917709296,1.406,0.002,TRUE
+"reg.smooth","analytic","weighted mean at the first point by hand",2561.7518378258,2561.75,0.1,TRUE
+"reg.bootstrap","cross","usual limits against stats::confint, to the normal approximation",-479.036498785291,-479.04,0.5,TRUE
+"reg.bootstrap","analytic","bootstrap standard error against the sandwich formula",102.761199313772,102.594,6.16567195882633,TRUE
+"reg.average","analytic","averaged odds ratio from sixteen models by hand",2.80983193410995,2.81,0.002,TRUE
+"reg.within","cross","within effect against lm with a term for every class",-0.118767358814972,-0.119,0.001,TRUE
+"reg.within","cross","between effect against a regression of class means",-0.707306043409021,-0.707,0.01,TRUE
+"reg.joint","cross","likelihood ratio chi-square against stats::deviance",9.32599324885848,9.326,0.001,TRUE
+"causal.scores","analytic","crude difference in points",15.3231492361927,15.32,0.01,TRUE
+"causal.scores","analytic","difference over fifths of the propensity score by hand",16.2518863023065,16.25,0.05,TRUE
+"occ.lag","analytic","finds the lag of 10 years used to make the data",0,0,3.84,TRUE
+"occ.lag","analytic","rate ratio for 5 units, true value exp(0.3)",1.349858807576,1.36,0.1,TRUE
+"bias.grid","published","Modern Epidemiology, ch. 19: 40% and 30% exposed, OR 5, adjusted 1.49",1.49,1.49,0.005001,TRUE
+"bias.grid","published","Modern Epidemiology, ch. 19: same prevalences, OR 15, adjusted 1.39",1.39,1.39,0.005001,TRUE
+"bias.confmis","analytic","Mantel-Haenszel odds ratio of the corrected strata by hand",1.35785953177258,1.358,0.002,TRUE
+"design.precision","analytic","people per group from the variance of the log ratio",416,416,1,TRUE
+"design.ss_interaction","analytic","power of 80% in 3,000 simulated studies of the size given",0.8,0.797333333333333,0.03,TRUE
+"meta.pvalues","analytic","Fisher's chi-square by hand",20.2532622077007,20.253,0.001,TRUE
+"meta.pvalues","analytic","Stouffer's z by hand",1.23906085432888,1.239,0.001,TRUE
+"learn.misclass","analytic","odds ratio found with errors of 20% both ways",1.88757396449704,1.89,0.01,TRUE
+"learn.stage","analytic","low stage falls from 20% to 10% dead",10,10,0.01,TRUE
+"learn.stage","analytic","high stage falls from 80% to 55%",55,55,0.01,TRUE
+"learn.cutoff","analytic","predictive value from two normal curves",30.8560893022477,30.9,0.06,TRUE
+"learn.kappa","published","Beyond the Basics, ch. 8: kappa 0.294 at 5% (0.292 without rounded cells)",0.294,0.292,0.003,TRUE
+"learn.kappa","published","Beyond the Basics, ch. 8: kappa 0.598 at 30%",0.598,0.597,0.003,TRUE
+"learn.types","analytic","effect in the unexposed: 30% against 20%",1.5,1.5,0.01,TRUE
+"reg.spline","cross","straight segments: test of the bends against stats::anova",1.81119594982152,1.811,0.002,TRUE
+"reg.spline","cross","restricted parabolas: test of the bends against stats::anova",2.08266819540622,2.083,0.002,TRUE
+"meta.analysis","direct","trim and fill against metafor",0.518361294167472,0.518,0.005,TRUE
+"meta.analysis","cross","pooled result without the first study",0.493080028730481,0.493,0.005,TRUE
+"screen.eval","analytic","cost per case found by hand",6333.33333333333,6333.33,0.01,TRUE
+"design.ss_cohort","analytic","size with 20% drop-out and 10% drop-in, by formula",419,419,1,TRUE
+"nutri.energy","cross","standard model against stats::lm",0.0197679541051879,0.02,0.001,TRUE
+"env.casecrossover","cross","one week before and after, against the conditional likelihood by hand",1.00561944263121,1.006,0.002,TRUE
+"desc.convert","analytic","ratio of 1.05 per unit is 1.63 for ten",1.62889462677744,1.629,0.005,TRUE
+"desc.2by2calc","published","Beyond the Basics, app. A: odds ratio 6.09, lower limit 4.10",4.1,4.098,0.005001,TRUE
+"desc.2by2calc","published","Beyond the Basics, app. A: upper limit 9.05",9.05,9.055,0.006,TRUE
+"desc.2by2calc","published","Beyond the Basics, app. A: population attributable fraction 71.4%",71.4,71.429,0.05001,TRUE
+"desc.2by2calc","published","Beyond the Basics, app. A: its standard error 4.82 (from limits on the log scale)",4.82,4.81948948301218,0.01,TRUE
+"desc.2by2calc","analytic","width of the fraction's interval against 100,000 simulated studies",31.1026983774107,31.161,1.5,TRUE
+"desc.2by2calc","analytic","width of the population difference's interval against simulated studies",7.72131984789733,7.679,0.3,TRUE
+"desc.2by2calc","cross","an empty cell: exact limit against stats::fisher.test",2.4960367753798,2.496,0.001,TRUE
+"desc.2by2","analytic","case-control fraction, lower limit by Walter's formula",0.98246331067442,0.982,0.02,TRUE
+"desc.rates","analytic","population rate due to exposure, width of the interval against simulation",71.7224716646825,71.483,1,TRUE
+"desc.strata","published","Modern Epidemiology, ch. 15, tolbutamide: standardised risk ratio 1.33",1.33,1.325,0.006,TRUE
+"desc.strata","published","Modern Epidemiology, ch. 15, tolbutamide: risk difference 0.035",0.035,0.035,0.0005001,TRUE
+"desc.strata","published","Modern Epidemiology, ch. 15, tolbutamide: test statistic 1.09, squared",1.1881,1.191,0.011,TRUE
+"desc.strata","published","Beyond the Basics, ch. 7, vitamin index: Mantel-Haenszel rate ratio 0.81",0.81,0.813,0.005001,TRUE
+"desc.strata","published","Beyond the Basics, ch. 7, contraceptives: Mantel-Haenszel odds ratio 3.97",3.97,3.97,0.005001,TRUE
+"desc.strata","published","Beyond the Basics, app. C: test of equal odds ratios 6.11",6.11,6.113,0.005001,TRUE
+"desc.strata","published","Beyond the Basics, app. A, malaria: upper limit 1.69",1.69,1.69,0.005001,TRUE
+"meta.analysis","published","Beyond the Basics, ch. 10, exercise 6: pooled 1.32",1.32,1.321,0.005001,TRUE
+"clin.agreementcalc","published","Beyond the Basics, ch. 8, carotid plaque: kappa 0.62",0.62,0.621,0.005001,TRUE
+"clin.agreementcalc","published","Gordis, ch. 5: agreement without joint negatives 57.1%",57.1,57.1,0.05001,TRUE
+"clin.agreementcalc","published","Gordis, ch. 5: kappa 0.4",0.4,0.4,0.05001,TRUE
+"clin.sequential","published","Beyond the Basics, ch. 8: 237 of 300 found by two tests in sequence",237,237,0.5,TRUE
+"clin.sequential","published","Beyond the Basics, ch. 8: 2,684 of 2,700 cleared",2684,2684,0.5,TRUE
+"clin.sequential","published","Gordis, ch. 5: side by side, sensitivity 98%",98,98,0.5001,TRUE
+"clin.sequential","published","Gordis, ch. 5: side by side, specificity 54%",54,54,0.5001,TRUE
+"surv.lifetablecalc","published","Gordis, ch. 6: 0.124 alive after five years",0.124,0.125,0.0015,TRUE
+"bias.misclass","published","Modern Epidemiology, ch. 19, resins: 2.42 with 80% and 90% in both groups",2.42,2.42,0.005001,TRUE
+"bias.misclass","published","Modern Epidemiology, ch. 19, resins: 2.00 when cases remember better",2,2,0.005001,TRUE
+"desc.ratecalc","published","Modern Epidemiology, ch. 14, fluoroscopy: mid-P limit 1.04",1.04,1.041,0.005001,TRUE
+"desc.ratecalc","published","Modern Epidemiology, ch. 14, fluoroscopy: mid-P limit 3.45",3.45,3.449,0.005001,TRUE
+"burden.paf","published","Beyond the Basics, ch. 10: 13% for a rare strong factor",13,13,0.5001,TRUE
+"burden.paf","published","Beyond the Basics, ch. 10: 20% for a common weak one",20,20,0.5001,TRUE
+"desc.smr","published","Gordis, ch. 4, tuberculosis in miners: 406 deaths against 138.8, SMR 2.92",2.92,2.925,0.01,TRUE
+"desc.trend","published","Modern Epidemiology, ch. 17: lowest intake, 2.05 (1.24 to 3.41)",1,1,0,TRUE
+"causal.did","analytic","balanced panel: the estimate equals the difference of the four group means",2.07593391573036,2.076,0.0011,TRUE
+"causal.mediation","cross","linear models: the indirect effect against the product of coefficients from stats::lm",0.180389809579746,0.181,0.01,TRUE
+"causal.mediation","cross","the direct effect against the coefficient from stats::lm",0.288591331284246,0.292,0.01,TRUE
+"burden.daly","analytic","DALY = deaths x life expectancy + cases x disability weight (10 x 30 + 100 x 0.2 = 320)",320,320,6e-04,TRUE
+"spatial.moran","analytic","Moran's I from its formula, using the same neighbour lists",0.84145095884952,0.841,0.0011,TRUE
+"reg.bayes","cross","with weak priors, the posterior median odds ratio for smoking is close to the maximum likelihood one",1.9974046781343,2.005,0.15,TRUE
+"surv.parametric","cross","Weibull time ratio for sex: flexsurv against survival::survreg",1.48524242405361,1.485,0.002,TRUE
+"surv.parametric","cross","Weibull shape: flexsurv against 1 / scale from survival::survreg",1.32434892592528,1.324,0.002,TRUE
+"surv.rmst","cross","difference in restricted mean survival to 365 days against survRM2::rmst2",55.9703243399798,55.97,0.006,TRUE
+"desc.onegroup","published","Modern Epidemiology, ch. 14, vinyl chloride: mid-P lower 90% limit 8.1",8.1,8.1,0.01,TRUE
+"desc.onegroup","published","Modern Epidemiology, ch. 14, vinyl chloride: mid-P upper 90% limit 29",29,28.856,0.5001,TRUE
+"desc.onegroup","cross","exact limit against stats::poisson.test",30.1562243175049,30.156,0.001,TRUE
+"desc.onegroup","cross","exact risk limit against stats::binom.test",1.54359995733771,1.544,0.001,TRUE
+"desc.ratecalc","published","Modern Epidemiology, ch. 14, fluoroscopy and breast cancer: rate ratio 1.86",1.86,1.856,0.005001,TRUE
+"desc.ratecalc","cross","exact lower limit against stats::poisson.test",1.09801035479779,1.098,0.001,TRUE
+"desc.strata","published","Modern Epidemiology, ch. 15, British doctors: Mantel-Haenszel rate ratio 1.42",1.42,1.425,0.006,TRUE
+"desc.strata","published","Modern Epidemiology, ch. 15, British doctors: rate difference 11.44 per 10,000",11.44,11.439,0.005001,TRUE
+"desc.strata","published","Modern Epidemiology, ch. 15, British doctors: test of equal ratios 10.41",10.41,10.412,0.005001,TRUE
+"desc.strata","published","Modern Epidemiology, ch. 15, spermicides and Down syndrome: Mantel-Haenszel odds ratio 3.78",3.78,3.781,0.005001,TRUE
+"desc.strata","cross","conditional odds ratio against stats::mantelhaen.test",3.76440622214614,3.765,0.001,TRUE
+"desc.strata","analytic","case-cohort, first stratum: all cases against the subcohort",0.786046511627907,0.786,0.001,TRUE
+"desc.paircalc","published","Modern Epidemiology, ch. 16, motorcycle helmets: matched risk ratio 1.28",1.28,1.278,0.005001,TRUE
+"desc.paircalc","published","Modern Epidemiology, ch. 16, motorcycle helmets: upper limit 1.39",1.39,1.39,0.001,TRUE
+"desc.paircalc","published","Modern Epidemiology, ch. 16, low vegetable intake and polyps: odds ratio 1.88",1.88,1.875,0.0051,TRUE
+"desc.paircalc","published","Modern Epidemiology, ch. 16, upper limit 3.08",3.08,3.077,0.005001,TRUE
+"desc.paircalc","cross","McNemar's test against stats::mcnemar.test",6.39130434782609,6.391,0.001,TRUE
+"desc.paircalc","analytic","two controls per case: Mantel-Haenszel odds ratio 500/110",4.54545454545455,4.545,0.001,TRUE
+"desc.matched","analytic","matched odds ratio = ratio of the discordant pairs",2.14705882352941,2.147,0.001,TRUE
+"desc.matched","cross","conditional model against a logistic model of the within-pair differences",2.16173121119038,2.162,0.001,TRUE
+"desc.interactioncalc","published","Gordis, ch. 15, aflatoxin and hepatitis B: expected 9.7 if effects add",9.7,9.7,0.001,TRUE
+"desc.interactioncalc","published","Gordis, ch. 15, aflatoxin and hepatitis B: expected 24.8 if they multiply",24.8,24.82,0.05001,TRUE
+"desc.interactioncalc","analytic","relative excess risk from the four odds",14.8569860130636,14.857,0.001,TRUE
+"desc.interaction","analytic","relative excess risk from the four risks",-0.567006211180124,-0.567,0.001,TRUE
+"desc.pvalue","published","Modern Epidemiology, ch. 10: likelihood interval from 0.79",0.79,0.792,0.005001,TRUE
+"desc.pvalue","cross","exact upper limit against stats::poisson.test",29.4535679554531,29.454,0.01,TRUE
+"desc.trend","published","Szklo and Nieto, app. B, Mantel trend with scores 1 to 4: 9.65",9.65,9.65,0.005001,TRUE
+"desc.trend","published","Szklo and Nieto, app. B, Mantel trend with midpoints as scores: 10.08",10.08,10.079,0.005001,TRUE
+"desc.trend","published","Modern Epidemiology, ch. 17, vegetables and polyps: Pearson 9.1 with 3 df",9.1,9.099,0.05001,TRUE
+"desc.outcomes","analytic","odds ratio for one outcome against controls",3,3.002,0.01,TRUE
+"desc.outcomes","cross","joint test against the likelihood ratio from stats::loglin",8.44196760563389,8.442,0.001,TRUE
+"desc.previnc","published","Szklo and Nieto, ch. 2: prevalence 56% and incidence 5% a year mean 25.5 years",25.5,25.455,0.05001,TRUE
+"desc.convert","published","Szklo and Nieto, ch. 3: odds ratio 2.5 at a baseline risk of 0.30 is a risk ratio of 1.72",1.72,1.724,0.005001,TRUE
+"desc.convert","published","Modern Epidemiology, ch. 3, exponential formula: 0.517",51.7,51.702,0.05001,TRUE
+"desc.stdcompare","published","Szklo and Nieto, ch. 7, younger standard: 25 per 100 in group A",25,25,0.001,TRUE
+"desc.stdcompare","published","Szklo and Nieto, ch. 7, younger standard: ratio 1.67",1.67,1.667,0.005001,TRUE
+"desc.direct","published","Szklo and Nieto, ch. 7, younger standard: 15 per 100 in group B",15,15,0.01,TRUE
+"desc.mortality","published","Gordis, ch. 4: 18 deaths among 20 sick is a case fatality of 90%",90,90,0.001,TRUE
+"burden.ypll","analytic","years lost before 75 worked out from the midpoints",9650,9650,0.06,TRUE
+"occ.pmr","analytic","observed over expected deaths, times 100",200,200,0.01,TRUE
+"occ.pmr","cross","exact upper limit against stats::poisson.test",285.512435965384,285.512,0.01,TRUE
+"desc.incubation","analytic","median of the log-normal curve = geometric mean",4.97873413614642,4.979,0.001,TRUE
+"desc.incubation","cross","Weibull log likelihood against direct maximisation",-167.635928204204,-167.636,0.01,TRUE
+"desc.ecologic","published","Modern Epidemiology, ch. 25, Durkheim's provinces: rate ratio 7.6 from the straight line",7.6,7.566,0.05001,TRUE
+"desc.ecologic","published","Modern Epidemiology, ch. 25, Durkheim's provinces: rate ratio 4.1 from the log-linear line",4.1,4.128,0.05001,TRUE
+"burden.pafcases","published","Modern Epidemiology, ch. 16, British doctors: attributable fraction 0.255",25.5,25.7,0.21,TRUE
+"burden.pafcases","analytic","share of cases exposed x (RR - 1) / RR",25.6613227993052,25.7,0.051,TRUE
+"burden.paf","cross","Levin's formula agrees with the formula from cases when there is no confounding",23.0769230769231,23.1,0.06,TRUE
+"burden.strategy","published","Szklo and Nieto, ch. 10: 500 cases prevented by treating the highest level",500,500,0.5,TRUE
+"burden.strategy","published","Szklo and Nieto, ch. 10: 2,118 cases prevented by a 15% shift of everyone",2118,2118,0.5,TRUE
+"burden.effectiveness","analytic","product of efficacy and every step",20.16,20.2,0.051,TRUE
+"env.risk","analytic","hazard index = sum of dose over reference dose",1.0204,1.02,0.006,TRUE
+"env.risk","analytic","cancer risk = dose x slope factor",167,166.9,0.5,TRUE
+"surv.km","published","Szklo and Nieto, ch. 2, ten people followed for 24 months: survival 0.18",0.18,0.18,0.005001,TRUE
+"surv.lifetable","analytic","Szklo and Nieto, ch. 2, risk = events / (at risk - half of those who left)",0.333333333333333,0.333,0.001,TRUE
+"surv.lifetablecalc","published","Gordis, ch. 6, AIDS: survival 0.591 after the first interval",0.591,0.591,0.0005001,TRUE
+"surv.lifetablecalc","published","Gordis, ch. 6, AIDS: survival 0.006 after the third",0.006,0.006,0.0005001,TRUE
+"surv.km","published","Modern Epidemiology, ch. 16, leukaemia: risk difference 0.54 at 26 weeks",0.54,0.538,0.005001,TRUE
+"surv.km","published","Modern Epidemiology, ch. 16, leukaemia: risk ratio 2.75 at 26 weeks",2.75,2.74725274725275,0.005,TRUE
+"surv.lexis","analytic","person-years before the exposure starts: 4 + 5 + 2",11,11.003,0.02,TRUE
+"surv.lexis","analytic","person-years after it starts: 6",6,6.001,0.02,TRUE
+"clin.sequential","published","Gordis, ch. 5, both positive needed: sensitivity 63%",63,63,0.051,TRUE
+"clin.sequential","published","Gordis, ch. 5, both positive needed: specificity 98%",98,98,0.051,TRUE
+"clin.sequential","analytic","either positive is enough: sensitivity 1 - 0.3 x 0.1",97,97,0.051,TRUE
+"clin.agreementcalc","analytic","kappa from the observed and expected agreement",0.833487810661091,0.833,0.001,TRUE
+"clin.agreementcalc","published","Szklo and Nieto, ch. 8, carotid plaques: kappa 0.55",0.55,0.548,0.005001,TRUE
+"clin.agreementcalc","published","Szklo and Nieto, ch. 8, body mass index: weighted kappa 0.82",0.82,0.815,0.0051,TRUE
+"clin.repeat","analytic","intraclass correlation from the mean squares",0.812794717932319,0.813,0.001,TRUE
+"clin.levels","published","Modern Epidemiology, ch. 32: likelihood ratio of an abnormal result, 0.909 / (1 - 0.699)",3.02,3.017,0.01,TRUE
+"clin.trial","analytic","intention to treat: difference in risk by assignment",-11,-11,0.001,TRUE
+"clin.trial","analytic","effect in compliers = ratio of the two differences by assignment",-13.5802469135803,-13.58,0.001,TRUE
+"clin.crossover","cross","effect against the difference of period differences, halved",-5.09698462477113,-5.097,0.001,TRUE
+"clin.factorial","analytic","effect of one treatment = mean of its effects with and without the other",-5.2,-5.2,0.001,TRUE
+"clin.factorial","analytic","interaction from the four risks",0.799999999999998,0.8,0.001,TRUE
+"pharm.casetime","analytic","ratio of the two matched odds ratios",1.86666666666667,1.867,0.001,TRUE
+"pharm.casetime","analytic","upper limit from the four counts",3.27271470294454,3.273,0.001,TRUE
+"surveil.vaccine","analytic","effectiveness = 1 - risk ratio",95.0272652401091,95.027,0.001,TRUE
+"surveil.vaccine","analytic","screening method, Farrington's formula",88.8888888888889,88.889,0.001,TRUE
+"surveil.herd","analytic","threshold 1 - 1/R0 for R0 = 15",93.3333333333333,93.3,0.051,TRUE
+"surveil.herd","analytic","R0 = 2 when 79.68% are infected in the end",2,2,0.005,TRUE
+"surveil.recapture","analytic","Chapman's estimator",249.016393442623,249,0.51,TRUE
+"surveil.recapture","cross","three lists, independent, against stats::glm",351.011106111539,351,0.06,TRUE
+"surveil.recapture","cross","with an empty overlap, a model that has no estimate is left out",448.990834011029,449,0.51,TRUE
+"gen.caseonly","published","Modern Epidemiology, ch. 28, factor V Leiden and the pill: joint odds ratio 34.7",34.7,34.722,0.05001,TRUE
+"gen.caseonly","published","Modern Epidemiology, ch. 28: case-only odds ratio 1.1",1.1,1.071,0.05001,TRUE
+"gen.tdt","analytic","(t - u)^2 / (t + u)",8.25806451612903,8.258,0.001,TRUE
+"gen.tdt","cross","exact p against stats::binom.test",0.00516122490198802,0.005,6e-04,TRUE
+"gen.tdt","analytic","one variant alone gives the same test",8.25806451612903,8.258,0.001,TRUE
+"gen.twins","analytic","Falconer: heritability 2 (0.8 - 0.5)",60,60,0.51,TRUE
+"gen.twins","cross","liability correlation of 0.6 recovered from simulated twins",0.6,0.599,0.01,TRUE
+"gen.linkage","analytic","no recombinants in 10: LOD = 10 log10(2) = 3.01",3.01029995663981,3.01,0.006,TRUE
+"bias.matrix","published","Szklo and Nieto, ch. 4, errors between two levels: odds ratio 3.14 in the middle one",3.14,3.14,0.005001,TRUE
+"bias.matrix","published","Szklo and Nieto, ch. 4, errors into the reference level: odds ratio 0.82",0.82,0.82,0.005001,TRUE
+"bias.matrix","published","Szklo and Nieto, ch. 4, errors into the reference level: odds ratio 2.47",2.47,2.47,0.005001,TRUE
+"bias.prevalence","cross","Rogan and Gladen, against epiR::epi.prev",3.52941176470588,3.529,0.001,TRUE
+"bias.multiple","published","Modern Epidemiology, ch. 19, resins and lung cancer, confounding: median 1.77",1.77,1.759,0.03,TRUE
+"bias.multiple","published","Modern Epidemiology, ch. 19, resins and lung cancer, confounding: upper limit 2.50",2.5,2.487,0.05,TRUE
+"bias.confounding","published","Modern Epidemiology, ch. 19, resins, smoking 70% and 50%: odds ratio 1.39",1.39,1.39,0.015,TRUE
+"bias.misclass","published","Modern Epidemiology, ch. 19, resins, different errors in cases and controls: odds ratio 9.1",9.1,9.114,0.05001,TRUE
+"bias.measurement","analytic","a slope of 0.5 is recovered in simulated data",0.5,0.515,0.04,TRUE
+"bias.attenuate","analytic","corrected ratio = observed ratio ^ (1 / reliability)",1.96555604565667,1.966,0.001,TRUE
+"bias.rtm","cross","expected change against simulated pairs of measurements",-8.06833283952098,-8.092,0.08,TRUE
+"bias.negcontrol","analytic","one control: ratio of the two ratios",1.38461538461538,1.385,0.001,TRUE
+"reg.prior","published","Modern Epidemiology, ch. 18, magnetic fields and leukaemia: posterior 1.80",1.8,1.799,0.005001,TRUE
+"reg.prior","published","Modern Epidemiology, ch. 18, the prior entered as data: upper limit 5.23",5.23,5.228,0.005001,TRUE
+"reg.influence","cross","odds ratio without the most influential row, refitted",1.85777045080082,1.858,0.001,TRUE
+"reg.fracpoly","cross","deviance of the best one-term curve against a search with stats::glm",1544.67431660178,1544.674,0.01,TRUE
+"reg.wcr","cross","clusters of one: the ordinary logistic model",2.02194357366165,2.022,0.001,TRUE
+"reg.twophase","analytic","a log odds ratio of 0.6 is recovered in simulated data",0.6,0.576613364303994,0.06,TRUE
+"causal.gest","cross","with a linear model for exposure the estimate equals least squares",4.01551547827422,4.016,0.001,TRUE
+"meta.extract","published","Modern Epidemiology, ch. 33: ln(0.77) over 6 units = -0.044",-0.044,-0.0436,0.0005001,TRUE
+"meta.extract","analytic","standard error from a p value",0.126169293009065,0.1262,1e-04,TRUE
+"meta.dose","cross","slope against a grouped logistic model",0.201348793868706,0.2013,2e-04,TRUE
+"meta.dose","cross","its standard error against a grouped logistic model",0.044785027908017,0.0448,2e-04,TRUE
+"design.ratio","published","Szklo and Nieto, ch. 1 and Gordis, ch. 7: four controls per case give 80% of the precision",80,80,0.051,TRUE
+"design.ratio","analytic","cheapest ratio = square root of the cost ratio",2,2,0.01,TRUE
+"design.ss_cc","cross","odds ratio 2, 4 controls per case: simulated power 80%",80,80.4375,2,TRUE
+"design.ss_cc","cross","odds ratio 0.5, 4 controls per case: simulated power 80%",80,80.3455,2,TRUE
+"design.ss_cc","cross","odds ratio 3, 2 controls per case: simulated power 80%",80,81.2715,2,TRUE
+"design.ss_cc","cross","matched pairs against epiR::epi.sscc",187,187,0.01,TRUE
+"design.match","direct","sets in which every control meets the rule",30,30,0,TRUE
+"design.response","analytic","strictest response rate: 600 of 970",61.8556701030928,61.9,0.051,TRUE
+"design.response","analytic","highest possible prevalence, with 870 / 1100 of the 100 unknown people eligible",44.367816091954,44.4,0.051,TRUE
+"design.interim","published","Lan and DeMets (1983), O'Brien-Fleming type: first of five limits 4.88",4.88,4.877,0.005001,TRUE
+"design.interim","published","Lan and DeMets (1983), O'Brien-Fleming type: last of five limits 2.03",2.03,2.031,0.005001,TRUE
+"design.interim","cross","false alarms over five looks at 1.96, simulated",14.203,14.169,0.35,TRUE
+"spatial.focus","analytic","largest cumulative ratio of observed to expected",1.87967343723588,1.88,0.1,TRUE
+"learn.casecontrol","analytic","controls from the start of the cohort give the risk ratio",2.48905079911362,2.489,0.001,TRUE
+"learn.casecontrol","analytic","controls from people at risk give the rate ratio",3,3,0.001,TRUE
+"learn.matching","published","Modern Epidemiology, ch. 11: crude odds ratio 5.0 after matching when the truth is 10",5,5,0.05001,TRUE
+"learn.causes","analytic","risk with both causes: 1 - product of the sets that stay incomplete",29.244,29.244,0.001,TRUE
+"learn.collapsibility","analytic","odds ratio over everyone",3.02683504340963,3.027,0.001,TRUE
+"learn.ecologic","analytic","with equal background risk the regions give the individual effect",2,2,0.01,TRUE
+"learn.screening","analytic","average survival without screening is the one you set",4,4,0.1,TRUE
+"learn.immortal","analytic","counting the waiting time as untreated gives the true rate ratio",1,1.012,0.05,TRUE
