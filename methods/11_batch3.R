@@ -86,7 +86,7 @@ register("econ.budget", "Simulate", "Budget impact analysis", group = "Chronic d
   validated = "Follows the ISPOR budget impact good practice structure (Sullivan et al. 2014). The arithmetic is shown in full in the code.",
   formula = "impact in year t = eligible_t x uptake_t x (cost new - cost current)",
   assumptions = "No discounting, as recommended for budget impact. Costs per person are constant over the years; people who do not take up the new intervention stay on current care.",
-  params = list(p_num("pop", "Population covered", 1000000, min = 1), p_num("eligible", "Share eligible each year", 0.01, min = 0, max = 1), p_num("growth", "Yearly growth of the eligible population", 0.01, min = -0.5, max = 1),
+  params = list(p_num("pop", "Population covered", 1000000, min = 1), p_num("eligible", "Share eligible each year", 0.01, min = 0, max = 1), p_num("growth", "Yearly growth of the eligible population", 0.01, min = -1, why = "At -1 nobody is left after the first year.", help = "0.01 is 1% a year."),
                 p_text("uptake", "Share of eligible people on the new intervention, by year", "0.10, 0.25, 0.40, 0.50, 0.60", required = TRUE), p_num("cost_new", "Yearly cost per person, new intervention", 4000, min = 0), p_num("cost_old", "Yearly cost per person, current care", 2500, min = 0),
                 p_num("offset", "Other yearly savings per person on the new intervention (for example avoided admissions)", 300, min = 0)),
   fn = function(p, df) {
@@ -107,7 +107,7 @@ register("econ.psa", "Simulate", "Probabilistic sensitivity analysis (Monte Carl
                        help = "normal(mean, sd), lognormal(meanlog, sdlog), beta(a, b), gamma(shape, rate), uniform(min, max), triangular(min, mode, max)"),
                 p_text("cost_new", "Cost with the new strategy (formula)", "cost_drug + p_event_old * rr * cost_event", required = TRUE), p_text("effect_new", "Effect with the new strategy (formula)", "-p_event_old * rr * qaly_loss", required = TRUE),
                 p_text("cost_old", "Cost with the current strategy (formula)", "p_event_old * cost_event", required = TRUE), p_text("effect_old", "Effect with the current strategy (formula)", "-p_event_old * qaly_loss", required = TRUE),
-                p_num("wtp", "Willingness to pay per unit of effect", 30000, min = 0), p_num("n", "Draws", 10000, min = 500, max = 200000)),
+                p_num("wtp", "Willingness to pay per unit of effect", 30000, min = 0), p_num("n", "Draws", 10000, min = 500, max = 1000000, whole = TRUE, why = "Below 500 draws the 95% range rests on a handful of values at each end, and above 1 million there is nothing left to gain.")),
   fn = function(p, df) {
     ln <- trimws(strsplit(p$inputs, "\n")[[1]]); ln <- ln[nzchar(ln)]; parts <- strsplit(ln, "~", fixed = TRUE); if (any(lengths(parts) != 2)) fail("Each input line must read: name ~ distribution(...)")
     nm <- trimws(vapply(parts, `[`, "", 1)); ds <- trimws(vapply(parts, `[`, "", 2)); if (any(!grepl("^[A-Za-z][A-Za-z0-9_.]*$", nm))) fail("Input names must start with a letter and contain only letters, digits, _ and .")
@@ -133,24 +133,41 @@ register("econ.psa", "Simulate", "Probabilistic sensitivity analysis (Monte Carl
   })
 
 # ---------- simulation of services and individuals ----------
+DES_START <- c("leave out the first 5% (a service already running)", "count everyone (a clinic that opens empty)")
 register("sim.des", "Simulate", "Discrete event simulation: a clinic queue", group = "Health services", pkgs = "simmer", data = FALSE, stochastic = TRUE,
   desc = "Patients arrive at random, wait for a free member of staff, are seen and leave. Shows waiting times, queue length and how busy staff are, so you can test staffing levels before changing them.",
   validated = "simmer (Ucar, Smeets, Azcorra). Checked against the Erlang C queueing formula for exponential arrivals and service.",
   assumptions = "Arrivals are random at a constant rate; service times vary as chosen; first come, first served; nobody leaves the queue.",
-  params = list(p_num("arrival", "Arrivals per hour", 10, min = 0.01), p_num("service", "Mean time with staff (minutes)", 10, min = 0.01), p_num("servers", "Staff on duty", 2, min = 1, max = 200),
-                p_choice("dist", "Variation in service time", c("exponential", "lognormal (CV 0.5)", "fixed")), p_num("hours", "Hours to simulate", 2000, min = 10, max = 100000), p_num("target", "Waiting time target (minutes)", 15, min = 0)),
+  params = list(p_num("arrival", "Arrivals per hour", 10, above = 0), p_num("service", "Mean time with staff (minutes)", 10, above = 0), p_num("servers", "Staff on duty", 2, min = 1, max = 1e6, whole = TRUE),
+                p_choice("dist", "Variation in service time", c("exponential", "lognormal (CV 0.5)", "fixed")), p_num("hours", "Hours to simulate", 2000, above = 0, help = "Any length, such as 8 for one clinic day or 0.5 for half an hour."),
+                p_num("runs", "Times to repeat", 1, min = 1, max = 5000, whole = TRUE, why = "Each repeat is a full simulation, and more than this adds waiting but hardly any precision.", help = "For a short run, such as one clinic day, repeat it 200 times to see the usual day and how much days differ."),
+                p_choice("start", "Start of the run", DES_START), p_num("target", "Waiting time target (minutes)", 15, min = 0)),
   fn = function(p, df) {
-    if (p$servers != round(p$servers)) fail("Staff on duty must be a whole number.")
+    R <- as.integer(p$runs); most <- 5e6; expected <- p$arrival * p$hours * R
+    if (expected > most) fail(sprintf("This would simulate about %s patients. More than 5 million can fill the memory of the computer. Choose fewer hours, arrivals or repeats.", format(round(expected), big.mark = ",", scientific = FALSE)))
     sv <- switch(p$dist, exponential = sprintf("rexp(1, 1 / %s)", p$service), fixed = sprintf("%s", p$service), sprintf("rlnorm(1, log(%s) - log(1.25) / 2, sqrt(log(1.25)))", p$service))
-    code <- sprintf("visit <- trajectory() %%>%% seize(\"staff\", 1) %%>%% timeout(function() %s) %%>%% release(\"staff\", 1)\nclinic <- simmer(\"clinic\") %%>%% add_resource(\"staff\", %d) %%>%% add_generator(\"patient\", visit, function() rexp(1, %s / 60))\nclinic %%>%% simmer::run(until = %s * 60) %%>%% invisible()\narr <- get_mon_arrivals(clinic)\narr$wait <- arr$end_time - arr$start_time - arr$activity_time\nuse <- get_mon_resources(clinic)",
-                    sv, as.integer(p$servers), p$arrival, p$hours)
-    e <- run_code(code); a <- e$arr; from <- 0.05 * p$hours * 60; to <- p$hours * 60; a <- a[a$start_time > from, ]; if (!nrow(a)) fail("Nobody was seen in the time simulated. Simulate more hours."); rho <- p$arrival * p$service / 60 / p$servers
-    u <- e$use; dt <- diff(pmax(c(u$time, to), from)); busy <- sum(u$server * dt) / (p$servers * (to - from)); ql <- sum(u$queue * dt) / (to - from)
-    t <- data.frame(measure = c("Patients seen", "Mean wait (minutes)", "Median wait", "95th percentile of wait", sprintf("Share waiting longer than %s minutes (%%)", p$target), "Share who waited at all (%)", "Mean number waiting", "Staff busy (%)"),
-                    value = c(nrow(a), mean(a$wait), stats::median(a$wait), stats::quantile(a$wait, .95), 100 * mean(a$wait > p$target), 100 * mean(a$wait > 1e-9), ql, 100 * busy))
-    res(tbl(t, "Performance", "The first 5% of the run is left out so the empty start does not flatter the result.", digits = 2),
-        plt(ggplot2::ggplot(a, ggplot2::aes(wait)) + ggplot2::geom_histogram(bins = 40, fill = PAL[1], colour = "white") + ggplot2::geom_vline(xintercept = p$target, linetype = 2) + ggplot2::labs(x = "Wait (minutes)", y = "Patients") + theme_epi(), "Distribution of waiting times"), code = code,
-        review = list(if (rho >= 1) finding("issue", "Demand exceeds capacity", sprintf("Arrivals need %.0f%% of staff time. The queue grows without limit, so the averages depend only on how long you simulate.", 100 * rho))
+    clinic <- sprintf("simmer(\"clinic\") %%>%% add_resource(\"staff\", %d) %%>%% add_generator(\"patient\", visit, function() rexp(1, %s / 60))", as.integer(p$servers), p$arrival)
+    code <- paste0(sprintf("visit <- trajectory() %%>%% seize(\"staff\", 1) %%>%% timeout(function() %s) %%>%% release(\"staff\", 1)\n", sv),
+      if (R == 1) sprintf("clinic <- %s\nclinic %%>%% simmer::run(until = %s * 60) %%>%% invisible()\n", clinic, p$hours) else sprintf("clinic <- lapply(1:%d, function(i) %s %%>%%\n  simmer::run(until = %s * 60))\n", R, clinic, p$hours),
+      "arr <- get_mon_arrivals(clinic, ongoing = TRUE)\narr <- arr[arr$start_time >= 0, ]   # the next patient, who had not arrived yet, does not count\narr$wait <- arr$end_time - arr$start_time - arr$activity_time   # unknown for patients who had not left by the end\nuse <- get_mon_resources(clinic)")
+    e <- run_code(code); from <- if (p$start == DES_START[1]) 0.05 * p$hours * 60 else 0; to <- p$hours * 60; came <- e$arr[e$arr$start_time > from, ]; a <- came[came$finished, ]; left <- nrow(came) - nrow(a); rho <- p$arrival * p$service / 60 / p$servers
+    # staff time and queue length, weighted by how long each lasted, in every run
+    who <- if (is.null(e$use$replication)) rep(1L, nrow(e$use)) else e$use$replication
+    per <- vapply(split(seq_len(nrow(e$use)), factor(who, seq_len(R))), function(i) { u <- e$use[i, ]; dt <- diff(pmax(c(u$time, to), from)); c(sum(u$server * dt) / (p$servers * (to - from)), sum(u$queue * dt) / (to - from)) }, c(0, 0))
+    some <- nrow(a) > 0; w <- function(x) if (some) x else NA; late <- sprintf("Share waiting longer than %s minutes (%%)", p$target)
+    t <- data.frame(measure = c(if (R > 1) "Patients seen in one run, on average" else "Patients seen", "Mean wait (minutes)", "Median wait", "95th percentile of wait", late, "Share who waited at all (%)", "Mean number waiting", "Staff busy (%)", if (left) if (R > 1) "Still waiting or being seen at the end of a run, on average" else "Still waiting or being seen at the end"),
+                    value = c(nrow(a) / R, w(mean(a$wait)), w(stats::median(a$wait)), w(stats::quantile(a$wait, .95)), w(100 * mean(a$wait > p$target)), w(100 * mean(a$wait > 1e-9)), mean(per[2, ]), 100 * mean(per[1, ]), if (left) left / R))
+    runs <- if (R > 1) { rep_of <- factor(a$replication, seq_len(R)); each <- function(f) vapply(split(a$wait, rep_of), function(x) if (length(x)) f(x) else NA_real_, 1)
+      wide <- R >= 40; m <- rbind(as.numeric(table(rep_of)), each(mean), each(function(x) 100 * mean(x > p$target)), 100 * per[1, ]); s <- t(apply(m, 1, function(x) if (all(is.na(x))) rep(NA_real_, 3) else stats::quantile(x, if (wide) c(.025, .5, .975) else c(0, .5, 1), na.rm = TRUE)))
+      tbl(stats::setNames(data.frame(c("Patients seen", "Mean wait (minutes)", late, "Staff busy (%)"), s), c("measure", if (wide) c("2.5th percentile", "middle run", "97.5th percentile") else c("lowest run", "middle run", "highest run"))), sprintf("How much the %d runs differ", R), if (wide) "95 of 100 runs fall between the two percentiles." else "Repeat 40 times or more for a range that holds 95% of the runs.", digits = 2) }
+    few <- nrow(a) < 200; counts <- function(l) unique(floor(pretty(l)))
+    res(tbl(t, "Performance", c(if (from > 0) "The first 5% of the run is left out so the empty start does not flatter the result." else "Everyone is counted from the moment the clinic opens, with nobody waiting.", if (R > 1) "Waiting times are those of all patients in all runs together."), digits = 2), runs,
+        if (some) plt(ggplot2::ggplot(a, ggplot2::aes(wait)) + ggplot2::geom_histogram(bins = if (few) 20 else 40, fill = PAL[1], colour = "white") + ggplot2::geom_vline(xintercept = p$target, linetype = 2) + (if (few) ggplot2::scale_y_continuous(breaks = counts)) + ggplot2::labs(x = "Wait (minutes)", y = "Patients") + theme_epi(), "Distribution of waiting times"), code = code,
+        review = list(if (!some) finding("warn", "Nobody finished a visit", sprintf("%s, so there are no waiting times to show. Simulate more hours, or repeat the run.", if (!nrow(came)) "No patient arrived in the time counted" else if (nrow(came) == 1) "One patient arrived but had not left by the end" else sprintf("%d patients arrived but none had left by the end", nrow(came))))
+                      else if (few) finding("warn", "Few patients", sprintf("These results rest on %d %s, so they depend heavily on chance. %s", nrow(a), if (nrow(a) == 1) "patient" else "patients", if (R == 1) "Another period of the same length could look quite different. Repeat the run, for example 200 times, or simulate more hours." else "Repeat the run more often, or simulate more hours.")),
+                      if (some && left > 0.05 * nrow(came)) finding("warn", "Some patients had not left by the end", sprintf("%.0f%% of the patients who arrived were still waiting or being seen when the run ended. Their waits are not in the results, so the real waits are probably longer than shown.", 100 * left / nrow(came))),
+                      if (from > 0 && p$hours <= 24) finding("info", "Does the clinic open empty?", "The first 5% of the run is left out, which suits a service that never closes. For one clinic day that starts with nobody waiting, set \"Start of the run\" to count everyone."),
+                      if (rho >= 1) finding("issue", "Demand exceeds capacity", sprintf("Arrivals need %.0f%% of staff time. The queue grows without limit, so the averages depend only on how long you simulate.", 100 * rho))
                       else if (rho > 0.85) finding("warn", "Little spare capacity", sprintf("Staff would be busy %.0f%% of the time. Above about 85%%, small rises in demand cause long waits.", 100 * rho))))
   })
 
@@ -162,10 +179,11 @@ micro_code <- function(p, hetero) sprintf(paste(
   "dead <- ifelse(ill, t_ill + t_die_ill < horizon, t_die_well < horizon)", "qaly <- years_well * %s + years_ill * %s", "cost <- years_well * %s + years_ill * %s", sep = "\n"),
   as.integer(p$n), p$horizon, if (hetero) sprintf("at_risk <- rbinom(n, 1, %s) == 1   # who carries the risk factor\nrr <- ifelse(at_risk, %s, 1)", p$prev, p$hr) else "rr <- rep(1, n)",
   p$shape_ill, p$scale_ill, p$shape_ill, p$shape_die, p$scale_die, p$shape_illdie, p$scale_illdie, p$u_well, p$u_ill, p$c_well, p$c_ill)
-micro_params <- list(p_num("n", "People simulated", 20000, min = 100, max = 1000000), p_num("horizon", "Years followed", 30, min = 1, max = 120),
-  p_num("shape_ill", "Time to illness: Weibull shape", 1.5, min = 0.1), p_num("scale_ill", "Time to illness: Weibull scale (years)", 40, min = 0.01),
-  p_num("shape_die", "Time to death while well: shape", 3, min = 0.1), p_num("scale_die", "Time to death while well: scale (years)", 45, min = 0.01),
-  p_num("shape_illdie", "Time from illness to death: shape", 1, min = 0.1), p_num("scale_illdie", "Time from illness to death: scale (years)", 6, min = 0.01),
+SHAPE_WHY <- "With a smaller shape almost everyone has the event at once or practically never, so the times mean nothing."
+micro_params <- list(p_num("n", "People simulated", 20000, min = 1, max = 1000000, whole = TRUE, why = "Beyond that the simulation error is already very small, and every person takes memory."), p_num("horizon", "Years followed", 30, above = 0),
+  p_num("shape_ill", "Time to illness: Weibull shape", 1.5, min = 0.1, why = SHAPE_WHY), p_num("scale_ill", "Time to illness: Weibull scale (years)", 40, above = 0),
+  p_num("shape_die", "Time to death while well: shape", 3, min = 0.1, why = SHAPE_WHY), p_num("scale_die", "Time to death while well: scale (years)", 45, above = 0),
+  p_num("shape_illdie", "Time from illness to death: shape", 1, min = 0.1, why = SHAPE_WHY), p_num("scale_illdie", "Time from illness to death: scale (years)", 6, above = 0),
   p_num("u_well", "Quality of life weight when well", 0.9, min = 0, max = 1), p_num("u_ill", "Quality of life weight when ill", 0.6, min = 0, max = 1), p_num("c_well", "Yearly cost when well", 200, min = 0), p_num("c_ill", "Yearly cost when ill", 6000, min = 0))
 micro_out <- function(e, p) {
   t <- data.frame(measure = c("Ever ill (%)", "Dead by the end (%)", "Mean years well", "Mean years ill", "Mean quality-adjusted years", "Mean cost per person"), value = c(100 * mean(e$ill), 100 * mean(e$dead), mean(e$years_well), mean(e$years_ill), mean(e$qaly), mean(e$cost)),
@@ -185,7 +203,7 @@ register("sim.microsim", "Simulate", "Individual microsimulation (people who dif
   desc = "Simulates people one by one, where some carry a risk factor that raises their chance of illness. Shows how outcomes are spread across people, not just the average, and compares those with and without the risk factor.",
   validated = "Individual event times drawn with stats::rweibull and stats::rbinom. Without the risk factor it gives the same answer as the semi-Markov model.",
   assumptions = "The risk factor multiplies the hazard of illness by a constant and does not change with time. Other assumptions as for the semi-Markov model.",
-  params = c(micro_params, list(p_num("prev", "Share of people with the risk factor", 0.3, min = 0, max = 1), p_num("hr", "Hazard ratio of illness for the risk factor", 2.5, min = 0.01))),
+  params = c(micro_params, list(p_num("prev", "Share of people with the risk factor", 0.3, min = 0, max = 1), p_num("hr", "Hazard ratio of illness for the risk factor", 2.5, above = 0))),
   fn = function(p, df) { code <- micro_code(p, TRUE); e <- run_code(code); o <- micro_out(e, p); ex <- e$at_risk
     g <- function(k, lab) data.frame(group = lab, people = sum(k), `ever ill (%)` = 100 * mean(e$ill[k]), `mean quality-adjusted years` = mean(e$qaly[k]), `mean cost` = mean(e$cost[k]), check.names = FALSE)
     res(tbl(o$t, "Results per person", digits = 3), tbl(rbind(g(ex, "With the risk factor"), g(!ex, "Without")), "By risk factor", digits = 2), o$plot,

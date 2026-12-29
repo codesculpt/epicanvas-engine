@@ -61,8 +61,7 @@ clean_params <- function(spec, params) {
     if (p$type == "number" && has(v)) {
       v <- suppressWarnings(as.numeric(v))
       if (is.na(v)) fail("'", p$label, "' must be a number.")
-      if (!is.null(p$min) && v < p$min) fail("'", p$label, "' must be at least ", p$min, ".")
-      if (!is.null(p$max) && v > p$max) fail("'", p$label, "' must be at most ", p$max, ".")
+      check_number(p, v)
     }
     if (p$type == "bool") v <- isTRUE(as.logical(v))
     if (p$type == "choice" && has(v) && !as.character(v)[1] %in% as.character(unlist(p$options))) fail("'", p$label, "' must be one of: ", paste(unlist(p$options), collapse = ", "), ".")
@@ -219,7 +218,7 @@ handle <- function(req) {
     "analyses.replace" = analyses_replace(p$id, p$result),
     "analyses.order" = { k <- unlist(p$ids); k <- c(intersect(k, names(.E$analyses)), setdiff(names(.E$analyses), k)); .E$analyses <- .E$analyses[k]; TRUE },
     "analyses.set" = { if (is.null(.E$analyses[[p$id]])) fail("Analysis not found."); if (has(p$title)) .E$analyses[[p$id]]$title <- as.character(p$title); if (!is.null(p$include)) .E$analyses[[p$id]]$include <- isTRUE(p$include); TRUE },
-    "analyses.interpret" = analyses_interpret(p$id, p$text, p$approved),
+    "analyses.interpret" = analyses_interpret(p$id, p$text),
     "analyses.raw" = { a <- .E$analyses[[p$id]]; list(method = a$method, params = a$params, dataset = a$dataset, seed = a$seed, engine = a$engine %||% "R") },
     "data.attach" = data_attach(p$name, p$from),
     "project.load" = project_load(p$path),

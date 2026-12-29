@@ -49,18 +49,21 @@ compartment_code <- function(m, t_end, dt, scen, stochastic, nsim) {
     paste(vapply(seq_along(fl), function(k) sprintf("c(%s)", paste(c(if (!is.na(from[k])) sprintf("%s = -1", comps[from[k]]), if (!is.na(to[k])) sprintf("%s = 1", comps[to[k]])), collapse = ", ")), ""), collapse = ", "), as.integer(nsim)))
 }
 
+# A 95% range leaves out 1 run in 40 on each side, so with fewer runs than that it is only the lowest and the highest.
+few_runs <- function(n) if (n < 40) finding("warn", "Few runs", if (n == 1) "This is a single run. Chance alone can make another run look quite different, and one run cannot show by how much." else sprintf("With only %d runs the 95%% range is close to the lowest and highest run, and it depends on chance. Use 40 runs or more, better 200.", as.integer(n)))
 register("sim.compartmental", "Simulate", "Compartmental model (SIR, SEIR and custom)", group = "Infectious disease", pkgs = c("deSolve", "adaptivetau"), data = FALSE, stochastic = TRUE,
   desc = "Runs a compartmental model defined by its compartments, flows and parameters, deterministically or stochastically, and compares intervention scenarios. Use the model builder to draw it.",
   validated = "deSolve::ode (lsoda) for the deterministic solution and adaptivetau::ssa.adaptivetau for the stochastic one. SIR final size checked against the Kermack-McKendrick final size equation; the stochastic median checked against the deterministic solution.",
   assumptions = "Homogeneous mixing within compartments; parameters constant unless the rate expression uses t.",
-  params = list(p_text("model", "Model (JSON from the model builder)", required = TRUE, long = TRUE), p_num("t_end", "Run for (time units)", 160, min = 1), p_num("dt", "Output and step interval", 1, min = 0.001),
-                p_choice("mode", "Solution", c("deterministic", "stochastic")), p_num("nsim", "Stochastic runs", 200, min = 10, max = 5000),
+  params = list(p_text("model", "Model (JSON from the model builder)", required = TRUE, long = TRUE), p_num("t_end", "Run for (time units)", 160, above = 0), p_num("dt", "Output and step interval", 1, above = 0),
+                p_choice("mode", "Solution", c("deterministic", "stochastic")), p_num("nsim", "Stochastic runs", 200, min = 1, max = 5000, whole = TRUE, why = "All runs are kept in memory, and more than this hardly changes the range."),
                 p_text("scenarios", "Scenarios (one per line, name: parameter = value, ...)", long = TRUE, help = "Example: Distancing: beta = 0.2")),
   fn = function(p, df) {
     m <- tryCatch(jsonlite::fromJSON(p$model, simplifyVector = FALSE), error = function(e) fail("The model definition is not valid JSON."))
     if (!length(m$compartments) || !length(m$flows)) fail("The model needs at least one compartment and one flow.")
     scen <- parse_scenarios(p$scenarios); sto <- p$mode == "stochastic"
     bad <- setdiff(unlist(lapply(scen, names)), names(m$params)); if (length(bad)) fail("Scenario parameter not in the model: ", paste(bad, collapse = ", "))
+    points <- p$t_end / p$dt; if (points > 1e6) fail(sprintf("The output interval would give %s points in time, more than a figure can show and enough to fill the memory. Choose a larger interval.", format(round(points), big.mark = ",", scientific = FALSE)))
     code <- compartment_code(m, p$t_end, p$dt, scen, sto, p$nsim)
     e <- run_code(code); comps <- vapply(m$compartments, function(c) c$name, "")
     get <- function(o) if (sto) o$median else o
@@ -74,13 +77,14 @@ register("sim.compartmental", "Simulate", "Compartmental model (SIR, SEIR and cu
     g <- ggplot2::ggplot(long, ggplot2::aes(time, value, colour = compartment, linetype = compartment)) + ggplot2::geom_line(linewidth = .9) + line_scales(length(comps)) + ggplot2::labs(x = "Time", y = "People", colour = NULL, linetype = NULL) + theme_epi()
     if (sto) g <- g + ggplot2::geom_ribbon(ggplot2::aes(ymin = lower, ymax = upper, fill = compartment), alpha = .15, colour = NA) + ggplot2::scale_fill_manual(values = rep(PAL, length.out = length(comps)), guide = "none")
     if (length(e$out) > 1) g <- g + ggplot2::facet_wrap(~scenario)
-    blocks <- list(plt(g, if (sto) sprintf("Median and 95%% range of %d stochastic runs", as.integer(p$nsim)) else "Model trajectories", w = 8.5, h = if (length(e$out) > 2) 6 else 4.6), tbl(summ, "Summary by scenario and compartment", paste0(if (sto) "Medians over the runs, with the range that holds 95% of the peaks. The peak is taken in each run. ", sprintf("The peak is read at the output times, which are %s apart. A smaller interval finds a sharper peak.", format(p$dt)))))
+    blocks <- list(plt(g, if (sto) if (p$nsim == 1) "One stochastic run" else sprintf("Median and 95%% range of %d stochastic runs", as.integer(p$nsim)) else "Model trajectories", w = 8.5, h = if (length(e$out) > 2) 6 else 4.6), tbl(summ, "Summary by scenario and compartment", paste0(if (sto) "Medians over the runs, with the range that holds 95% of the peaks. The peak is taken in each run. ", sprintf("The peak is read at the output times, which are %s apart. A smaller interval finds a sharper peak.", format(p$dt)))))
     if (length(e$out) > 1) { foc <- if ("I" %in% comps) "I" else comps[min(2, length(comps))]
       blocks[[3]] <- plt(ggplot2::ggplot(long[long$compartment == foc, ], ggplot2::aes(time, value, colour = scenario, linetype = scenario)) + ggplot2::geom_line(linewidth = 1) + line_scales(length(e$out)) + ggplot2::labs(x = "Time", y = paste("People in", foc), colour = NULL, linetype = NULL) + theme_epi(), paste("Scenario comparison:", foc), w = 8) }
     if (!sto && !is.null(e$out[[1]]$flow1)) { fl <- do.call(rbind, lapply(names(e$out), function(s) { o <- e$out[[s]]
         data.frame(scenario = s, flow = sprintf("%s to %s", vapply(m$flows, function(f) f$from %||% "(outside)", ""), vapply(m$flows, function(f) f$to %||% "(outside)", "")), `cumulative total` = vapply(seq_along(m$flows), function(j) utils::tail(o[[paste0("total", j)]], 1), 1), check.names = FALSE) }))
       blocks[[length(blocks) + 1]] <- tbl(fl, "Cumulative movement through each flow", "For the infection flow this is cumulative incidence.") }
     do.call(res, c(blocks, list(code = code, review = list(finding("info", "Model assumptions", "Projections are conditional on the structure and parameter values you entered. State parameter sources, and explore uncertainty with scenarios and stochastic runs before drawing conclusions."),
+      if (points < 10) finding("info", "Few points in time", "The output interval is long compared with the run, so the curve is drawn from fewer than 10 steps. Choose a smaller interval for a smooth curve and a sharper peak."), if (sto) few_runs(p$nsim),
       if (sto && any(vapply(e$out, function(x) any(apply(x$peak, 1, function(v) stats::quantile(v, .025) < stats::median(v) / 2)), TRUE))) finding("warn", "The runs differ widely", "In some runs the peak is less than half of the middle one. With few infectious people at the start, an outbreak can die out by chance in some runs and take off in others. The median then describes neither kind.")))))
   })
 
@@ -91,9 +95,9 @@ register("sim.markov", "Simulate", "Markov cohort model (chronic disease, cost-e
   params = list(p_text("states", "States, comma separated", "Healthy, Sick, Dead", required = TRUE),
                 p_text("P", "Transition matrix, one row per line (rows sum to 1)", "0.85, 0.10, 0.05\n0, 0.80, 0.20\n0, 0, 1", required = TRUE, long = TRUE),
                 p_text("P2", "Transition matrix under the alternative strategy (optional)", long = TRUE),
-                p_text("start", "Starting distribution (optional; default everyone in the first state)"), p_num("cycles", "Cycles", 20, min = 1, max = 2000), p_num("cycle_years", "Length of one cycle in years", 1, min = 0.001, max = 10, help = "A month is 0.0833. Life years and QALYs are counted in years."),
+                p_text("start", "Starting distribution (optional; default everyone in the first state)"), p_num("cycles", "Cycles", 20, min = 1, max = 100000, whole = TRUE, why = "The cohort moves in whole cycles, and beyond 100,000 of them the figure has more points than it can show. For part of a year, make the cycle shorter."), p_num("cycle_years", "Length of one cycle in years", 1, above = 0, help = "A month is 0.0833. Life years and QALYs are counted in years."),
                 p_text("cost", "Cost per cycle in each state (optional)"), p_text("cost2", "Cost per cycle, alternative strategy (optional)"), p_text("utility", "Utility (QALY weight) in each state (optional)"),
-                p_num("disc", "Discount rate per cycle (%)", 3, min = 0, max = 50), p_num("cohort", "Cohort size", 1000, min = 1)),
+                p_num("disc", "Discount rate per cycle (%)", 3, min = 0), p_num("cohort", "Cohort size", 1000, above = 0)),
   fn = function(p, df) {
     st <- trimws(strsplit(p$states, ",")[[1]]); k <- length(st)
     mat <- function(s) sprintf("matrix(c(%s), %d, byrow = TRUE, dimnames = list(states, states))", gsub("\n", ", ", trimws(s)), k)
@@ -119,15 +123,17 @@ register("sim.abm", "Simulate", "Agent-based epidemic on a contact network", gro
   desc = "Simulates individuals connected by a contact network (random, small-world, scale-free or fully mixed) through susceptible, exposed, infectious and recovered states. Runs in the compiled C++ kernel, so a million agents are practical.",
   validated = "Epicanvas C++ kernel. With full mixing the final epidemic size is checked against the SEIR final size equation.",
   assumptions = "Daily time steps; a fixed network; geometric (memoryless) latent and infectious periods; all-or-nothing vaccine protection.",
-  params = list(p_num("n", "Population", 10000, min = 100, max = 5e6), p_choice("network", "Contact structure", c("random", "smallworld", "scalefree", "mixing")), p_num("contacts", "Average contacts per person", 10, min = 0.1),
-                p_num("beta", "Transmission probability per contact per day", 0.03, min = 0, max = 1), p_num("latent", "Mean latent period (days)", 3, min = 0, help = "The model moves in steps of one day, so anything below 1 counts as 1 day."), p_num("infectious", "Mean infectious period (days)", 5, min = 0.1, help = "Anything below 1 counts as 1 day."),
-                p_num("initial", "Initially infectious", 10, min = 1), p_num("coverage", "Vaccination coverage (0 to 1)", 0, min = 0, max = 1), p_num("efficacy", "Vaccine efficacy (0 to 1)", 0.9, min = 0, max = 1),
-                p_num("waning", "Mean duration of immunity in days (0 for lifelong)", 0, min = 0), p_num("days", "Days to simulate", 200, min = 1, max = 5000), p_num("sims", "Runs", 30, min = 1, max = 1000)),
+  params = list(p_num("n", "Population", 10000, min = 2, max = 5e6, whole = TRUE, why = "An outbreak needs at least two people, and more than 5 million, each with their own contacts, can fill the memory of the computer."), p_choice("network", "Contact structure", c("random", "smallworld", "scalefree", "mixing")), p_num("contacts", "Average contacts per person", 10, above = 0),
+                p_num("beta", "Transmission probability per contact per day", 0.03, min = 0, max = 1), p_num("latent", "Mean latent period (days)", 3, min = 0, help = "The model moves in steps of one day, so anything below 1 counts as 1 day."), p_num("infectious", "Mean infectious period (days)", 5, above = 0, help = "Anything below 1 counts as 1 day."),
+                p_num("initial", "Initially infectious", 10, min = 1, whole = TRUE), p_num("coverage", "Vaccination coverage (0 to 1)", 0, min = 0, max = 1), p_num("efficacy", "Vaccine efficacy (0 to 1)", 0.9, min = 0, max = 1),
+                p_num("waning", "Mean duration of immunity in days (0 for lifelong)", 0, min = 0), p_num("days", "Days to simulate", 200, min = 1, whole = TRUE, why = "This model moves in steps of one day."), p_num("sims", "Runs", 30, min = 1, max = 1000, whole = TRUE, why = "Every run is drawn in the figure.")),
   fn = function(p, df) {
     kern <- Sys.getenv("EPI_KERNEL"); if (!nzchar(kern) || !file.exists(kern)) fail("The simulation kernel was not found.")
     if (p$network != "mixing" && p$contacts > p$n / (if (p$network == "scalefree") 5 else 1.001)) fail("There are too many contacts for a network of this size. Use a larger population, fewer contacts, or full mixing.")
+    if (p$initial > p$n) fail("More people are infectious at the start than there are in the population.")
+    if (p$days * p$sims > 5e6) fail("The days of all runs together come to more than 5 million, which can fill the memory of the computer. Choose fewer days or fewer runs.")
     args <- sprintf("%s=%s", c("n", "network", "contacts", "beta", "latent", "infectious", "initial", "coverage", "efficacy", "waning", "days", "sims", "seed"),
-                    c(format(p$n, scientific = FALSE), p$network, p$contacts, p$beta, p$latent, p$infectious, p$initial, p$coverage, p$efficacy, p$waning, p$days, p$sims, sample.int(1e6, 1)))
+                    c(format(p$n, scientific = FALSE), p$network, p$contacts, p$beta, p$latent, p$infectious, p$initial, p$coverage, p$efficacy, p$waning, format(p$days, scientific = FALSE), p$sims, sample.int(1e6, 1)))
     code <- sprintf("kernel <- Sys.getenv(\"EPI_KERNEL\")  # the Epicanvas C++ simulation kernel\nraw <- system2(kernel, c(\"abm\", %s), stdout = TRUE)\nsim <- read.csv(text = raw)\n# infections after the start, per person who could be infected on day 0\nfinal <- do.call(rbind, lapply(split(sim, sim$sim), function(s) data.frame(sim = s$sim[1], attack = sum(s$new_infections) / s$S[1], running = tail(s$E + s$I, 1) > 0)))\npeak <- aggregate(I ~ sim, sim, max)",
                     paste(q(args), collapse = ", "))
     e <- run_code(code); s <- e$sim; if (any(s$S[s$day == 0] == 0)) fail("Nobody is left to infect at the start. Lower the vaccination coverage or the number initially infectious.")
@@ -136,11 +142,11 @@ register("sim.abm", "Simulate", "Agent-based epidemic on a contact network", gro
       data.frame(day = a$day, state = cn, median = a$x[, 1], lower = a$x[, 2], upper = a$x[, 3]) })); qs$state <- factor(qs$state, c("S", "E", "I", "R"))
     r0 <- p$contacts * p$beta * max(p$infectious, 1)
     res(plt(ggplot2::ggplot(qs, ggplot2::aes(day, median, colour = state, fill = state)) + ggplot2::geom_ribbon(ggplot2::aes(ymin = lower, ymax = upper), alpha = .15, colour = NA) + ggplot2::geom_line(linewidth = .9) +
-              ggplot2::scale_colour_manual(values = PAL) + ggplot2::scale_fill_manual(values = PAL, guide = "none") + ggplot2::labs(x = "Day", y = "People", colour = NULL) + theme_epi(), sprintf("Median and 95%% range over %d runs", as.integer(p$sims)), w = 8),
+              ggplot2::scale_colour_manual(values = PAL) + ggplot2::scale_fill_manual(values = PAL, guide = "none") + ggplot2::labs(x = "Day", y = "People", colour = NULL) + theme_epi(), if (p$sims == 1) "One run" else sprintf("Median and 95%% range over %d runs", as.integer(p$sims)), w = 8),
         tbl(data.frame(quantity = c(if (again) "Infections per person initially susceptible, median (immunity ends, so people can be infected again)" else if (on) "Attack rate up to the last day among those initially susceptible, median" else "Final attack rate among those initially susceptible, median", "lowest run", "highest run", "Peak number infectious, median", if (again) "Runs with fewer than 1 infection per 100 people" else "Runs in which the outbreak died out early (attack rate below 1%)", "Approximate basic reproduction number under full mixing"),
                        value = c(stats::median(e$final$attack), min(e$final$attack), max(e$final$attack), stats::median(e$peak$I), sum(e$final$attack < 0.01), r0)), "Outbreak summary", "People who are infectious on day 0 are not counted in the attack rate."),
         plt(ggplot2::ggplot(s, ggplot2::aes(day, new_infections, group = sim)) + ggplot2::geom_line(alpha = .3, colour = PAL[2]) + ggplot2::labs(x = "Day", y = "New infections") + theme_epi(), "Daily new infections, every run", w = 8), code = code,
-        review = list(if (on) finding("warn", "The outbreak was not over", sprintf("In %d of %d runs people were still infected on the last day, so the attack rate is not the final one. Simulate more days.", on, nrow(e$final)))))
+        review = list(few_runs(p$sims), if (on) finding("warn", "The outbreak was not over", sprintf("In %d of %d runs people were still infected on the last day, so the attack rate is not the final one. Simulate more days.", on, nrow(e$final)))))
   })
 
 # ---------- learning simulations ----------

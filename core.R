@@ -19,9 +19,20 @@ suppressPackageStartupMessages(library(jsonlite))
 p_var <- function(name, label, kind = "any", multiple = FALSE, required = TRUE, help = NULL)
   list(name = name, label = label, type = if (multiple) "variables" else "variable",
        kind = kind, required = required, help = help)
-p_num <- function(name, label, default = NULL, min = NULL, max = NULL, required = TRUE, help = NULL)
+# A limit needs a reason. `min` and `max` are allowed values themselves, `above` and `below` are not; `why` says in plain
+# words what stands behind the limit and is shown when a number is refused. `whole` refuses fractions.
+p_num <- function(name, label, default = NULL, min = NULL, max = NULL, required = TRUE, help = NULL, above = NULL, below = NULL, whole = FALSE, why = NULL)
   list(name = name, label = label, type = "number", default = default, min = min, max = max,
-       required = required, help = help)
+       above = above, below = below, whole = if (whole) TRUE, why = why, required = required, help = help)
+check_number <- function(p, v) {
+  no <- function(...) fail("'", p$label, "' must be ", ..., ".", if (!is.null(p$why)) paste0(" ", p$why)); n <- function(x) format(x, big.mark = ",", scientific = FALSE, digits = 15, trim = TRUE, drop0trailing = TRUE)
+  if (!is.finite(v)) no("an ordinary number")
+  if (!is.null(p$above) && v <= p$above) no("more than ", n(p$above))
+  if (!is.null(p$below) && v >= p$below) no("less than ", n(p$below))
+  if (!is.null(p$min) && v < p$min) no("at least ", n(p$min))
+  if (!is.null(p$max) && v > p$max) no("at most ", n(p$max))
+  if (isTRUE(p$whole) && abs(v - round(v)) > 1e-8) no("a whole number")
+}
 p_choice <- function(name, label, options, default = options[[1]], help = NULL)
   list(name = name, label = label, type = "choice", options = as.list(options), default = default,
        required = TRUE, help = help)

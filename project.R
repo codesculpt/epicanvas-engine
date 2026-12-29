@@ -21,7 +21,7 @@ analysis_detail <- function(a) {
 }
 analyses_list <- function() lapply(unname(.E$analyses), function(a)
   list(id = a$id, method = a$method, title = a$title, studio = a$studio, dataset = a$dataset, detail = analysis_detail(a), time = a$time,
-       stale = is_stale(a), corrected = !is.null(corrected_since(a)), note = a$note, include = !identical(a$include, FALSE), warnings = length(a$result$warnings),
+       stale = is_stale(a), corrected = !is.null(corrected_since(a)), check_text = nzchar(trimws(a$interpretation %||% "")) && !isTRUE(a$approved), note = a$note, include = !identical(a$include, FALSE), warnings = length(a$result$warnings),
        issues = sum(vapply(a$result$review, function(f) f$level != "info", logical(1)))))
 analyses_get <- function(id) {
   a <- .E$analyses[[id]]; if (is.null(a)) fail("Analysis not found.")

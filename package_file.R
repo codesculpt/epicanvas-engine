@@ -71,7 +71,7 @@ track_objects <- function(a) {
     new[[id]] <- if (is.null(o)) list(id = id, kind = if (b$type == "plot") "figure" else "table", title = b$title %||% "", version = 1L, hash = h, changed = a$time)
       else if (!identical(o$hash, h)) list(id = id, kind = o$kind, title = b$title %||% "", version = as.integer(o$version) + 1L, hash = h, changed = a$time) else o
   }
-  # An approved interpretation describes particular numbers. When they change, it has to be approved again.
+  # What a person wrote describes particular numbers. When they change, the text is held back until that person has checked it.
   if (length(old) && isTRUE(a$approved) && !identical(lapply(old, `[[`, "hash"), lapply(new, `[[`, "hash"))) a$approved <- FALSE
   a$objects <- new; a
 }
@@ -190,9 +190,10 @@ analyses_replace <- function(id, result) {
   a$result <- label_result(result, if (has(a$dataset)) get_df(a$dataset)); a$made_with <- ENGINE_VERSION; a$time <- format(Sys.time(), "%Y-%m-%d %H:%M:%S"); a$data_version <- if (!is.null(a$dataset)) .E$data[[a$dataset]]$version else NULL; a$others <- other_versions(a$method, a$params)
   .E$analyses[[id]] <- track_objects(a); analyses_get(id)
 }
-analyses_interpret <- function(id, text, approved = FALSE) {
+# Text a person writes or keeps is approved by that. Files from before 1.0.4 can hold text that was never approved; it waits to be checked like text whose numbers changed.
+analyses_interpret <- function(id, text) {
   if (is.null(.E$analyses[[id]])) fail("Analysis not found.")
-  .E$analyses[[id]]$interpretation <- text %||% ""; .E$analyses[[id]]$approved <- isTRUE(approved) && nzchar(trimws(text %||% "")); TRUE
+  .E$analyses[[id]]$interpretation <- text %||% ""; .E$analyses[[id]]$approved <- nzchar(trimws(text %||% "")); TRUE
 }
 
 # ---- tables and figures as files

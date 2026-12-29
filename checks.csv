@@ -819,6 +819,44 @@
 "lesson.tests","analytic","share of true positives at 1% prevalence",0.12,0.124230769230769,0.005,TRUE
 "lesson.ratios","analytic","odds ratio when risks are 4.0% and 2.5%",1.63,1.625,0.006,TRUE
 "app.guides","direct","methods with all five guide sections",285,285,0,TRUE
+"sim.des","direct","0.01 hours can be simulated",1,1,0,TRUE
+"sim.des","direct","0.5 hours can be simulated",1,1,0,TRUE
+"sim.des","direct","1 hours can be simulated",1,1,0,TRUE
+"sim.des","direct","9.5 hours can be simulated",1,1,0,TRUE
+"sim.des","direct","10 hours can be simulated",1,1,0,TRUE
+"sim.des","direct","0 hours is refused in plain words",1,1,0,TRUE
+"sim.des","direct","a run with more than 5 million patients is refused with the reason",1,1,0,TRUE
+"sim.des","direct","a run without patients shows 0 patients, no figure and says why",1,1,0,TRUE
+"sim.des","cross","a clinic day of 8 hours counts every patient who left",71,71,0,TRUE
+"sim.des","cross","and reports those still there at the end",18,18,0,TRUE
+"sim.des","cross","staff busy over the whole day, from the list of events",95.0459056069393,95.05,0.006,TRUE
+"sim.des","direct","few patients are named as a matter of chance",1,1,0,TRUE
+"sim.des","direct","a queue cut off by the end of the run is named",1,1,0,TRUE
+"sim.des","analytic","one hour that starts empty, repeated 2,000 times: patients who left = 30 - 10 (1 - exp(-3))",20.4978706836786,20.35,0.4,TRUE
+"sim.des","analytic","and those still there = 10 (1 - exp(-3))",9.50212931632136,9.56,0.25,TRUE
+"sim.des","analytic","Erlang C mean wait from 20 repeated runs",22.7272727272727,23.41,1.5,TRUE
+"sim.des","direct","the runs are compared",1,1,0,TRUE
+"sim.compartmental","analytic","half a day without transmission: 10 exp(-0.25) still infectious",7.78800783071405,7.788,0.006,TRUE
+"sim.compartmental","direct","a single stochastic run works and says that it is one run",1,1,0,TRUE
+"sim.groups","analytic","a tenth of a day is run to its end: 50 exp(-0.1 / 5) infectious",49.0099336653378,49.0099336652562,1e-04,TRUE
+"sim.metapop","analytic","half a day is run to its end: 10 exp(-0.5 / 5) infectious",9.04837418035959,9.04837417855925,0.001,TRUE
+"sim.metapop","direct","20 and a half days end at 20.5",20.5,20.5,0,TRUE
+"sim.metapop","direct","too long a run is refused with the reason",1,1,0,TRUE
+"sim.behaviour","direct","short run: people cut contacts when infections rise",1,1,0,TRUE
+"sim.behaviour","direct","short run: vaccination by imitation",1,1,0,TRUE
+"sim.behaviour","direct","uptake of 100% at the start is refused with the reason",1,1,0,TRUE
+"sim.dynamics","direct","a very short run",1,1,0,TRUE
+"sim.abm","direct","a ward of 20 people for one day, one run: random",1,1,0,TRUE
+"sim.abm","direct","a ward of 20 people for one day, one run: smallworld",1,1,0,TRUE
+"sim.abm","direct","a ward of 20 people for one day, one run: scalefree",1,1,0,TRUE
+"sim.abm","direct","a ward of 20 people for one day, one run: mixing",1,1,0,TRUE
+"sim.abm","direct","a part of a day is refused with the reason",1,1,0,TRUE
+"sim.abm","direct","days beyond the old limit of 5,000",1,1,0,TRUE
+"sim.markov","analytic","3,000 cycles: life years = 1/0.15 + (0.1/0.15)/0.2 less half a cycle",9.5,9.5,0.006,TRUE
+"sim.semimarkov","direct","one person for a tenth of a year",1,1,0,TRUE
+"sim.microsim","direct","one person for a tenth of a year",1,1,0,TRUE
+"econ.budget","analytic","eligible people fall by 80% a year",2000,2000,0.5,TRUE
+"econ.psa","direct","too few draws are refused with the reason",1,1,0,TRUE
 "surv.casecohort","analytic","when the subcohort is the whole cohort, the estimate is the ordinary Cox hazard ratio (survival::coxph)",1.01889650029486,1.019,0.002,TRUE
 "surv.ncc","direct","the full-cohort row against survival::coxph",1.01889650029486,1.019,0.0011,TRUE
 "surv.multistate","cross","probability of still being event-free at 120 months against 1 minus the cumulative incidences from cmprsk::cuminc",0.40446012790668,0.404,0.0011,TRUE
