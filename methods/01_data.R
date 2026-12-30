@@ -67,7 +67,7 @@ register("data.dictionary", "Data", "Data dictionary", group = "Assess",
   desc = "One row per variable: type, completeness, range or categories.",
   params = list(),
   fn = function(p, df) {
-    code <- "dict <- do.call(rbind, lapply(names(df), function(n) { x <- df[[n]]\n  data.frame(variable = n, type = class(x)[1], n = sum(!is.na(x)), missing = sum(is.na(x)), distinct = length(unique(na.omit(x))),\n    summary = if (all(is.na(x))) 'all missing' else if (is.numeric(x)) sprintf('%.4g to %.4g, mean %.4g', min(x, na.rm = TRUE), max(x, na.rm = TRUE), mean(x, na.rm = TRUE)) else paste(head(names(sort(table(x), decreasing = TRUE)), 6), collapse = ', '))\n}))"
+    code <- paste0(plain_type_code, "\ndict <- do.call(rbind, lapply(names(df), function(n) { x <- df[[n]]\n  data.frame(variable = n, type = plain_type(x), n = sum(!is.na(x)), missing = sum(is.na(x)), distinct = length(unique(na.omit(x))),\n    summary = if (all(is.na(x))) 'all missing' else if (inherits(x, c('Date', 'POSIXct', 'difftime'))) paste(unique(format(range(x, na.rm = TRUE))), collapse = ' to ')\n      else if (is.numeric(x)) sprintf('%.4g to %.4g, mean %.4g', min(x, na.rm = TRUE), max(x, na.rm = TRUE), mean(x, na.rm = TRUE)) else paste(head(names(sort(table(x), decreasing = TRUE)), 6), collapse = ', '))\n}))")
     if (any(vapply(df, function(v) !is.null(attr(v, "label")), TRUE))) code <- paste0(code, "\ndict$label <- vapply(df, function(x) paste(attr(x, 'label'), collapse = ' '), '')")
     e <- run_code(code, df)
     res(tbl(e$dict, "Data dictionary"), code = code)

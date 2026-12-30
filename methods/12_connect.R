@@ -10,7 +10,7 @@ new_dataset <- function(name, d, label) {
   nm <- make.names(if (has(name)) name else "imported"); if (!is.null(.E$data[[nm]])) nm <- make.unique(c(names(.E$data), nm))[length(.E$data) + 1]
   d <- tidy_df(as.data.frame(d, check.names = FALSE)); if (!nrow(d)) fail("The source returned no rows."); set_data(nm, d, source = list(label = label))
   list(tbl(data.frame(quantity = c("Dataset created", "Rows", "Columns"), value = c(nm, nrow(d), ncol(d))), "Imported"),
-       tbl(data.frame(variable = names(d), type = vapply(d, function(v) class(v)[1], ""), missing = vapply(d, function(v) sum(is.na(v)), 0L)), "Variables"))
+       tbl(data.frame(variable = names(d), type = vapply(d, plain_type, ""), missing = vapply(d, function(v) sum(is.na(v)), 0L)), "Variables"))
 }
 # ---------- checking ----------
 register("data.validate", "Data", "Data validation rules", group = "Quality", pkgs = "validate",

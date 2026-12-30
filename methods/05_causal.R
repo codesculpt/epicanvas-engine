@@ -17,6 +17,8 @@ dag_analyse <- function(dagcode, exposure, outcome, effect = "total") {
   code <- sprintf("g <- dagitty(%s)\nexposures(g) <- %s; outcomes(g) <- %s\nselected <- adjustedNodes(g)   # selection: only people with certain values of these are in the data\ng_all <- g; adjustedNodes(g_all) <- character()\nsets_all <- adjustmentSets(g_all, type = \"minimal\", effect = %s)\nsets <- adjustmentSets(g, type = \"minimal\", effect = %s)\npth <- paths(g, %s, %s, Z = character(), limit = 1000)\npth_selected <- paths(g, %s, %s, Z = selected, limit = 1000)\nimplied <- impliedConditionalIndependencies(g)\ninstruments <- tryCatch(instrumentalVariables(g), error = function(e) list())",
                   q(dagcode), q(exposure), q(outcome), q(effect), q(effect), q(exposure), q(outcome), q(exposure), q(outcome))
   e <- run_code(code)
+  # Without any path dagitty gives empty lists instead of text.
+  for (n in c("pth", "pth_selected")) e[[n]] <- list(paths = as.character(e[[n]]$paths), open = as.logical(unlist(e[[n]]$open)))
   g <- e$g; nodes <- names(g)
   anc_x <- setdiff(dagitty::ancestors(g, exposure), exposure); anc_y <- setdiff(dagitty::ancestors(g, outcome), outcome)
   desc_x <- setdiff(dagitty::descendants(g, exposure), exposure)
@@ -73,6 +75,7 @@ register("causal.dag", "Causal", "Causal diagram analysis", group = "Diagram", p
         rev[[1]] <- finding("issue", "Selection bias", paste0("While the data are restricted by ", said, ", no set of observed variables gives an unbiased comparison. Weighting by the inverse probability of being selected, or a bias analysis for selection, are the usual ways forward.")) }
       if (any(ops)) rev[[length(rev) + 1]] <- finding("warn", "Paths opened by selection", paste0("Looking only at selected people opens: ", paste(arrows(e$pth$paths[ops]), collapse = "; "), "."))
     }
+    if (!nrow(pt)) rev[[length(rev) + 1]] <- finding("warn", "Nothing connects the two", paste0("No path links ", p$exposure, " and ", p$outcome, ", so this diagram says that they are unrelated. If ", p$exposure, " may affect ", p$outcome, ", draw an arrow between them."))
     med <- names(a$role)[grepl("mediator", a$role)]; col <- names(a$role)[grepl("collider", a$role)]
     if (length(med) && p$effect == "total") rev[[length(rev) + 1]] <- finding("warn", "Mediators", paste0("Do not adjust for ", paste(med, collapse = ", "), " when estimating the total effect: that removes part of the effect you want."))
     if (length(col)) rev[[length(rev) + 1]] <- finding("warn", "Colliders", paste0("Adjusting for, or selecting on, ", paste(col, collapse = ", "), " can open a non-causal path and create bias."))
@@ -80,7 +83,7 @@ register("causal.dag", "Causal", "Causal diagram analysis", group = "Diagram", p
     ic <- e$implied; ict <- if (length(ic)) data.frame(`implied independence` = vapply(ic, function(x) paste0(x$X, " is independent of ", x$Y, if (length(x$Z)) paste0(" given ", paste(x$Z, collapse = ", ")) else ""), ""), check.names = FALSE) else NULL
     iv <- Filter(function(x) !any(x$I %in% S), e$instruments)
     r <- res(tbl(st, sprintf("Minimal sufficient adjustment sets for the %s effect of %s on %s", p$effect, p$exposure, p$outcome), if (length(S)) "Any one of these sets is enough, if the diagram is correct. An odds ratio survives selection when the exposure is independent of selection given the outcome and the set (Didelez, Kreiner and Keiding 2010)." else "Any one of these sets is enough, if the diagram is correct."),
-        tbl(data.frame(variable = names(a$role), role = unname(a$role)), "Role of each variable"), tbl(within(pt, path <- arrows(path)), "Paths between exposure and outcome", if (nrow(pt) >= 1000) "Only the first 1,000 paths are listed. The adjustment sets take all of them into account."),
+        tbl(data.frame(variable = names(a$role), role = unname(a$role)), "Role of each variable"), if (nrow(pt)) tbl(within(pt, path <- arrows(path)), "Paths between exposure and outcome", if (nrow(pt) >= 1000) "Only the first 1,000 paths are listed. The adjustment sets take all of them into account."),
         if (!is.null(ict)) tbl(utils::head(ict, 40), "Testable implications", paste0("If the data clearly contradict one of these, the diagram is wrong somewhere.", if (nrow(ict) > 40) sprintf(" The first 40 of %d are shown.", nrow(ict)))),
         if (length(iv)) tbl(data.frame(instrument = vapply(iv, function(x) x$I, ""), `conditional on` = vapply(iv, function(x) paste(x$Z, collapse = ", "), ""), check.names = FALSE), "Candidate instrumental variables"),
         code = a$code, review = rev)

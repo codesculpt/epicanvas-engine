@@ -264,7 +264,7 @@ explain_error <- function(e, spec, p, df) {
     wide <- vars[vapply(full, function(v) !is.numeric(v) && vals(v) > 15, TRUE)]; if (length(wide)) check <- c(check, sprintf("%s: many different categories", some(wide)))
   }
   fail("This analysis could not be run, and Epicanvas could not tell why. ", if (length(check)) paste0("Worth checking, though it may not be the cause: ", paste(check, collapse = "; "), ".")
-    else "Try the worked example of this method. If it runs, compare its form and data with yours.", " Technical detail: ", said)
+    else "Check what you entered in the form, then run it again.", " Technical detail: ", said)
 }
 # R does not always warn when a logistic model predicts perfectly. The signs are a chance of almost exactly 0 or 1 and an estimate with an enormous standard error.
 predicts_perfectly <- function(env) {
@@ -329,6 +329,18 @@ mi_pool <- function(p, df, vars, body, coef, vcov, exp = FALSE, name = "coeffici
 }
 
 # ---------- variable metadata ----------
+# The type of a variable in plain words. It is kept as text too, because the data dictionary shows it in its R code.
+plain_type_code <- "plain_type <- function(x) {
+  if (inherits(x, 'POSIXct')) { if (all(format(x[!is.na(x)], '%H:%M:%S') == '00:00:00')) 'Date' else 'Date and time' }
+  else if (inherits(x, 'Date')) 'Date'
+  else if (inherits(x, 'difftime')) 'Length of time'
+  else if (is.factor(x)) 'Categories'
+  else if (is.logical(x)) 'True or false'
+  else if (is.numeric(x)) 'Number'
+  else if (is.character(x)) 'Text'
+  else class(x)[1]
+}"
+eval(parse(text = plain_type_code))
 var_kind <- function(v) {
   if (is.factor(v) || is.character(v) || is.logical(v)) "categorical"
   else if (inherits(v, c("Date", "POSIXct"))) "date"
